@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.19.1-dev0] — 2026-11-26
+## [0.20.0-dev0] — 2026-11-26
 
 ### Breaking changes
 - **`device_type_for_eep(eep)` is removed**; use `DeviceType.generic(eep)`, which returns the same generic catalog entry. The new name says what the function always did: it returns the generic entry of an EEP, never a specific product.
