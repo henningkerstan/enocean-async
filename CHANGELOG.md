@@ -2,8 +2,12 @@
 
 ## [0.19.1-dev0] — 2026-11-26
 
+### Breaking changes
+- **`device_type_for_eep(eep)` is removed**; use `DeviceType.generic(eep)`, which returns the same generic catalog entry. The new name says what the function always did: it returns the generic entry of an EEP, never a specific product.
+
 ### New features
 - **New profile `A5-10-06.ELTAKO`** for Eltako temperature controllers with a hand wheel in their operating mode FHK (FTR55ESB and its siblings): they send the set point as a temperature (0 to 255 for 0 to 40 °C) and no day/night switch. The set point is now reported as `temperature_setpoint` in °C, next to `temperature`; the generic `A5-10-06` is unchanged. A teach-in resolves to the new profile. A device registered earlier keeps the generic profile with its unitless `set_point` until it is taught in again. Device catalog: Eltako FTR55ESB. Contributed by eltakoal (#20).
+- **`DeviceType.generic(eep)`** returns the generic catalog entry for an EEP, e.g. `EEP/D2-05-00`. It never returns a specific product such as `NODON/SIN-2-RS-01`: several products can share an EEP, and one of them can only be chosen by its ID (`DEVICE_TYPES["NODON/SIN-2-RS-01"]`).
 
 ## [0.19.0] — 2026-11-26
 

@@ -10,7 +10,7 @@ from enocean_async.semantics.instructions.learning import LearningToggle
 
 from .address import EURID, BaseAddress, DeviceAddress, SenderAddress
 from .device import Device
-from .eep import EEP_SPECIFICATIONS, device_type_for_eep
+from .eep import EEP_SPECIFICATIONS
 from .eep.device_type import DeviceType
 from .eep.handler import EEPHandler
 from .eep.id import EEP
@@ -2050,7 +2050,7 @@ class Gateway:
         if existing is None:
             self.add_device(
                 address=device_address,
-                device_type=device_type_for_eep(eep),
+                device_type=DeviceType.generic(eep),
                 sender=sender,
             )
             if not response_expected:
@@ -2215,7 +2215,7 @@ class Gateway:
         spec = EEP_SPECIFICATIONS[eep]
 
         if existing is not None:
-            existing = self.__change_device_type(existing, device_type_for_eep(eep))
+            existing = self.__change_device_type(existing, DeviceType.generic(eep))
             self._logger.info(
                 f"4BS re-teach-in from {erp1.sender}: updated EEP of existing device registration to {eep}."
             )
@@ -2245,7 +2245,7 @@ class Gateway:
         else:
             sender = self.__sender_id_for_learning or self.__base_id
         self.add_device(
-            address=erp1.sender, device_type=device_type_for_eep(eep), sender=sender
+            address=erp1.sender, device_type=DeviceType.generic(eep), sender=sender
         )
         self._logger.info(
             f"4BS teach-in from {erp1.sender}: successfully registered with EEP {eep}"

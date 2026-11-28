@@ -425,14 +425,14 @@ class DeviceType:
 
 **`DEVICE_TYPES: dict[str, DeviceType]`** is the full catalog keyed by `DeviceType.id` for O(1) lookup (e.g. `DEVICE_TYPES["NODON/SIN-2-RS-01"]`). It contains generic entries (auto-derived from `EEP_SPECIFICATIONS`, `manufacturer=None`) and manufacturer-specific entries (known physical products). The two are always in sync — every supported EEP has exactly one generic entry.
 
-**`device_type_for_eep(eep: EEP) -> DeviceType`** is the free-function factory for obtaining the generic DeviceType for a given EEP. It raises `KeyError` if the EEP is not in the catalog. Both are exported from the top-level `enocean_async` package.
+**`DeviceType.generic(eep: EEP) -> DeviceType`** returns the generic catalog entry for an EEP; it never returns a specific product, since several products can share an EEP. It raises `KeyError` if the EEP is not in the catalog. `DEVICE_TYPES` and `DeviceType` are exported from the top-level `enocean_async` package.
 
 **IDs** use a `{NAMESPACE}/{CODE}` format in uppercase:
 - `EEP/A5-02-01` — generic entry for a plain EEP
 - `ELTAKO/A5-06-01` — generic entry for an Eltako-qualified EEP variant
 - `ELTAKO/FAH65S` — manufacturer-specific product entry
 
-At teach-in time the gateway uses `device_type_for_eep` to associate the taught-in EEP with a generic `DeviceType`; integrations can then offer the user the full list of specific products with the same EEP as alternatives.
+At teach-in time the gateway uses `DeviceType.generic` to associate the taught-in EEP with a generic `DeviceType`; integrations can then offer the user the full list of specific products with the same EEP as alternatives.
 
 ### 5. Device Layer
 

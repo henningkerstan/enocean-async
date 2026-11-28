@@ -7,7 +7,7 @@ __date__ = "2026-11-26"
 
 from .address import EURID, BaseAddress, BroadcastAddress, DeviceAddress, SenderAddress
 from .device import Device
-from .eep import DEVICE_TYPES, EEP_SPECIFICATIONS, DeviceType, device_type_for_eep
+from .eep import DEVICE_TYPES, EEP_SPECIFICATIONS, DeviceType
 from .eep.id import EEP
 from .eep.manufacturer import Manufacturer
 from .gateway import DeviceTaughtInCallback, Gateway
@@ -67,7 +67,6 @@ __all__ = [
     "DeviceSpec",
     "DeviceType",
     "DEVICE_TYPES",
-    "device_type_for_eep",
     "Entity",
     "EntityCategory",
     "EntityType",

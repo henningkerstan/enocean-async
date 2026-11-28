@@ -10,6 +10,7 @@ from enocean_async import (
     BaseAddress,
     CentralSwitch,
     CoverStop,
+    DeviceType,
     Gateway,
     LearnTelegram,
     LearningToggle,
@@ -18,7 +19,6 @@ from enocean_async import (
     SerialProtocol,
     SetSwitchOutput,
 )
-from enocean_async.eep import device_type_for_eep
 from enocean_async.gateway import BaseIDChangeError
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
@@ -180,7 +180,7 @@ def test_sender_choices_offer_eurid_only_for_a_module_with_eurid(
 ):
     # known from the protocol alone, i.e. already before start()
     gateway = Gateway("/dev/null", protocol=protocol)
-    gateway.add_device(EURID("01:23:45:67"), device_type_for_eep(EEP("A5-02-05")))
+    gateway.add_device(EURID("01:23:45:67"), DeviceType.generic(EEP("A5-02-05")))
     device_entities = gateway.device_spec(EURID("01:23:45:67")).entities
 
     for choices in (
@@ -204,7 +204,7 @@ async def test_gateway_sender_config_rejects_eurid(gateway, key):
 
 async def test_device_sender_slot_rejects_eurid(gateway):
     address = EURID("01:23:45:67")
-    gateway.add_device(address, device_type_for_eep(EEP("A5-02-05")))
+    gateway.add_device(address, DeviceType.generic(EEP("A5-02-05")))
     gateway.set_device_config(address, "sender_slot", "3")
 
     with pytest.raises(ValueError, match="does not report its EURID"):
@@ -228,7 +228,7 @@ async def test_eurid_default_sender_config_falls_back_to_base_id(module):
     gateway.config["default_sender"] = "eurid"
     address = EURID("01:23:45:67")
     # registered before start(): no base ID yet, so the device gets no sender of its own
-    gateway.add_device(address, device_type_for_eep(EEP("A5-38-08")))
+    gateway.add_device(address, DeviceType.generic(EEP("A5-38-08")))
     await gateway.start(auto_reconnect=False)
 
     result = await gateway.send_command(address, CentralSwitch(switch_on=True))
@@ -325,7 +325,7 @@ async def test_registered_device_is_never_reported_as_new(
 ):
     monkeypatch.setattr("enocean_async.gateway.MAX_KNOWN_SENDERS", 3)
     device = EURID("01:23:45:67")
-    gateway.add_device(address=device, device_type=device_type_for_eep(EEP("A5-04-02")))
+    gateway.add_device(address=device, device_type=DeviceType.generic(EEP("A5-04-02")))
     new: list[EURID] = []
     gateway.add_new_device_callback(new.append)
 
@@ -344,7 +344,7 @@ async def test_removed_device_is_forgotten_as_a_sender(
     device = EURID("01:23:45:67")
     module.receive(telegram_from(device))
     await callbacks_have_run()
-    gateway.add_device(address=device, device_type=device_type_for_eep(EEP("A5-04-02")))
+    gateway.add_device(address=device, device_type=DeviceType.generic(EEP("A5-04-02")))
 
     gateway.remove_device(device)
 
@@ -389,7 +389,7 @@ async def test_command_esp2_cannot_carry_is_not_counted_as_sent(gateway, module)
     observations: list[Observation] = []
     gateway.add_observation_callback(observations.append)
     switch = EURID("01:23:45:67")
-    gateway.add_device(switch, device_type_for_eep(EEP("D2-01-00")))
+    gateway.add_device(switch, DeviceType.generic(EEP("D2-01-00")))
     written_before = len(module.written)
 
     with pytest.raises(ValueError, match="cannot be sent via ESP2"):
@@ -404,7 +404,7 @@ async def test_command_is_counted_once_as_sent(gateway):
     observations: list[Observation] = []
     gateway.add_observation_callback(observations.append)
     address = EURID("01:23:45:67")
-    gateway.add_device(address, device_type_for_eep(EEP("A5-38-08")))
+    gateway.add_device(address, DeviceType.generic(EEP("A5-38-08")))
 
     await gateway.send_command(address, CentralSwitch(switch_on=True))
     await asyncio.sleep(0)  # callbacks are dispatched via the event loop
@@ -496,7 +496,7 @@ async def test_telegram_of_registered_device_is_decoded(
 ):
     observations: list[Observation] = []
     gateway.add_device(
-        address=address, device_type=device_type_for_eep(EEP("A5-04-02"))
+        address=address, device_type=DeviceType.generic(EEP("A5-04-02"))
     )
     gateway.add_observation_callback(observations.append)
 
@@ -530,7 +530,7 @@ async def test_telegram_of_unregistered_base_address_is_not_decoded(
 # FSB61 shutter actuator, reacts to every telegram from a sender it has learned. Devices that learned
 # the same sender all react to it, so each one needs a slot of its own (BaseID+1…+127).
 
-FSB = device_type_for_eep(EEP("A5-3F-7F.ELTAKO.FSB"))
+FSB = DeviceType.generic(EEP("A5-3F-7F.ELTAKO.FSB"))
 """A sender-addressed device which the gateway teaches in with a learn telegram."""
 
 SHUTTERS = [EURID("04:2C:42:C1"), EURID("04:2C:45:28"), EURID("04:2D:A2:E3")]
@@ -624,7 +624,7 @@ async def test_destination_addressed_device_gets_the_default_sender(gateway: Gat
     address = EURID("05:00:00:01")
 
     gateway.add_device(
-        address=address, device_type=device_type_for_eep(EEP("D2-01-00"))
+        address=address, device_type=DeviceType.generic(EEP("D2-01-00"))
     )
 
     assert registered_device(gateway, address).sender == BASE_ID
@@ -660,7 +660,7 @@ async def test_telegrams_which_differ_in_the_status_only_are_not_repeats(
     sensor = EURID("01:23:45:67")
     observations: list[Observation] = []
     gateway.add_device(
-        address=sensor, device_type=device_type_for_eep(EEP("F6-05-01.ELTAKO"))
+        address=sensor, device_type=DeviceType.generic(EEP("F6-05-01.ELTAKO"))
     )
     gateway.add_observation_callback(observations.append)
 
@@ -698,7 +698,7 @@ async def test_telegram_with_another_rorg_of_a_registered_device_is_decoded(
     actuator = EURID("01:23:45:67")
     observations: list[Observation] = []
     gateway.add_device(
-        address=actuator, device_type=device_type_for_eep(EEP("A5-3F-7F.ELTAKO.FSB"))
+        address=actuator, device_type=DeviceType.generic(EEP("A5-3F-7F.ELTAKO.FSB"))
     )
     gateway.add_observation_callback(observations.append)
 

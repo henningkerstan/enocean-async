@@ -39,11 +39,12 @@ await gateway.send_command(destination=device_address, command=SetSwitchOutput(o
 
 ### Device management
 ```python
-from enocean_async import device_type_for_eep, EEP, EURID
+from enocean_async import DeviceType, EEP, EURID
 
-# Register by EEP — device_type_for_eep() looks up the generic catalog entry
+# Register by EEP — DeviceType.generic() looks up the generic catalog entry
+# (the same entry as DEVICE_TYPES["EEP/D2-05-00"])
 gateway.add_device(address=EURID("01:23:45:67"),
-                   device_type=device_type_for_eep(EEP("D2-05-00")),
+                   device_type=DeviceType.generic(EEP("D2-05-00")),
                    name="Living room blind")
 
 # Or register a known manufacturer-specific product from the catalog
@@ -52,7 +53,7 @@ nodon_shutter = DEVICE_TYPES["NODON/SIN-2-RS-01"]
 gateway.add_device(address=EURID("01:23:45:67"), device_type=nodon_shutter)
 ```
 
-`device_type_for_eep(eep)` raises `KeyError` for unsupported EEPs. `DEVICE_TYPES` is a `dict[str, DeviceType]` keyed by `DeviceType.id`, containing generic entries (one per supported EEP, `manufacturer=None`) and manufacturer-specific entries (known physical products). Each `DeviceType` has a stable `id` string in `NAMESPACE/CODE` format (e.g. `"EEP/D2-05-00"`, `"NODON/SIN-2-RS-01"`).
+`DeviceType.generic(eep)` raises `KeyError` for unsupported EEPs; it never returns a specific product, which can only be chosen by its ID. `DEVICE_TYPES` is a `dict[str, DeviceType]` keyed by `DeviceType.id`, containing generic entries (one per supported EEP, `manufacturer=None`) and manufacturer-specific entries (known physical products). Each `DeviceType` has a stable `id` string in `NAMESPACE/CODE` format (e.g. `"EEP/D2-05-00"`, `"NODON/SIN-2-RS-01"`).
 
 #### Per-device configuration
 

@@ -175,7 +175,7 @@ Sender-addressed devices must have their sender address persisted by the caller 
 ```python
 gateway.add_device(
     address=EURID(stored["eurid"]),
-    device_type=device_type_for_eep(EEP(stored["eep"])),
+    device_type=DEVICE_TYPES[stored["device_type_id"]],  # DeviceType.id, keeps a chosen product
     sender=BaseAddress(stored["sender"]) if stored["sender"] else None,  # None for addressed devices
 )
 ```

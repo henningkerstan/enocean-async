@@ -47,13 +47,32 @@ class DeviceType:
         """
         if self.manufacturer is not None:
             return f"{self.manufacturer.name}/{self.model.replace(' ', '-')}".upper()
-        if self.eep.manufacturer is not None:
-            eep_code = f"{self.eep.rorg:02X}-{self.eep.func:02X}-{self.eep.type:02X}"
-            key = f"{self.eep.manufacturer.name}/{eep_code}"
-            if self.eep.variant is not None:
-                key = f"{key}/{self.eep.variant}"
+        return self._generic_id(self.eep)
+
+    @staticmethod
+    def _generic_id(eep: EEP) -> str:
+        """ID of the generic entry for an EEP (see :attr:`id`)."""
+        if eep.manufacturer is not None:
+            eep_code = f"{eep.rorg:02X}-{eep.func:02X}-{eep.type:02X}"
+            key = f"{eep.manufacturer.name}/{eep_code}"
+            if eep.variant is not None:
+                key = f"{key}/{eep.variant}"
             return key
-        return f"EEP/{self.eep}"
+        return f"EEP/{eep}"
+
+    @classmethod
+    def generic(cls, eep: EEP) -> "DeviceType":
+        """Return the generic catalog entry for an EEP, e.g. ``"EEP/D2-05-00"``.
+
+        This is the device type to use when only the EEP of a device is known, e.g. after a
+        teach-in. It is never a specific product: several products can share an EEP, and
+        one of them can only be chosen by its ID, e.g. ``DEVICE_TYPES["NODON/SIN-2-RS-01"]``.
+
+        Raises :exc:`KeyError` if the EEP is not supported.
+        """
+        from . import DEVICE_TYPES  # the catalog is assembled in enocean_async.eep
+
+        return DEVICE_TYPES[cls._generic_id(eep)]
 
 
 # ---------------------------------------------------------------------------

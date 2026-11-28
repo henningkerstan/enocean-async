@@ -4,8 +4,15 @@ import asyncio
 
 import pytest
 
-from enocean_async import EEP, EURID, BaseAddress, Gateway, Observable, Observation
-from enocean_async.eep import device_type_for_eep
+from enocean_async import (
+    EEP,
+    EURID,
+    BaseAddress,
+    DeviceType,
+    Gateway,
+    Observable,
+    Observation,
+)
 from enocean_async.eep.manufacturer import Manufacturer
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
@@ -174,7 +181,7 @@ async def test_re_teach_in_with_the_base_eep_keeps_the_registered_variant(
 ):
     """A variant is not carried on the wire, so the teach-in cannot name it."""
     variant = EEP("A5-30-03.ELTAKO.FSM60B")
-    gateway.add_device(address=SENSOR, device_type=device_type_for_eep(variant))
+    gateway.add_device(address=SENSOR, device_type=DeviceType.generic(variant))
 
     module.receive(teach_in_query(0x30, 0x03, manufacturer))
     await settle()
@@ -187,7 +194,7 @@ async def test_re_teach_in_with_another_eep_replaces_a_registered_variant(
     module, gateway, taught_in
 ):
     gateway.add_device(
-        address=SENSOR, device_type=device_type_for_eep(EEP("A5-30-03.ELTAKO.FSM60B"))
+        address=SENSOR, device_type=DeviceType.generic(EEP("A5-30-03.ELTAKO.FSM60B"))
     )
 
     module.receive(teach_in_query(0x30, 0x01, Manufacturer.ELTAKO))

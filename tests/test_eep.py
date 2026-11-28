@@ -1,6 +1,6 @@
 import pytest
 
-from enocean_async import EEP
+from enocean_async import DEVICE_TYPES, EEP, DeviceType
 from enocean_async.eep.manufacturer import Manufacturer
 
 
@@ -70,3 +70,36 @@ def test_former_import_name_of_the_eltako_fsb_profile_is_gone():
 
     assert hasattr(a5, "EEP_A5_3F_7F_ELTAKO_FSB")
     assert not hasattr(a5, "EEP_A5_7F_3F_ELTAKO_FSB")
+
+
+def test_generic_device_type_of_an_eep():
+    assert DeviceType.generic(EEP("D2-05-00")) is DEVICE_TYPES["EEP/D2-05-00"]
+    assert (
+        DeviceType.generic(EEP("A5-3F-7F.ELTAKO.FSB"))
+        is DEVICE_TYPES["ELTAKO/A5-3F-7F/FSB"]
+    )
+
+
+def test_generic_device_type_is_never_a_product():
+    """The NodOn SIN-2-RS-01 has the EEP D2-05-00, but only its ID selects it."""
+    assert DEVICE_TYPES["NODON/SIN-2-RS-01"].eep == EEP("D2-05-00")
+    assert DeviceType.generic(EEP("D2-05-00")).manufacturer is None
+
+
+def test_every_generic_entry_is_found_by_its_eep():
+    for device_type in DEVICE_TYPES.values():
+        if device_type.manufacturer is None:
+            assert DeviceType.generic(device_type.eep) is device_type
+
+
+def test_generic_device_type_of_an_unsupported_eep():
+    with pytest.raises(KeyError):
+        DeviceType.generic(EEP("A5-FF-FF"))
+
+
+def test_device_type_for_eep_is_gone():
+    import enocean_async
+    import enocean_async.eep
+
+    assert not hasattr(enocean_async, "device_type_for_eep")
+    assert not hasattr(enocean_async.eep, "device_type_for_eep")

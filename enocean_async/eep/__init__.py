@@ -276,21 +276,6 @@ DEVICE_TYPES: dict[str, DeviceType] = {
 """Full catalog of supported devices keyed by :attr:`DeviceType.id` for O(1) lookup by stable string ID."""
 
 
-def device_type_for_eep(eep: EEP) -> DeviceType:
-    """Return the DeviceType for the given EEP.
-
-    Raises :exc:`KeyError` if the EEP is not in :data:`EEP_SPECIFICATIONS`.
-    """
-    eep_code = f"{eep.rorg:02X}-{eep.func:02X}-{eep.type:02X}"
-    if eep.manufacturer is not None:
-        key = f"{eep.manufacturer.name}/{eep_code}"
-        if eep.variant is not None:
-            key = f"{key}/{eep.variant}"
-    else:
-        key = f"EEP/{eep_code}"
-    return DEVICE_TYPES[key]
-
-
 __all__ = [
     "DEVICE_TYPES",
     "DeviceType",
@@ -298,5 +283,4 @@ __all__ = [
     "EEP",
     "EEPSpecification",
     "Manufacturer",
-    "device_type_for_eep",
 ]
