@@ -141,10 +141,10 @@ class Instructable(StrEnum):
     QUERY_ACTUATOR_STATUS          = "query_actuator_status"
     QUERY_ACTUATOR_MEASUREMENT     = "query_actuator_measurement"
     TEACH_IN                       = "teach_in"
-    TOGGLE_LEARNING                = "toggle_learning"
+    LEARNING_TOGGLE                = "learning_toggle"
 ```
 
-`TEACH_IN` is used by sender-addressed devices that require the gateway to announce its sender slot to the device (e.g. Eltako FSB/FUD/FSR). `TOGGLE_LEARNING` controls gateway learning mode: `ToggleLearning()` starts a new session (or stops one already in progress); `ToggleLearning(for_device=eurid)` starts a focused session that only accepts teach-in telegrams from that specific EURID.
+`TEACH_IN` is used by sender-addressed devices that require the gateway to announce its sender slot to the device (e.g. Eltako FSB/FUD/FSR). `LEARNING_TOGGLE` controls gateway learning mode: `LearningToggle()` starts a new session (or stops one already in progress); `LearningToggle(for_device=device_address)` starts a focused session that only accepts teach-in telegrams from that device address.
 
 **`INSTRUCTION_FOR: dict[Instructable, type[Instruction]]`** is a library-maintained mapping from every `Instructable` constant to its `Instruction` subclass, exported from the top-level package. Integrations can use this instead of maintaining their own map.
 
@@ -462,7 +462,7 @@ The gateway handles UTE and 4BS teach-in telegrams during an active learning ses
 
 Both UTE and 4BS-with-profile support bidirectional teach-in: the gateway sends a protocol-level response acknowledging or rejecting the pairing. For UTE this is mandatory; for 4BS it is conditional on the device requesting a response (`learn_status=QUERY`). Re-teach-in of an already-registered device is handled gracefully — same EEP is acknowledged and ignored; a different EEP updates the registration.
 
-**Focused learning mode:** `start_learning(focus_device: EURID | None = None)` — when `focus_device` is set, UTE and 4BS handlers silently discard telegrams from any other EURID. This allows integrations to retrigger teach-in for a specific device (e.g. from the device's config page) without risk of accidentally registering an unrelated device that happens to be in teaching mode nearby. `stop_learning()` always clears the focus.
+**Focused learning mode:** `start_learning(for_device: DeviceAddress | None = None)` — when `for_device` is set, UTE and 4BS handlers silently discard telegrams from any other address. This allows integrations to retrigger teach-in for a specific device (e.g. from the device's config page) without risk of accidentally registering an unrelated device that happens to be in teaching mode nearby. `stop_learning()` always clears the focus.
 
 The gateway can also initiate outbound teach-in for Eltako-style sender-addressed devices (those with `EEPSpecification.teach_in_payload` set): `send_command(address, TeachIn())` sends the fixed 4BS payload that registers the gateway's sender slot with the device.
 
@@ -474,7 +474,7 @@ The gateway itself exposes additional observable and configurable entities beyon
 
 - **`learning_active`** — `Observable.LEARNING_ACTIVE` (bool); emitted `True`/`False` on session start/stop
 - **`learning_remaining`** — `Observable.LEARNING_REMAINING` (seconds); counted down once per second via `loop.call_later()` while learning is active
-- **`learning_toggle`** — trigger entity accepting `Instructable.TOGGLE_LEARNING`; `gateway_command(ToggleLearning())` starts or stops the session; `ToggleLearning(for_device=eurid)` starts a focused session
+- **`learning_toggle`** — trigger entity accepting `Instructable.LEARNING_TOGGLE`; `gateway_command(LearningToggle())` starts or stops the session; `LearningToggle(for_device=device_address)` starts a focused session
 - **`learning_timeout`** — `CONFIG_NUMBER`; default session length in seconds
 - **`learning_sender`** — `CONFIG_ENUM`; sender slot used when the gateway responds during teach-in
 

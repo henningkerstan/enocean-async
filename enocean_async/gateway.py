@@ -347,7 +347,7 @@ class Gateway:
     def add_device_taught_in_callback(self, cb: DeviceTaughtInCallback) -> None:
         """Add a callback fired after a device is successfully taught in and auto-registered.
 
-        The callback receives a ``TaughtInDevice`` (fields: ``address``, ``eep``).
+        The callback receives the device address and its EEP.
         It fires for UTE and 4BS-with-profile teach-ins that carry a complete EEP.
         It also fires if a 4BS re-teach-in changed the EEP of a registered device.
         """

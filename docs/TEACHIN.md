@@ -20,15 +20,15 @@ This document describes the teach-in and teach-out behavior of enocean-async fro
 
 ```python
 # Fires after successful teach-in and device registration
-# TaughtInDevice has: .address (EURID) and .eep (EEP)
-type DeviceTaughtInCallback = Callable[[TaughtInDevice], None]
+type DeviceTaughtInCallback = Callable[[DeviceAddress, EEP], None]
 
-gateway.add_device_taught_in_callback(lambda device: ...)
+gateway.add_device_taught_in_callback(lambda address, eep: ...)
 
 await gateway.start_learning(
     timeout=30,           # session ends automatically after this many seconds
     allow_teach_out=False,# if True, teach-out requests are honored during this session
     sender_id=None,       # sender for UTE responses; defaults to gateway base ID
+    for_device=None,      # if set, only teach-in telegrams from this device address are accepted
 )
 
 gateway.stop_learning()   # end session early

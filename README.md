@@ -15,7 +15,7 @@ gateway.add_observation_callback(lambda obs: print(obs))
 # Observation(device=…, entity='temperature', values={Observable.TEMPERATURE: 21.3}, …)
 
 # Stage 3 — decoded EEP message (field values + semantic entities)
-gateway.add_eep_message_received_callback(lambda msg: ..., sender_filter=eurid)
+gateway.add_eep_message_received_callback(lambda msg: ..., sender_filter=device_address)
 
 # Stage 2 — parsed ERP1 telegram (RORG, sender, raw payload bits)
 gateway.add_erp1_received_callback(lambda erp1: ...)
@@ -32,9 +32,9 @@ Instructions are sent to devices using typed `Instruction` subclasses:
 ```python
 from enocean_async import CoverSetPositionAndAngle, CoverStop, SetSwitchOutput
 
-await gateway.send_command(destination=device_eurid, command=CoverSetPositionAndAngle(position=75))
-await gateway.send_command(destination=device_eurid, command=CoverStop())
-await gateway.send_command(destination=device_eurid, command=SetSwitchOutput(output_value=100))
+await gateway.send_command(destination=device_address, command=CoverSetPositionAndAngle(position=75))
+await gateway.send_command(destination=device_address, command=CoverStop())
+await gateway.send_command(destination=device_address, command=SetSwitchOutput(output_value=100))
 ```
 
 ### Device management
@@ -60,11 +60,11 @@ Devices support per-device runtime config values (brightness limits, ramp time, 
 
 ```python
 # Override at registration time (other keys keep EEP defaults)
-gateway.add_device(address=eurid, device_type=...,
+gateway.add_device(address=device_address, device_type=...,
                    config={"min_brightness": 20.0, "max_brightness": 80.0})
 
 # Update at runtime
-gateway.set_device_config(eurid, "ramp_time", 5)
+gateway.set_device_config(device_address, "ramp_time", 5)
 ```
 
 Config values are automatically applied in the send path (encoders) and the receive path (semantic resolvers).
@@ -73,10 +73,10 @@ Config values are automatically applied in the send path (encoders) and the rece
 
 ### Learning / teach-in
 ```python
-from enocean_async import TaughtInDevice
+from enocean_async import EEP, DeviceAddress
 
-def on_taught_in(device: TaughtInDevice) -> None:
-    print(f"New device: {device.address} ({device.eep})")
+def on_taught_in(address: DeviceAddress, eep: EEP) -> None:
+    print(f"New device: {address} ({eep})")
 
 gateway.add_device_taught_in_callback(on_taught_in)
 await gateway.start_learning(timeout=30)
@@ -91,7 +91,7 @@ Supported teach-in methods:
 
 1BS teach-in is intentionally not auto-registered (no EEP information available). The `NewDeviceCallback` fires in all cases.
 
-**Focused learning mode:** pass `focus_device=eurid` to `start_learning()` (or use `ToggleLearning(for_device=eurid)`) to restrict the learning window to a single device EURID — useful for re-commissioning a specific device from a device config page without accidentally registering nearby devices.
+**Focused learning mode:** pass `for_device=device_address` to `start_learning()` (or send `LearningToggle(for_device=device_address)` with `gateway.gateway_command()`) to restrict the learning window to a single device — useful for re-commissioning a specific device from a device config page without accidentally registering nearby devices.
 
 See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/TEACHIN.md) for the full teach-in and teach-out behavior.
 
@@ -104,7 +104,7 @@ See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/
   - `telegrams_received` / `telegrams_sent` — counters (never reset on reconnect); `telegrams_sent` counts radio telegrams actually written to the module
   - `learning_active` — `True` while a learning session is open
   - `learning_remaining` — seconds remaining in the current learning window (counts down per second)
-  - `learning_toggle` — trigger; accepts `ToggleLearning()` / `ToggleLearning(for_device=eurid)`
+  - `learning_toggle` — trigger; accepts `LearningToggle()` / `LearningToggle(for_device=device_address)`
   - `learning_timeout` — config: default window length in seconds
   - `learning_sender` — config: sender slot used during teach-in responses
 - **Per-device `sender_slot`**: every device gets a `sender_slot` `CONFIG_ENUM` in its `DeviceSpec.entities`. Use `gateway.set_device_config(address, "sender_slot", "3")` to change it at runtime; `device.sender` is updated immediately and collisions are checked.
@@ -146,9 +146,9 @@ Limitations of ESP2:
 - ESP2 modules (e.g. Eltako FAM-USB): receiving and sending RPS, 1BS and 4BS telegrams, base ID and firmware version retrieval (see [ESP2 modules](#esp2-modules))
 - Full send pipeline: typed `Instruction` → `EEPHandler.encode()` → ERP1 → ESP3 → serial
 - Device registration with per-device EEP and observer instantiation
-- Learning mode: UTE and 4BS-with-profile teach-in (auto-response, device registration, sender pool allocation); 4BS re-teach-in with EEP change supported; focused learning mode (single-EURID restriction)
+- Learning mode: UTE and 4BS-with-profile teach-in (auto-response, device registration, sender pool allocation); 4BS re-teach-in with EEP change supported; focused learning mode (restricted to one device address)
 - Outbound `TeachIn` for Eltako-style sender-addressed actuators
-- `DeviceTaughtInCallback` with EURID + EEP on successful teach-in
+- `DeviceTaughtInCallback` with device address + EEP on successful teach-in
 - Auto-reconnect on connection loss
 - EURID, Base ID, firmware version retrieval; Base ID change
 - Gateway device: connection status, telegram counters, learning state (active/remaining), learning control entities (see [Gateway utilities](#gateway-utilities))
