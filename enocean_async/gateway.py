@@ -1050,6 +1050,8 @@ class Gateway:
             capabilities.append(factory(address, cb))
 
         device.capabilities = capabilities
+        for capability in capabilities:
+            capability.apply_config(device.config)
         self._logger.debug(
             f"Initialized device {address} with {len(device.capabilities)} capabilities"
         )
@@ -1110,6 +1112,8 @@ class Gateway:
                 f"Device {address}: sender_slot changed to {value!r} → sender={new_sender}"
             )
         device.config[entity_id] = value
+        for capability in device.capabilities:
+            capability.apply_config(device.config)
 
     @property
     def __has_eurid_sender(self) -> bool:

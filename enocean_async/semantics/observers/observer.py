@@ -4,7 +4,7 @@ from abc import ABC
 import asyncio
 from dataclasses import dataclass
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ...address import Address
 from ..observation import Observation, ObservationCallback
@@ -37,6 +37,13 @@ class Observer(ABC):
     def _decode_impl(self, message: EEPMessage) -> None:
         """Implementation of decode logic. Override in subclasses."""
         raise NotImplementedError("Subclasses must implement the _decode_impl method.")
+
+    def apply_config(self, config: dict[str, Any]) -> None:
+        """Take over the config values of the device that this observer depends on.
+
+        Called by the gateway once the device is set up and whenever one of its config values
+        changes. The default implementation is a no-op.
+        """
 
     def stop(self) -> None:
         """Release any resources held by this observer (e.g. asyncio tasks).

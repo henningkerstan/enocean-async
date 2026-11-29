@@ -4,7 +4,7 @@ import asyncio
 from dataclasses import dataclass, field
 import logging
 from time import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..observable import Observable
 from ..observation import Observation, ObservationSource
@@ -21,6 +21,15 @@ RELEASED = "released"
 CLICKED = "clicked"
 HELD = "held"
 
+HOLD_THRESHOLD = "hold_threshold"
+"""Config entity: seconds after which a press is a hold."""
+
+RELEASE_TIMEOUT = "release_timeout"
+"""Config entity: seconds after which a held button counts as released, if no release telegram arrives."""
+
+DEFAULT_HOLD_THRESHOLD = 0.4
+DEFAULT_RELEASE_TIMEOUT = 30.0
+
 
 @dataclass
 class ButtonObserver(Observer):
@@ -33,11 +42,11 @@ class ButtonObserver(Observer):
     - released: Button released after a hold (fires on release telegram or after timeout)
     """
 
-    _HOLD_THRESHOLD: float = 0.4
-    """Time in seconds to consider a press as a "hold"."""
+    _HOLD_THRESHOLD: float = DEFAULT_HOLD_THRESHOLD
+    """Time in seconds to consider a press as a "hold"; set from the config entity ``hold_threshold``."""
 
-    _RELEASE_TIMEOUT: float = 30.0
-    """Time in seconds after which a button is considered released, if no release telegram was received."""
+    _RELEASE_TIMEOUT: float = DEFAULT_RELEASE_TIMEOUT
+    """Time in seconds after which a button is considered released, if no release telegram was received; set from the config entity ``release_timeout``."""
 
     _last_pressed_timestamps: dict[str, float] = field(default_factory=dict)
     """Timestamp of the last press event (for each button ID)."""
@@ -50,6 +59,13 @@ class ButtonObserver(Observer):
 
     _release_timers: dict[str, asyncio.TimerHandle] = field(default_factory=dict)
     """Release timers for each button ID, to track when to emit `released` events (timeout)."""
+
+    def apply_config(self, config: dict[str, Any]) -> None:
+        """Take over the thresholds; they apply from the next press on."""
+        if config.get(HOLD_THRESHOLD) is not None:
+            self._HOLD_THRESHOLD = float(config[HOLD_THRESHOLD])
+        if config.get(RELEASE_TIMEOUT) is not None:
+            self._RELEASE_TIMEOUT = float(config[RELEASE_TIMEOUT])
 
     def _emit_held(self, button_id: str) -> None:
         """Emit held event (called by hold timer)."""

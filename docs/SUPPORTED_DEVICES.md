@@ -7,32 +7,32 @@ These entries represent known physical products.
 
 | Manufacturer | Model | EEP | Description | Entities | Instructions |
 |---|---|---|---|---|---|
-| Eltako | F2T55E | F6-02-01 | Battery-less wireless pushbutton with one rocker (also F2T55EOR, without frame) | `a0`, `a1`, `b0`, `b1` (button_event: `pressed`, `clicked`, `held`, `released`) | — |
-| Eltako | F4T55E | F6-02-01 | Battery-less wireless pushbutton with two rockers (also F4T55EOR, without frame) | `a0`, `a1`, `b0`, `b1` (button_event: `pressed`, `clicked`, `held`, `released`) | — |
+| Eltako | F2T55E | F6-02-01 | Battery-less wireless pushbutton with one rocker (also F2T55EOR, without frame) | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | F4T55E | F6-02-01 | Battery-less wireless pushbutton with two rockers (also F4T55EOR, without frame) | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FABH65S | A5-08-01.ELTAKO | Wireless outdoor occupancy and brightness sensor | `supply_voltage`, `illumination`, `motion` | — |
 | Eltako | FAH65S | A5-06-01.ELTAKO | Wireless outdoor brightness sensor | `illumination` | — |
 | Eltako | FB65B | A5-07-01 | Wireless motion sensor | `supply_voltage`, `motion` | — |
 | Eltako | FCO2TS | A5-09-04 | Wireless CO2 table sensor with temperature and humidity | `co2`, `humidity`, `temperature` | — |
 | Eltako | FFG7B | A5-14-09 | Wireless window handle sensor (delivery state; not switched to F6-10-00) | `supply_voltage`, `window_state` | — |
 | Eltako | FLD61 | A5-38-08.ELTAKO | PWM LED dimmer 12–36 V DC, up to 4 A | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
-| Eltako | FMH8 | F6-02-01 | Battery-less mini hand-held transmitter with 8 buttons; two radio modules with a sender ID each (buttons 1–4 and 5–8), to be added as two devices | `a0`, `a1`, `b0`, `b1` (button_event: `pressed`, `clicked`, `held`, `released`) | — |
+| Eltako | FMH8 | F6-02-01 | Battery-less mini hand-held transmitter with 8 buttons; two radio modules with a sender ID each (buttons 1–4 and 5–8), to be added as two devices | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FSB61 | A5-3F-7F.ELTAKO.FSB | Eltako FSB roller-shutter / blind actuator (FSB14, FSB61, FSB71) | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
 | Eltako | FSM60B | A5-30-03.ELTAKO.FSM60B | Wireless transmitter module for the water probe FWS60 (factory setting) | `water_detected` | — |
-| Eltako | FT55 | F6-02-01 | Battery-less wireless wall switch | `a0`, `a1`, `b0`, `b1` (button_event: `pressed`, `clicked`, `held`, `released`) | — |
+| Eltako | FT55 | F6-02-01 | Battery-less wireless wall switch | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FTR55ESB | A5-10-06.ELTAKO | Wireless temperature controller with hand wheel (operating mode FHK) | `temperature_setpoint`, `temperature` | — |
 | Eltako | FUD61NPN | A5-38-08.ELTAKO | Wireless universal dimmer 230V | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FWS81 | F6-05-01.ELTAKO | Battery-less wireless water sensor | `water_detected` | — |
 | Hoppe Holding AG | SecuSignal | F6-10-00 | Wireless window handle | `window_state` | — |
-| Jung | ENO | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1` (button_event: `pressed`, `clicked`, `held`, `released`) | — |
+| Jung | ENO | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | NodOn | PIR-2-1-01 | A5-07-03 | Motion sensor | `supply_voltage`, `illumination`, `motion` | — |
 | NodOn | SDO-2-1-05 | D5-00-01 | Door/window contact sensor | `contact_state` | — |
 | NodOn | SIN-2-1-01 | D2-01-0F | Single channel relay switch | `ch1_switch_state`, `ch1_error_level`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
 | NodOn | SIN-2-2-01 | D2-01-12 | Dual channel relay switch | `ch1_switch_state`, `ch1_error_level`, `ch2_switch_state`, `ch2_error_level`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
 | NodOn | SIN-2-RS-01 | D2-05-00 | Roller shutter controller | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
 | NodOn | STP-2-1-05 | A5-02-05 | Temperature sensor 0.0 - 40.0 °C | `temperature` | — |
-| Omnio | WS-CH-102 | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1` (button_event: `pressed`, `clicked`, `held`, `released`) | — |
+| Omnio | WS-CH-102 | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Permundo GmbH | PSC234 | D2-01-09 | Wireless switch with power monitor | `ch1_switch_state`, `ch1_error_level`, `ch1_output_value`, `pilot_wire_mode`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
-| Trio 2 Sys | Wall Switch | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1` (button_event: `pressed`, `clicked`, `held`, `released`) | — |
+| Trio 2 Sys | Wall Switch | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 
 ## Generic EEP entries
 
@@ -156,8 +156,8 @@ These entries cover any device implementing the given EEP.
 | D2-05-02 | Blinds control for position and angle – Type 0x02 – 1 channel, reduced command set | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle` |
 | D2-20-02 | Fan control, type 0x02 | `fan` | `set_fan_speed` |
 | D5-00-01 | Single Input Contact | `contact_state` | — |
-| F6-02-01 | Light and blind control - application style 1 | `a0`, `a1`, `b0`, `b1` (button_event: `pressed`, `clicked`, `held`, `released`) | — |
-| F6-02-02 | Light and blind control - application style 2 | `a0`, `a1`, `b0`, `b1` (button_event: `pressed`, `clicked`, `held`, `released`) | — |
+| F6-02-01 | Light and blind control - application style 1 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| F6-02-02 | Light and blind control - application style 2 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | F6-05-01 | Liquid leakage sensor (mechanic harvester) | `water_detected` | — |
 | F6-05-01.ELTAKO | Liquid leakage sensor, Eltako variant (FWS81) | `water_detected` | — |
 | F6-10-00 | Window handle | `window_state` | — |

@@ -3,9 +3,10 @@
 import asyncio
 import time
 
+from fake_esp3 import FakeESP3Module, install, settle
 import pytest
 
-from enocean_async import EEP, EURID, Observable, Observation
+from enocean_async import EEP, EURID, DeviceType, Gateway, Observable, Observation
 from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
@@ -110,3 +111,87 @@ async def test_release_while_the_loop_was_busy_is_a_click(rocker):
     await rocker.release()
 
     assert rocker.events == ["pressed", "clicked"]
+
+
+# --- thresholds from the device config ----------------------------------------------------
+
+
+def test_thresholds_are_taken_from_the_config():
+    observer = F6_02_01_02_ButtonObserver(device_address=SENDER)
+
+    observer.apply_config({"hold_threshold": 0.8, "release_timeout": 10})
+
+    assert observer._HOLD_THRESHOLD == 0.8
+    assert observer._RELEASE_TIMEOUT == 10.0
+
+
+def test_thresholds_keep_their_defaults_without_config():
+    observer = F6_02_01_02_ButtonObserver(device_address=SENDER)
+
+    observer.apply_config({"sender_slot": "auto"})
+
+    assert observer._HOLD_THRESHOLD == 0.4
+    assert observer._RELEASE_TIMEOUT == 30.0
+
+
+def test_rocker_has_config_entities_for_the_thresholds():
+    entities = {e.id: e for e in EEP_SPECIFICATIONS[EEP("F6-02-01")].entities}
+
+    assert entities["hold_threshold"].config_spec.default == 0.4
+    assert entities["hold_threshold"].config_spec.unit == "s"
+    assert entities["release_timeout"].config_spec.default == 30.0
+    assert entities["release_timeout"].config_spec.unit == "s"
+
+
+@pytest.fixture
+def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
+    return install(monkeypatch)
+
+
+@pytest.fixture
+async def gateway(module: FakeESP3Module):
+    gateway = Gateway("/dev/null")
+    await gateway.start(auto_reconnect=False)
+    yield gateway
+    await gateway.stop()
+
+
+async def long_press(gateway: Gateway, module: FakeESP3Module, seconds: float) -> list:
+    """Press a0 of the rocker for some seconds; return its button events."""
+    events: list[str] = []
+    gateway.add_observation_callback(
+        lambda o: (
+            events.append(o.values[Observable.BUTTON_EVENT])
+            if o.device == SENDER and Observable.BUTTON_EVENT in o.values
+            else None
+        )
+    )
+    module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x30]), SENDER, 0x30))
+    await asyncio.sleep(seconds)
+    module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x00]), SENDER, 0x20))
+    await settle()
+    return events
+
+
+async def test_gateway_uses_the_default_hold_threshold(gateway, module):
+    gateway.add_device(SENDER, DeviceType.generic(EEP("F6-02-01")))
+
+    assert await long_press(gateway, module, 0.2) == ["pressed", "clicked"]
+
+
+async def test_gateway_applies_the_hold_threshold_given_with_the_device(
+    gateway, module
+):
+    gateway.add_device(
+        SENDER, DeviceType.generic(EEP("F6-02-01")), config={"hold_threshold": 0.1}
+    )
+
+    assert await long_press(gateway, module, 0.2) == ["pressed", "held", "released"]
+
+
+async def test_gateway_applies_a_changed_hold_threshold(gateway, module):
+    gateway.add_device(SENDER, DeviceType.generic(EEP("F6-02-01")))
+
+    gateway.set_device_config(SENDER, "hold_threshold", 0.1)
+
+    assert await long_press(gateway, module, 0.2) == ["pressed", "held", "released"]
