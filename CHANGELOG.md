@@ -9,6 +9,9 @@
 - **New profile `A5-10-06.ELTAKO`** for Eltako temperature controllers with a hand wheel in their operating mode FHK (FTR55ESB and its siblings): they send the set point as a temperature (0 to 255 for 0 to 40 °C) and no day/night switch. The set point is now reported as `temperature_setpoint` in °C, next to `temperature`; the generic `A5-10-06` is unchanged. A teach-in resolves to the new profile. A device registered earlier keeps the generic profile with its unitless `set_point` until it is taught in again. Device catalog: Eltako FTR55ESB. Contributed by eltakoal (#20).
 - **`DeviceType.generic(eep)`** returns the generic catalog entry for an EEP, e.g. `EEP/D2-05-00`. It never returns a specific product such as `NODON/SIN-2-RS-01`: several products can share an EEP, and one of them can only be chosen by its ID (`DEVICE_TYPES["NODON/SIN-2-RS-01"]`).
 
+### Bug fixes
+- **Telegrams addressed to a device were dropped**: a received telegram with a destination address (not broadcast) failed to parse, and the gateway dropped it with only a debug log. This affected e.g. an actuator that addresses its status to the gateway. Such telegrams are now decoded. `ERP1Telegram.destination` holds the address they are addressed to: a EURID or, new, a base address (any device address); before, a base address was dropped.
+
 ## [0.19.0] — 2026-11-26
 
 ### Breaking changes

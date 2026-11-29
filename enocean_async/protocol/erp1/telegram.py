@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from enum import IntEnum
 
-from ...address import EURID, Address, BaseAddress, BroadcastAddress
+from ...address import EURID, Address, BaseAddress, BroadcastAddress, DeviceAddress
 from ..esp3.packet import ESP3Packet, ESP3PacketType
 from .errors import ERP1ParseError
 from .rorg import RORG
@@ -41,7 +41,7 @@ class ERP1Telegram:
     sub_tel_num: int | None = 0x03
     rssi: int | None = 0xFF
     sec_level: int | None = None
-    destination: EURID | BroadcastAddress | None = None
+    destination: DeviceAddress | BroadcastAddress | None = None
 
     def data_byte(self, index: int) -> int:
         """Get the byte in the telegram data at the given index, counting from the end of the telegram data (as in the EEP specification).
@@ -250,13 +250,16 @@ class ERP1Telegram:
         sub_tel_num = opt[0] if opt else None
 
         destination_bytes = opt[1:5] if len(opt) > 4 else None
-        d = Address(destination_bytes) if destination_bytes else None
 
         destination = None
-        if d is not None and d.is_broadcast:
-            destination = BroadcastAddress()
-        elif d is not None and d.is_eurid():
-            destination = EURID(int(d))
+        if destination_bytes:
+            d = Address(destination_bytes)
+            if d.is_broadcast:
+                destination = BroadcastAddress()
+            elif d.is_base_address:
+                destination = BaseAddress(int(d))
+            else:
+                destination = EURID(int(d))
 
         rssi = opt[5] if len(opt) > 5 else None
         sec_level = opt[6] if len(opt) > 6 else None
