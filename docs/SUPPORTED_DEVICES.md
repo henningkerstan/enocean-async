@@ -81,16 +81,16 @@ These entries cover any device implementing the given EEP.
 | A5-08-02 | Light, temperature and occupancy sensor, range 0lx to 1020lx, 0.0°C to 51.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-08-03 | Light, temperature and occupancy sensor, range 0lx to 1530lx, -30.0°C to 50.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-09-04 | CO2 sensor with humidity and temperature | `co2`, `humidity`, `temperature` | — |
-| A5-10-01 | Room operating panel – temperature sensor, set point, fan speed and occupancy control | `fan_speed`, `set_point`, `temperature`, `occupancy_button` | — |
-| A5-10-02 | Room operating panel – temperature sensor, set point, fan speed and day/night control | `fan_speed`, `set_point`, `temperature`, `day_night` | — |
+| A5-10-01 | Room operating panel – temperature sensor, set point, fan speed and occupancy control | `fan_stage`, `set_point`, `temperature`, `occupancy_button` | — |
+| A5-10-02 | Room operating panel – temperature sensor, set point, fan speed and day/night control | `fan_stage`, `set_point`, `temperature`, `day_night` | — |
 | A5-10-03 | Room operating panel – temperature sensor and set point control | `set_point`, `temperature` | — |
-| A5-10-04 | Room operating panel – temperature sensor, set point and fan speed control | `fan_speed`, `set_point`, `temperature` | — |
+| A5-10-04 | Room operating panel – temperature sensor, set point and fan speed control | `fan_stage`, `set_point`, `temperature` | — |
 | A5-10-05 | Room operating panel – temperature sensor, set point and occupancy control | `set_point`, `temperature`, `occupancy_button` | — |
 | A5-10-06 | Room operating panel – temperature sensor, set point and day/night control | `set_point`, `temperature`, `day_night` | — |
 | A5-10-06.ELTAKO | Room operating panel – temperature sensor and temperature set point (Eltako FTR) | `temperature_setpoint`, `temperature` | — |
-| A5-10-07 | Room operating panel – temperature sensor and fan speed control | `fan_speed`, `temperature` | — |
-| A5-10-08 | Room operating panel – temperature sensor, fan speed and occupancy control | `fan_speed`, `temperature`, `occupancy_button` | — |
-| A5-10-09 | Room operating panel – temperature sensor, fan speed and day/night control | `fan_speed`, `temperature`, `day_night` | — |
+| A5-10-07 | Room operating panel – temperature sensor and fan speed control | `fan_stage`, `temperature` | — |
+| A5-10-08 | Room operating panel – temperature sensor, fan speed and occupancy control | `fan_stage`, `temperature`, `occupancy_button` | — |
+| A5-10-09 | Room operating panel – temperature sensor, fan speed and day/night control | `fan_stage`, `temperature`, `day_night` | — |
 | A5-10-0A | Room operating panel – temperature sensor, set point adjust and single input contact | `set_point`, `temperature`, `contact_state` | — |
 | A5-10-0B | Room operating panel – temperature sensor and single input contact | `temperature`, `contact_state` | — |
 | A5-10-0C | Room operating panel – temperature sensor and occupancy control | `temperature`, `occupancy_button` | — |
@@ -103,18 +103,18 @@ These entries cover any device implementing the given EEP.
 | A5-10-15 | Room operating panel – 10-bit temperature sensor and 6-bit set point | `set_point`, `temperature` | — |
 | A5-10-16 | Room operating panel – 10-bit temperature sensor, 6-bit set point and occupancy control | `set_point`, `temperature`, `occupancy_button` | — |
 | A5-10-17 | Room operating panel – 10-bit temperature sensor and occupancy control | `temperature`, `occupancy_button` | — |
-| A5-10-18 | Room operating panel – illumination, temperature set point, temperature, fan speed, occupancy | `illumination`, `temperature_setpoint`, `temperature`, `fan_speed`, `occupancy_button` | — |
-| A5-10-19 | Room operating panel – humidity, temperature set point, temperature, fan speed, occupancy | `humidity`, `temperature_setpoint`, `temperature`, `fan_speed`, `occupancy_button` | — |
-| A5-10-1A | Room operating panel – supply voltage, temperature set point, temperature, fan speed, occupancy | `supply_voltage`, `temperature_setpoint`, `temperature`, `fan_speed`, `occupancy_button` | — |
-| A5-10-1B | Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy | `supply_voltage`, `illumination`, `temperature`, `fan_speed`, `occupancy_button` | — |
-| A5-10-1C | Room operating panel – illumination, illumination set point, temperature, fan speed, occupancy | `illumination`, `temperature`, `fan_speed`, `occupancy_button` | — |
-| A5-10-1D | Room operating panel – humidity, humidity set point, temperature, fan speed, occupancy | `humidity`, `temperature`, `fan_speed`, `occupancy_button` | — |
-| A5-10-1E | Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy (alias for 1B) | `supply_voltage`, `illumination`, `temperature`, `fan_speed`, `occupancy_button` | — |
-| A5-10-1F | Room operating panel – fan speed, set point, temperature, occupancy and unoccupancy | `fan_speed`, `set_point`, `temperature`, `occupancy_button` | — |
+| A5-10-18 | Room operating panel – illumination, temperature set point, temperature, fan speed, occupancy | `illumination`, `temperature_setpoint`, `temperature`, `fan_stage`, `occupancy_button` | — |
+| A5-10-19 | Room operating panel – humidity, temperature set point, temperature, fan speed, occupancy | `humidity`, `temperature_setpoint`, `temperature`, `fan_stage`, `occupancy_button` | — |
+| A5-10-1A | Room operating panel – supply voltage, temperature set point, temperature, fan speed, occupancy | `supply_voltage`, `temperature_setpoint`, `temperature`, `fan_stage`, `occupancy_button` | — |
+| A5-10-1B | Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy | `supply_voltage`, `illumination`, `temperature`, `fan_stage`, `occupancy_button` | — |
+| A5-10-1C | Room operating panel – illumination, illumination set point, temperature, fan speed, occupancy | `illumination`, `temperature`, `fan_stage`, `occupancy_button` | — |
+| A5-10-1D | Room operating panel – humidity, humidity set point, temperature, fan speed, occupancy | `humidity`, `temperature`, `fan_stage`, `occupancy_button` | — |
+| A5-10-1E | Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy (alias for 1B) | `supply_voltage`, `illumination`, `temperature`, `fan_stage`, `occupancy_button` | — |
+| A5-10-1F | Room operating panel – fan speed, set point, temperature, occupancy and unoccupancy | `fan_stage`, `set_point`, `temperature`, `occupancy_button` | — |
 | A5-10-20 | Room operating panel – set point, temperature, set point mode, battery, user activity | `set_point`, `temperature` | — |
 | A5-10-21 | Room operating panel – set point, humidity, temperature, set point mode, battery, user activity | `set_point`, `humidity`, `temperature` | — |
-| A5-10-22 | Room operating panel – temperature, set point, humidity, fan speed | `set_point`, `humidity`, `temperature`, `fan_speed` | — |
-| A5-10-23 | Room operating panel – temperature, set point, humidity, fan speed, occupancy | `set_point`, `humidity`, `temperature`, `fan_speed`, `occupancy_button` | — |
+| A5-10-22 | Room operating panel – temperature, set point, humidity, fan speed | `set_point`, `humidity`, `temperature`, `fan_stage` | — |
+| A5-10-23 | Room operating panel – temperature, set point, humidity, fan speed, occupancy | `set_point`, `humidity`, `temperature`, `fan_stage`, `occupancy_button` | — |
 | A5-12-00 | Automated meter reading (AMR), counter | `counter`, `counter_rate` | — |
 | A5-12-01 | Automated meter reading (AMR), electricity | `energy`, `power` | — |
 | A5-12-02 | Automated meter reading (AMR), gas | `gas_volume`, `gas_flow` | — |

@@ -20,7 +20,7 @@ def _fan_speed_resolver(
     fs = raw.get("FS")
     if fs is None or fs > 100:
         return None
-    return ValueWithContext(name="Fan speed", value=fs, unit=None)
+    return ValueWithContext(name="Fan speed", value=fs, unit="%")
 
 
 def _encode_set_fan_speed(action: SetFanSpeed) -> RawEEPMessage:

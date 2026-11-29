@@ -4,6 +4,7 @@ from ...semantics.observable import Observable
 from ...semantics.observers.scalar import scalar_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
+from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SemanticResolver, SimpleProfileSpecification
 from ._supply_voltage import SUPPLY_VOLTAGE_MAX, supply_voltage_resolver
 
@@ -39,6 +40,24 @@ _FAN3_2223_ENUM: dict[int, str] = {
     4: "Speed 3",
 }
 
+_FAN_STAGE_OF_TEXT: dict[str, str] = {
+    "Stage Auto": "auto",
+    "Stage 0": "0",
+    "Stage 1": "1",
+    "Stage 2": "2",
+    "Stage 3": "3",
+    "Auto": "auto",
+    "Speed 0": "0",
+    "Speed 1": "1",
+    "Speed 2": "2",
+    "Speed 3": "3",
+    "Speed 4": "4",
+    "Speed 5": "5",
+    "Off": "off",
+    "Speed 0 / Off": "0",
+}
+"""Fan stage (``Observable.FAN_STAGE``) of each text of the fan speed enumerations above."""
+
 _BUTTON_ENUM = {0: "Pressed", 1: "Released"}  # OCC, OB, UNOCC — all active-low buttons
 _PRESENT_ENUM = {0: "Absent", 1: "Present"}  # TMP_F, SP_F, FAN_F presence flags
 _OCC23_ENUM = {0: "Unoccupied", 1: "Occupied"}  # type 23: occupancy state, not button
@@ -62,7 +81,6 @@ def _fan8() -> EEPDataField:
         offset=0,
         size=8,
         range_enum=_FAN8_ENUM,
-        observable=Observable.FAN_SPEED,
     )
 
 
@@ -74,7 +92,6 @@ def _fan3(offset: int) -> EEPDataField:
         offset=offset,
         size=3,
         range_enum=_FAN3_ENUM,
-        observable=Observable.FAN_SPEED,
     )
 
 
@@ -86,7 +103,6 @@ def _fan3_2223(offset: int) -> EEPDataField:
         offset=offset,
         size=3,
         range_enum=_FAN3_2223_ENUM,
-        observable=Observable.FAN_SPEED,
     )
 
 
@@ -475,6 +491,24 @@ def _fan_f() -> EEPDataField:
 
 
 # ---------------------------------------------------------------------------
+# Semantic resolvers
+# ---------------------------------------------------------------------------
+
+
+def _resolve_fan_stage(
+    raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+) -> ValueWithContext | None:
+    """Fan stage from the fan speed field; none for a reserved value, or if the fan speed flag (type 1F) says it is absent."""
+    if raw.get("FAN_F") == 0:
+        return None
+    fan = scaled.get("FAN")
+    stage = _FAN_STAGE_OF_TEXT.get(fan.value) if fan is not None else None
+    if stage is None:
+        return None
+    return ValueWithContext(name="Fan stage", value=stage, unit=None)
+
+
+# ---------------------------------------------------------------------------
 # Capability factory helpers
 # ---------------------------------------------------------------------------
 
@@ -482,7 +516,7 @@ _CAP_TMP = scalar_factory(Observable.TEMPERATURE)
 _CAP_HUM = scalar_factory(Observable.HUMIDITY)
 _CAP_SP = scalar_factory(Observable.SET_POINT)
 _CAP_TMPSP = scalar_factory(Observable.TEMPERATURE_SETPOINT)
-_CAP_FAN = scalar_factory(Observable.FAN_SPEED)
+_CAP_FAN = scalar_factory(Observable.FAN_STAGE)
 _CAP_OCC = scalar_factory(Observable.OCCUPANCY_BUTTON)
 _CAP_SLSW = scalar_factory(Observable.DAY_NIGHT)
 _CAP_CTST = scalar_factory(Observable.CONTACT_STATE)
@@ -507,7 +541,7 @@ _E_TMPSP = Entity(
     observables=frozenset({Observable.TEMPERATURE_SETPOINT}),
 )
 _E_FAN = Entity(
-    id=Observable.FAN_SPEED.value, observables=frozenset({Observable.FAN_SPEED})
+    id=Observable.FAN_STAGE.value, observables=frozenset({Observable.FAN_STAGE})
 )
 _E_OCC = Entity(
     id=Observable.OCCUPANCY_BUTTON.value,
@@ -537,11 +571,14 @@ def _spec(
     entities: list[Entity] | None = None,
     semantic_resolvers: dict[Observable, SemanticResolver] | None = None,
 ) -> SimpleProfileSpecification:
+    resolvers = dict(semantic_resolvers or {})
+    if any(field.id == "FAN" for field in datafields):
+        resolvers[Observable.FAN_STAGE] = _resolve_fan_stage
     return SimpleProfileSpecification(
         eep=EEP(f"A5-10-{type_id:02X}"),
         name=name,
         datafields=datafields,
-        semantic_resolvers=semantic_resolvers,
+        semantic_resolvers=resolvers,
         observers=observers,
         entities=entities or [],
     )

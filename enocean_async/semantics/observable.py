@@ -97,7 +97,13 @@ class Observable(str, Enum):
     BATTERY_LOW = ("battery_low", None, _B)  # True = battery low
 
     # Room operating panel controls
-    FAN_SPEED = ("fan_speed", None, _S)
+    FAN_SPEED = ("fan_speed", "%", _S)
+    FAN_STAGE = (
+        "fan_stage",
+        None,
+        _E,
+        ["auto", "off", "0", "1", "2", "3", "4", "5"],
+    )  # a step of a fan speed switch, not a speed
     SET_POINT = ("set_point", None, _S)
     TEMPERATURE_SETPOINT = ("temperature_setpoint", "°C", _S)
 
