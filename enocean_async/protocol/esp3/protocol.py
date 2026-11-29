@@ -59,8 +59,14 @@ class EnOceanSerialProtocol3(asyncio.Protocol):
             if len(self.__buffer) < 6:
                 return
 
-            # read header
+            # validate header CRC before trusting the lengths in the header; for a false sync byte,
+            # waiting for the announced length would hold back the packets that follow it
             header = self.__buffer[1:5]
+            if self.__buffer[5] != crc8(header):
+                self.__logger.debug("ESP3 header CRC mismatch; skipping byte.")
+                del self.__buffer[:1]
+                continue
+
             data_len = (header[0] << 8) | header[1]
             opt_len = header[2]
             packet_type = header[3]
@@ -68,12 +74,6 @@ class EnOceanSerialProtocol3(asyncio.Protocol):
             total_len = 1 + 4 + 1 + data_len + opt_len + 1
             if len(self.__buffer) < total_len:
                 return
-
-            # validate header CRC
-            if self.__buffer[5] != crc8(header):
-                self.__logger.debug("ESP3 header CRC mismatch; skipping byte.")
-                del self.__buffer[:1]
-                continue
 
             # extract data + optional
             data_start = 6
