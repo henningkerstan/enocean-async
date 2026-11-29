@@ -56,7 +56,10 @@ Device presses teach button → sends UTE query (TEACH_IN)
     │   └─ respond NOT_ACCEPTED_EEP_NOT_SUPPORTED
     │
     ├─ device already registered? (re-teach-in)
-    │   └─ reuse previously allocated sender address
+    │   ├─ reuse previously allocated sender address
+    │   ├─ same EEP, or the base EEP of a registered variant → registration unchanged
+    │   └─ another EEP → register again with the new EEP (name, sender and the config
+    │                    values the new EEP also has are kept), fire DeviceTaughtInCallback
     ├─ addressed device (VLD)?
     │   └─ no sender slot needed — BaseID+0 is shared
     └─ sender-addressed?

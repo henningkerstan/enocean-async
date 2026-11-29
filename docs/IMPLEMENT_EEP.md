@@ -213,6 +213,8 @@ _TELEGRAMS = {
 
 Annotate fields with `observable=Observable.XXX` where there is a clear 1:1 mapping from one EEP field to one observable. For a multi-field observable (e.g. combining a raw value with a range-select bit), use a `SemanticResolver` in `semantic_resolvers` instead.
 
+A raw value that `range_enum` does not list, or that lies outside `range_min`…`range_max`, gives no observable value: it is reserved or not used. So declare the valid range of the spec, e.g. `range_max=250` for a field of 8 bits valid for 0…250, and its reserved values 251…255 are filtered out. A test in `tests/test_enum_values.py` decodes random data for every profile and fails if an observable gets an `Unknown(n)` text.
+
 For an observable of kind `BINARY` (motion, contact, button, day/night), also give the field `true_values`: the raw values that mean `True`, e.g. `true_values=frozenset({1})`. The handler then reports a `bool`. Without it the observable would get the text of `range_enum`, and a text counts as true whatever it says. A test in `tests/test_two_state_values.py` fails for a `BINARY` field without `true_values`.
 
 ---

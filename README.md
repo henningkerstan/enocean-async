@@ -37,6 +37,8 @@ await gateway.send_command(destination=device_address, command=CoverStop())
 await gateway.send_command(destination=device_address, command=SetSwitchOutput(output_value=100))
 ```
 
+`send_command()` raises `ConnectionError` if the gateway is not connected to the module, e.g. while it reconnects; nothing is sent then.
+
 ### Device management
 ```python
 from enocean_async import DeviceType, EEP, EURID
@@ -66,7 +68,13 @@ gateway.add_device(address=device_address, device_type=...,
 
 # Update at runtime
 gateway.set_device_config(device_address, "ramp_time", 5)
+
+# Rocker switches: when a press counts as held, and when a held button counts as released without a release telegram
+gateway.set_device_config(rocker_address, "hold_threshold", 0.6)  # seconds, default 0.4
+gateway.set_device_config(rocker_address, "release_timeout", 15)  # seconds, default 10
 ```
+
+A value is checked against its config entity: `set_device_config()` raises `ValueError` for a number outside its range or a value that is not one of its options. `add_device(config=...)` keeps the default for an invalid value and logs a warning.
 
 Config values are automatically applied in the send path (encoders) and the receive path (semantic resolvers).
 
@@ -147,7 +155,7 @@ Limitations of ESP2:
 - ESP2 modules (e.g. Eltako FAM-USB): receiving and sending RPS, 1BS and 4BS telegrams, base ID and firmware version retrieval (see [ESP2 modules](#esp2-modules))
 - Full send pipeline: typed `Instruction` → `EEPHandler.encode()` → ERP1 → ESP3 → serial
 - Device registration with per-device EEP and observer instantiation
-- Learning mode: UTE and 4BS-with-profile teach-in (auto-response, device registration, sender pool allocation); 4BS re-teach-in with EEP change supported; focused learning mode (restricted to one device address)
+- Learning mode: UTE and 4BS-with-profile teach-in (auto-response, device registration, sender pool allocation); UTE and 4BS re-teach-in with EEP change supported; focused learning mode (restricted to one device address)
 - Outbound `TeachIn` for Eltako-style sender-addressed actuators
 - `DeviceTaughtInCallback` with device address + EEP on successful teach-in
 - Auto-reconnect on connection loss
