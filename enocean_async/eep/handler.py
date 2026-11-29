@@ -1,8 +1,6 @@
 import logging
 from typing import Any
 
-from enocean_async.address import BroadcastAddress
-
 from ..protocol.erp1.telegram import RORG, ERP1Telegram
 from .message import EEPMessage, EEPMessageType, RawEEPMessage, ValueWithContext
 from .profile import EEPDataField, EEPSpecification
@@ -23,7 +21,8 @@ class EEPHandler:
         msg = EEPMessage(
             sender=telegram.sender,
             eep=self.__eep.eep,
-            rssi=telegram.rssi,
+            # ESP3 reports the signal strength in dBm without its minus sign
+            rssi=-telegram.rssi if telegram.rssi is not None else None,
         )
 
         if telegram.destination is not None and not telegram.destination.is_broadcast:

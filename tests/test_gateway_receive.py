@@ -47,3 +47,22 @@ async def test_telegram_addressed_to_the_gateway_is_decoded(
         if o.device == SWITCH and Observable.SWITCH_STATE in o.values
     ]
     assert switch_states == [True]
+
+
+async def test_signal_strength_is_reported_in_negative_dbm(
+    gateway: Gateway, module: FakeESP3Module
+):
+    """ESP3 carries the signal strength without its minus sign: 0x2D is -45 dBm."""
+    observations: list[Observation] = []
+    gateway.add_observation_callback(observations.append)
+    gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-00")))
+
+    module.receive(ERP1Telegram(RORG.RORG_VLD, SWITCH_ON, SWITCH, rssi=0x2D))
+    await settle()
+
+    rssi = [
+        o.values[Observable.RSSI]
+        for o in observations
+        if o.device == SWITCH and Observable.RSSI in o.values
+    ]
+    assert rssi == [-45]

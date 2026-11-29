@@ -12,6 +12,7 @@
 ### Bug fixes
 - **Telegrams addressed to a device were dropped**: a received telegram with a destination address (not broadcast) failed to parse, and the gateway dropped it with only a debug log. This affected e.g. an actuator that addresses its status to the gateway. Such telegrams are now decoded. `ERP1Telegram.destination` holds the address they are addressed to: a EURID or, new, a base address (any device address); before, a base address was dropped.
 - **Received packets were lost after noise on the serial line (ESP3)**: if a byte 0x55 (the ESP3 sync byte) appeared outside a packet, the parser waited for the length announced by the bytes after it before checking their header CRC. The packets that followed were held back until the receive buffer exceeded 4 KB, and were then lost when it was cleared. The header CRC is now checked first, so a false sync byte is skipped at once.
+- **Signal strength had the wrong sign**: `rssi` was reported as e.g. `45` dBm; it is now `-45` dBm. ESP3 carries the value without its minus sign, and it was passed on as it was. `ERP1Telegram.rssi` still holds the value as ESP3 carries it.
 
 ## [0.19.0] — 2026-11-26
 

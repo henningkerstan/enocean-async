@@ -40,6 +40,7 @@ class ERP1Telegram:
 
     sub_tel_num: int | None = 0x03
     rssi: int | None = 0xFF
+    """Signal strength as ESP3 carries it: dBm without the minus sign, e.g. 45 for -45 dBm; 0xFF when sending."""
     sec_level: int | None = None
     destination: DeviceAddress | BroadcastAddress | None = None
 

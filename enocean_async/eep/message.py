@@ -53,7 +53,7 @@ class RawEEPMessage:
     """EEP identifier, if known."""
 
     rssi: int | None = None
-    """Received signal strength. Always ``None`` on the encode path."""
+    """Received signal strength in dBm, e.g. ``-45``. ``None`` if the module does not report it (ESP2), and always on the encode path."""
 
     message_type: EEPMessageType | None = None
     """Telegram sub-type within the EEP (selects the CMD value). ``None`` for single-telegram EEPs."""
