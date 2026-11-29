@@ -39,7 +39,7 @@ def _resolve_edim(raw: dict, _scaled: dict, config: dict) -> ValueWithContext | 
     """EDIMR=0 (absolute): raw 0–255 → 0–100 %; EDIMR=1 (relative): raw 0–100 → 0–100 %."""
     edim = raw.get("EDIM")
     edimr = raw.get("EDIMR")
-    if edim is None or edimr is None:
+    if edim is None or edimr is None or (edimr == 1 and edim > 100):
         return None
     scaled_pct = float(edim) if edimr == 1 else edim * 100.0 / 255.0
     return _edim_to_value(scaled_pct, config)
@@ -50,7 +50,7 @@ def _resolve_eltako_edim(
 ) -> ValueWithContext | None:
     """Eltako: EDIM is always 0–100 %; EDIMR is repurposed as lock bit, not a range selector."""
     edim = raw.get("EDIM")
-    if edim is None:
+    if edim is None or edim > 100:
         return None
     return _edim_to_value(float(edim), config)
 
@@ -68,7 +68,7 @@ def _resolve_eltako_dimmer_output(
     raw: dict, _scaled: dict, _config: dict
 ) -> ValueWithContext | None:
     edim = raw.get("EDIM")
-    if edim is None:
+    if edim is None or edim > 100:
         return None
     return ValueWithContext(name="Device brightness", value=float(edim), unit="%")
 
@@ -248,16 +248,14 @@ def _resolve_cover_position(
 ) -> ValueWithContext | None:
     """Extract position from incoming CMD=7 status (FUNC=0, PAF=1).
 
-    P1 carries current position directly as 0–100 %.
+    P1 carries current position directly as 0–100 %; a larger value is no position.
     """
     if raw.get("FUNC") != 0 or raw.get("PAF") != 1:
         return None
     p1 = raw.get("P1")
-    if p1 is None:
+    if p1 is None or p1 > 100:
         return None
-    return ValueWithContext(
-        name="Position", value=float(max(0, min(100, p1))), unit="%"
-    )
+    return ValueWithContext(name="Position", value=float(p1), unit="%")
 
 
 def _resolve_cover_angle(
@@ -265,14 +263,15 @@ def _resolve_cover_angle(
 ) -> ValueWithContext | None:
     """Extract angle from incoming CMD=7 status (FUNC=0, PAF=1).
 
-    P2 bits[6:0] encode 0–45 representing 0–90°; scaled to 0–100 %.
+    P2 bit 7 is the sign, bits[6:0] the angle in 2° steps; 0–45 (0–90°) is scaled to 0–100 %.
+    A negative angle or one above 90° cannot be expressed in this scale and gives no value.
     """
     if raw.get("FUNC") != 0 or raw.get("PAF") != 1:
         return None
     p2 = raw.get("P2")
-    if p2 is None:
+    if p2 is None or p2 > 45:
         return None
-    angle_pct = round((p2 & 0x7F) * 100.0 / 45.0, 1)
+    angle_pct = round(p2 * 100.0 / 45.0, 1)
     return ValueWithContext(name="Angle", value=angle_pct, unit="%")
 
 
@@ -634,6 +633,7 @@ EEP_A5_38_08 = EEPSpecification(
                     size=8,
                     range_enum={7: "Shutters / Blinds"},
                 ),
+                # P1/P2 depend on FUNC; position and angle come from _resolve_cover_position/_angle
                 EEPDataField(
                     id="P1",
                     name="Parameter 1",
@@ -641,7 +641,6 @@ EEP_A5_38_08 = EEPSpecification(
                     size=8,
                     range_min=0,
                     range_max=255,
-                    observable=Observable.POSITION,
                 ),
                 EEPDataField(
                     id="P2",
@@ -650,7 +649,6 @@ EEP_A5_38_08 = EEPSpecification(
                     size=8,
                     range_min=0,
                     range_max=255,
-                    observable=Observable.ANGLE,
                 ),
                 EEPDataField(
                     id="FUNC",

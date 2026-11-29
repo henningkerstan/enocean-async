@@ -122,6 +122,10 @@ class EEPHandler:
                 if field.range_enum is not None and raw not in field.range_enum:
                     # a value the enumeration does not know (reserved or not used) is no value of the observable
                     continue
+                low, high = sorted((field.range_min, field.range_max))
+                if not low <= raw <= high:
+                    # a value outside the valid range (e.g. 251...255 of a field valid for 0...250) is no measurement
+                    continue
                 if field.true_values is None:
                     msg.values[field.observable] = msg.decoded[field.id]
                     continue
