@@ -90,6 +90,10 @@ class ButtonObserver(Observer):
         if button_id in self._release_timers:
             del self._release_timers[button_id]
 
+        # the button counts as released: a late release telegram or the next press must not release it again
+        del self._last_pressed_timestamps[button_id]
+        self._button_was_held.pop(button_id, None)
+
     def _button_pressed(
         self, button_id: str, current_time: float | None = None
     ) -> None:
