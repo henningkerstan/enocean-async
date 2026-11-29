@@ -1,6 +1,7 @@
 """Timing of button events (pressed, clicked, held, released) for an F6-02-01 rocker switch."""
 
 import asyncio
+import time
 
 import pytest
 
@@ -100,3 +101,12 @@ async def test_press_after_a_lost_release_telegram_releases_first(rocker):
     await rocker.press()
 
     assert rocker.events == ["pressed", "held", "released", "pressed"]
+
+
+async def test_release_while_the_loop_was_busy_is_a_click(rocker):
+    """The release comes after the hold threshold, but before the hold timer could fire."""
+    await rocker.press()
+    time.sleep(2 * HOLD)  # blocks the event loop: the hold timer cannot fire
+    await rocker.release()
+
+    assert rocker.events == ["pressed", "clicked"]

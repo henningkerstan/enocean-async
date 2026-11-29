@@ -28,7 +28,7 @@ class ButtonObserver(Observer):
 
     Provides timing-based state machine behavior for:
     - pressed: Initial press event (fires immediately on button press)
-    - clicked: Short press (fires upon release if duration < hold threshold)
+    - clicked: Short press (fires upon release if the hold threshold has not elapsed yet)
     - held: Long press — emitted when hold threshold is exceeded while button is still pressed
     - released: Button released after a hold (fires on release telegram or after timeout)
     """
@@ -149,12 +149,13 @@ class ButtonObserver(Observer):
         )
 
     def _button_released(self, button_id: str, current_time: float) -> None:
-        """Handle a button release."""
-        press_time = self._last_pressed_timestamps.get(button_id)
-        if press_time is None:
-            return  # release without prior press — ignore
+        """Handle a button release.
 
-        press_duration = current_time - press_time
+        The hold timer alone decides between a click and a hold: a press is held once the timer has
+        fired, so a release that the event loop handles before the timer is a click.
+        """
+        if button_id not in self._last_pressed_timestamps:
+            return  # release without prior press — ignore
 
         if button_id in self._hold_timers:
             self._hold_timers[button_id].cancel()
@@ -176,7 +177,7 @@ class ButtonObserver(Observer):
                     source=ObservationSource.TELEGRAM,
                 )
             )
-        elif press_duration < self._HOLD_THRESHOLD:
+        else:
             self._emit(
                 Observation(
                     device=self.device_address,
