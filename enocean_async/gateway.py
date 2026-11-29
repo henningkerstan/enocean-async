@@ -36,7 +36,7 @@ from .protocol.esp3.response import ResponseCode, ResponseTelegram
 from .protocol.serial_protocol import SerialProtocol
 from .protocol.version import VersionIdentifier, VersionInfo
 from .semantics.device_spec import DeviceSpec
-from .semantics.entity import Entity, EntityCategory, EnumOptions
+from .semantics.entity import Entity, EntityCategory, EnumOptions, NumberRange
 from .semantics.instructable import Instructable
 from .semantics.instruction import Instruction
 from .semantics.observable import Observable
@@ -179,6 +179,19 @@ class SendResult:
 
     duration_ms: float | None
     """Time from sending to the response (or to the timeout) in ms; ``None`` if nothing was sent because the gateway is not connected."""
+
+
+def _config_value_error(entity: Entity, value: Any) -> str | None:
+    """Why a value is not valid for a config entity; ``None`` if it is valid."""
+    spec = entity.config_spec
+    if isinstance(spec, NumberRange):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return f"{entity.id!r} must be a number, got {value!r}"
+        if not spec.min_value <= value <= spec.max_value:
+            return f"{entity.id!r} must be between {spec.min_value} and {spec.max_value}, got {value!r}"
+    elif isinstance(spec, EnumOptions) and value not in spec.options:
+        return f"{entity.id!r} must be one of {', '.join(spec.options)}, got {value!r}"
+    return None
 
 
 def _sender_to_slot_string(
@@ -1030,7 +1043,19 @@ class Gateway:
             if e.config_spec is not None and e.config_spec.default is not None
         }
         if config:
-            device.config.update(config)
+            config_entities = {
+                e.id: e for e in eep_spec.entities if e.config_spec is not None
+            }
+            for key, value in config.items():
+                entity = config_entities.get(key)
+                error = _config_value_error(entity, value) if entity else None
+                if error is not None:
+                    # e.g. a stored value from a version with another valid range: the device is still added
+                    self._logger.warning(
+                        f"Device {address}: {error}; using the default {device.config.get(key)!r}."
+                    )
+                    continue
+                device.config[key] = value
 
         # seed sender_slot from the assigned sender address
         device.config["sender_slot"] = _sender_to_slot_string(
@@ -1093,11 +1118,25 @@ class Gateway:
         that the requested slot is not already taken by another registered device.
 
         Raises:
-            ValueError: If the device is not registered or the sender slot is already in use.
+            ValueError: If the device is not registered, the value is not valid for the config
+                entity (outside its range or not one of its options), or the sender slot is
+                already in use.
         """
         device = self.__devices.get(address)
         if device is None:
             raise ValueError(f"Unknown device {address}")
+        spec = EEP_SPECIFICATIONS.get(device.eep)
+        entity = next(
+            (
+                e
+                for e in (spec.entities if spec is not None else [])
+                if e.id == entity_id and e.config_spec is not None
+            ),
+            None,
+        )
+        error = _config_value_error(entity, value) if entity is not None else None
+        if error is not None:
+            raise ValueError(f"Device {address}: {error}")
         if entity_id == "sender_slot":
             self.__check_sender_slot_value(entity_id, value)
             new_sender = self.__resolve_sender_slot(value)
