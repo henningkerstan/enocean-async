@@ -131,7 +131,7 @@ def test_thresholds_keep_their_defaults_without_config():
     observer.apply_config({"sender_slot": "auto"})
 
     assert observer._HOLD_THRESHOLD == 0.4
-    assert observer._RELEASE_TIMEOUT == 30.0
+    assert observer._RELEASE_TIMEOUT == 10.0
 
 
 def test_rocker_has_config_entities_for_the_thresholds():
@@ -139,7 +139,7 @@ def test_rocker_has_config_entities_for_the_thresholds():
 
     assert entities["hold_threshold"].config_spec.default == 0.4
     assert entities["hold_threshold"].config_spec.unit == "s"
-    assert entities["release_timeout"].config_spec.default == 30.0
+    assert entities["release_timeout"].config_spec.default == 10.0
     assert entities["release_timeout"].config_spec.unit == "s"
 
 

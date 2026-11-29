@@ -28,7 +28,7 @@ RELEASE_TIMEOUT = "release_timeout"
 """Config entity: seconds after which a held button counts as released, if no release telegram arrives."""
 
 DEFAULT_HOLD_THRESHOLD = 0.4
-DEFAULT_RELEASE_TIMEOUT = 30.0
+DEFAULT_RELEASE_TIMEOUT = 10.0
 
 
 @dataclass
