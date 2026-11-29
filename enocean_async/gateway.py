@@ -349,7 +349,7 @@ class Gateway:
 
         The callback receives the device address and its EEP.
         It fires for UTE and 4BS-with-profile teach-ins that carry a complete EEP.
-        It also fires if a 4BS re-teach-in changed the EEP of a registered device.
+        It also fires if a re-teach-in (UTE or 4BS) changed the EEP of a registered device.
         """
         self.__device_taught_in_callbacks.append(cb)
 
@@ -1989,6 +1989,21 @@ class Gateway:
                 )
                 self.__handle_ute_teach_out(ute, device_address, response_expected)
 
+    @staticmethod
+    def __teach_in_matches(registered: EEP, taught_in: EEP) -> bool:
+        """Whether a teach-in with an EEP agrees with the EEP a device is registered with.
+
+        A variant is never carried on the wire: a teach-in with the same RORG, FUNC and TYPE does
+        not contradict the variant the device was registered with.
+        """
+        if registered == taught_in:
+            return True
+        return registered.variant is not None and (
+            registered.rorg,
+            registered.func,
+            registered.type,
+        ) == (taught_in.rorg, taught_in.func, taught_in.type)
+
     def __handle_ute_teach_in(
         self,
         ute: UTEMessage,
@@ -2021,6 +2036,9 @@ class Gateway:
         spec = EEP_SPECIFICATIONS[eep]
         # Re-teach-in of a known device: reuse existing sender slot
         existing = self.__devices.get(device_address)
+        eep_changed = existing is not None and not self.__teach_in_matches(
+            existing.eep, eep
+        )
         if existing is not None:
             self._logger.info(
                 f"UTE re-teach-in from {device_address}: device already registered; reusing sender slot."
@@ -2057,6 +2075,12 @@ class Gateway:
                 self._logger.info(
                     f"UTE teach-in from {device_address}: successfully registered with EEP {eep}."
                 )
+            self.__emit(self.__device_taught_in_callbacks, device_address, eep)
+        elif eep_changed:
+            self.__change_device_type(existing, DeviceType.generic(eep))
+            self._logger.info(
+                f"UTE re-teach-in from {device_address}: updated EEP of existing device registration from {existing.eep} to {eep}."
+            )
             self.__emit(self.__device_taught_in_callbacks, device_address, eep)
 
     def __handle_ute_teach_out(
@@ -2183,22 +2207,9 @@ class Gateway:
             self._logger.info(
                 f"4BS re-teach-in from {erp1.sender}: device already registered; checking if EEP matches."
             )
-            if existing.eep == eep:
+            if eep is not None and self.__teach_in_matches(existing.eep, eep):
                 self._logger.info(
                     f"4BS re-teach-in from {erp1.sender}: received EEP {teach_in_telegram.eep} matches existing registration ({existing.eep}); ignoring."
-                )
-                return
-
-            # a variant is never carried on the wire: a teach-in with the same RORG, FUNC and TYPE
-            # does not contradict the variant the device was registered with
-            if (
-                existing.eep.variant is not None
-                and eep is not None
-                and (existing.eep.rorg, existing.eep.func, existing.eep.type)
-                == (eep.rorg, eep.func, eep.type)
-            ):
-                self._logger.info(
-                    f"4BS re-teach-in from {erp1.sender}: received EEP {teach_in_telegram.eep} is the base of the registered variant ({existing.eep}); ignoring."
                 )
                 return
 

@@ -186,3 +186,84 @@ async def test_unsupported_eep_is_ignored(module, taught_in):
 
     assert taught_in == []
     assert module.sent_telegrams == []
+
+
+# --- UTE teach-in -------------------------------------------------------------------------
+
+ACTUATOR = EURID("01:23:45:68")
+
+
+def ute_teach_in_query(eep: EEP) -> ERP1Telegram:
+    """A UTE teach-in query that expects a response, as a bidirectional device sends it."""
+    telegram = ERP1Telegram(RORG.RORG_UTE, bytes(7), ACTUATOR)
+    telegram.set_bitstring_raw_value(0, 1, 1)  # bidirectional communication
+    telegram.set_bitstring_raw_value(1, 1, 0)  # teach-in response expected
+    telegram.set_bitstring_raw_value(2, 2, 0)  # request: teach-in
+    telegram.set_bitstring_raw_value(4, 4, 0)  # command: teach-in query
+    telegram.set_bitstring_raw_value(8, 8, 0xFF)  # all channels
+    telegram.set_bitstring_raw_value(16, 8, Manufacturer.ELTAKO.id & 0xFF)
+    telegram.set_bitstring_raw_value(24, 8, Manufacturer.ELTAKO.id >> 8)
+    telegram.set_bitstring_raw_value(32, 8, eep.type)
+    telegram.set_bitstring_raw_value(40, 8, eep.func)
+    telegram.set_bitstring_raw_value(48, 8, eep.rorg)
+    return telegram
+
+
+def ute_responses(module: FakeESP3Module) -> list[int]:
+    """Response types (bits 2...3) of the UTE responses the gateway sent."""
+    return [
+        t.bitstring_raw_value(2, 2)
+        for t in module.sent_telegrams
+        if t.rorg == RORG.RORG_UTE
+    ]
+
+
+ACCEPTED = 1
+
+
+async def test_ute_teach_in_registers_the_device(module, gateway, taught_in):
+    module.receive(ute_teach_in_query(EEP("D2-01-12")))
+    await settle()
+
+    assert taught_in == [(ACTUATOR, EEP("D2-01-12"))]
+    assert gateway.device_spec(ACTUATOR).device_type.eep == EEP("D2-01-12")
+    assert ute_responses(module) == [ACCEPTED]
+
+
+async def test_ute_re_teach_in_with_the_same_eep_changes_nothing(
+    module, gateway, taught_in
+):
+    module.receive(ute_teach_in_query(EEP("D2-01-12")))
+    await settle()
+    module.receive(ute_teach_in_query(EEP("D2-01-12")))
+    await settle()
+
+    assert taught_in == [(ACTUATOR, EEP("D2-01-12"))]
+    assert ute_responses(module) == [ACCEPTED, ACCEPTED]
+
+
+async def test_ute_re_teach_in_with_another_eep_is_reported(module, gateway, taught_in):
+    module.receive(ute_teach_in_query(EEP("D2-01-12")))
+    await settle()
+    sender = sender_of(gateway, ACTUATOR)
+
+    module.receive(ute_teach_in_query(EEP("D2-05-00")))
+    await settle()
+
+    assert taught_in == [(ACTUATOR, EEP("D2-01-12")), (ACTUATOR, EEP("D2-05-00"))]
+    assert gateway.device_spec(ACTUATOR).device_type.eep == EEP("D2-05-00")
+    assert sender_of(gateway, ACTUATOR) == sender
+    assert ute_responses(module) == [ACCEPTED, ACCEPTED]
+
+
+async def test_ute_re_teach_in_with_the_base_eep_keeps_the_registered_variant(
+    module, gateway, taught_in
+):
+    variant = EEP("A5-30-03.ELTAKO.FSM60B")
+    gateway.add_device(address=ACTUATOR, device_type=DeviceType.generic(variant))
+
+    module.receive(ute_teach_in_query(EEP("A5-30-03")))
+    await settle()
+
+    assert taught_in == []
+    assert gateway.device_spec(ACTUATOR).device_type.eep == variant
