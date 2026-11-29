@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.0-dev0] — 2026-11-26
+## [0.20.0] — 2026-11-29
 
 ### Breaking changes
 - **`device_type_for_eep(eep)` is removed**; use `DeviceType.generic(eep)`, which returns the same generic catalog entry. The new name says what the function always did: it returns the generic entry of an EEP, never a specific product.
@@ -23,6 +23,10 @@
 - **A UTE re-teach-in with another EEP was accepted but not applied**: if a registered device was taught in again by UTE with another EEP, the gateway answered "accepted" but kept the old EEP and did not report the teach-in. It now registers the device with the new EEP, keeping its name, sender and the config values the new EEP also has, and calls the taught-in callbacks, as a 4BS re-teach-in already did. A teach-in with the base EEP of a registered variant still keeps the variant.
 - **A button released by the timeout was released again**: if no release telegram arrived in time, a held button was reported as `released`, but it still counted as pressed. A late release telegram, or the next press, reported a second `released`. The timeout now ends the press.
 - **A button press could get lost**: a release that came just after the hold threshold (0.4 s), while the event loop had not yet run the hold timer, gave neither `clicked` nor `held` nor `released`. The hold timer now alone decides: a press is `held` once it has fired, and a release before is a click.
+
+### Internal / maintenance
+- README and docs: device addresses are named `device_address` (a device can have a base address), and the learning API is described as it is: `DeviceTaughtInCallback` receives `(address, eep)`, `start_learning()` takes `for_device=`, and the instruction is `LearningToggle`.
+- New tests for the ESP3 framing, UTE teach-in, sending, the button timing and device config, and a test that decodes random data for every telegram of every profile.
 
 ## [0.19.0] — 2026-11-26
 
