@@ -22,7 +22,7 @@ from ...semantics.instructions.cover import (
 from ...semantics.observable import Observable
 from ...semantics.observers.cover import cover_factory
 from ..id import EEP
-from ..message import EEPMessageType, RawEEPMessage
+from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
 from ._util import channel_from_entity_id
 
@@ -170,25 +170,20 @@ def _encode_set_parameters(action: CoverSetParameters) -> RawEEPMessage:
 _TELEGRAM_GOTO = EEPTelegram(
     name="Go to position and angle",
     datafields=[
+        # observed via _RESOLVERS: only 0-100 is a position or angle, 127 means do not change
         EEPDataField(
             id="POS",
             name="Vertical position",
             offset=1,
             size=7,
-            range_min=0,
-            range_max=127,
             unit_fn=lambda _: "%",
-            observable=Observable.POSITION,
         ),
         EEPDataField(
             id="ANG",
             name="Rotation angle",
             offset=9,
             size=7,
-            range_min=0,
-            range_max=127,
             unit_fn=lambda _: "%",
-            observable=Observable.ANGLE,
         ),
         EEPDataField(
             id="REPO",
@@ -246,13 +241,13 @@ _TELEGRAM_QUERY = EEPTelegram(
 _TELEGRAM_REPLY = EEPTelegram(
     name="Reply position and angle",
     datafields=[
+        # observed via _RESOLVERS: only 0-100 is a position or angle, 127 means unknown
         EEPDataField(
             id="POS",
             name="Vertical position",
             offset=1,
             size=7,
             unit_fn=lambda _: "%",
-            observable=Observable.POSITION,
         ),
         EEPDataField(
             id="ANG",
@@ -260,7 +255,6 @@ _TELEGRAM_REPLY = EEPTelegram(
             offset=9,
             size=7,
             unit_fn=lambda _: "%",
-            observable=Observable.ANGLE,
         ),
         EEPDataField(
             id="LOCK",
@@ -330,6 +324,31 @@ _COVER_ACTIONS = frozenset(
         Instructable.COVER_QUERY_POSITION_AND_ANGLE,
     }
 )
+
+
+# ---------------------------------------------------------------------------
+# Semantic resolvers
+# ---------------------------------------------------------------------------
+
+
+def _percent_resolver(field_id: str, name: str):
+    """Resolve a POS or ANG field: 0-100 is a percentage; 127 (unknown, or do not change) and 101-126 (not used) give no value."""
+
+    def resolve(
+        raw: dict[str, int], _scaled: dict, _config: dict
+    ) -> ValueWithContext | None:
+        value = raw.get(field_id)
+        if value is None or value > 100:
+            return None
+        return ValueWithContext(name=name, value=value, unit="%")
+
+    return resolve
+
+
+_RESOLVERS = {
+    Observable.POSITION: _percent_resolver("POS", "Vertical position"),
+    Observable.ANGLE: _percent_resolver("ANG", "Rotation angle"),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -418,6 +437,7 @@ def _spec(
         cmd_size=4,
         cmd_offset=-4,
         telegrams=telegrams,
+        semantic_resolvers=_RESOLVERS,
         observers=_observers(channels),
         encoders=encoders,
         entities=_entities(channels, supports_set_parameters=supports_set_parameters),
