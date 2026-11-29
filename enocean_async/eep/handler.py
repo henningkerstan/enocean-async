@@ -118,12 +118,12 @@ class EEPHandler:
         # Third pass: entity observable propagation — copy scaled values to semantic entity keys
         for field in datafields:
             if field.observable is not None and field.id in msg.decoded:
-                if field.true_values is None:
-                    msg.values[field.observable] = msg.decoded[field.id]
-                    continue
                 raw = msg.raw[field.id]
                 if field.range_enum is not None and raw not in field.range_enum:
-                    # a value the enumeration does not know says neither yes nor no
+                    # a value the enumeration does not know (reserved or not used) is no value of the observable
+                    continue
+                if field.true_values is None:
+                    msg.values[field.observable] = msg.decoded[field.id]
                     continue
                 if (
                     field.false_values is not None

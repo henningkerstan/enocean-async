@@ -15,6 +15,7 @@
 - **Received packets were lost after noise on the serial line (ESP3)**: if a byte 0x55 (the ESP3 sync byte) appeared outside a packet, the parser waited for the length announced by the bytes after it before checking their header CRC. The packets that followed were held back until the receive buffer exceeded 4 KB, and were then lost when it was cleared. The header CRC is now checked first, so a false sync byte is skipped at once.
 - **Signal strength had the wrong sign**: `rssi` was reported as e.g. `45` dBm; it is now `-45` dBm. ESP3 carries the value without its minus sign, and it was passed on as it was. `ERP1Telegram.rssi` still holds the value as ESP3 carries it.
 - **D2-05: an unknown position or angle was reported as 127 %**: a blind that does not know its position (e.g. after power-up) or has no slats answers with 127, which was reported as `position` or `angle` 127 %. The cover state followed from it too, e.g. "closing" after 50 %. Now only 0 to 100 is reported; 127 and the unused values 101 to 126 give no value.
+- **A reserved value was reported as text "Unknown(n)"**: for a field with an enumeration, a raw value the enumeration does not list was passed on as the text `Unknown(n)`, e.g. as `window_state` of an Eltako window handle (F6-10-00.ELTAKO) or as `pilot_wire_mode` 6 or 7 of a D2-01 actuator. Such a value now gives no value; the decoded field still shows it.
 
 ## [0.19.0] — 2026-11-26
 
