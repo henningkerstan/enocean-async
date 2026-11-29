@@ -172,8 +172,13 @@ _GATEWAY_ENTITIES_NO_EURID = _gateway_entities(with_eurid=False)
 
 @dataclass
 class SendResult:
+    """Result of sending a packet to the EnOcean module."""
+
     response: ResponseTelegram | None
+    """Response of the module; ``None`` if it did not answer within 500 ms, or if nothing was sent."""
+
     duration_ms: float | None
+    """Time from sending to the response (or to the timeout) in ms; ``None`` if nothing was sent because the gateway is not connected."""
 
 
 def _sender_to_slot_string(
@@ -791,7 +796,8 @@ class Gateway:
 
         Raises:
             ValueError: If the device is unknown, or the command is not supported by its EEP.
-            ConnectionError: If not connected to the EnOcean module.
+            ConnectionError: If not connected to the EnOcean module, e.g. while reconnecting.
+                Nothing is sent then, and no sender slot is allocated.
         """
         device = self.__devices.get(destination)
         if device is None:
@@ -803,6 +809,11 @@ class Gateway:
             raise ValueError(f"No EEP handler loaded for {eep_id}")
 
         spec = EEP_SPECIFICATIONS[eep_id]
+
+        if not self.is_connected:
+            raise ConnectionError(
+                f"Cannot send {command.action} to {destination}: not connected to the EnOcean module"
+            )
 
         # LEARN_TELEGRAM bypasses the encoder path entirely — the fixed payload is sent directly.
         if command.action == Instructable.LEARN_TELEGRAM:
