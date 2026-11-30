@@ -106,10 +106,12 @@ EEP_A5_30_03 = SimpleProfileSpecification(
 
 # Eltako FSM60B: a transmitter module for the conductive water probe FWS60. A jumper selects
 # what it sends: A5-30-03 (factory setting) or A5-30-01, which also carries the battery state.
+# The A5-30-03 variant reads the water state of either setting: the two values of A5-30-01
+# differ in the wake bit as well.
 
 # The EEP specification names this application: "water sensor conductive – Wake Status = 0
 # (water detected)". The Eltako telegram list gives DB1 = 0x0F / 0x1F, which differ in the
-# wake bit only.
+# wake bit only. A device sends 0x0F with the probe in water and 0x1F with a dry one.
 EEP_A5_30_03_ELTAKO_FSM60B = SimpleProfileSpecification(
     eep=EEP("A5-30-03.ELTAKO.FSM60B"),
     name="Water sensor, Eltako FSM60B with FWS60 (A5-30-03, factory setting)",
@@ -129,8 +131,8 @@ EEP_A5_30_03_ELTAKO_FSM60B = SimpleProfileSpecification(
 )
 
 # The Eltako telegram list gives DB1 = 0x00 / 0xFF and does not say which one means water.
-# Water between the electrodes of a conductive probe closes the contact, so "contact closed"
-# is taken as water. Not confirmed on a device.
+# A device sends 0x00 with the probe in water and 0xFF with a dry one, so "contact closed"
+# is water.
 EEP_A5_30_01_ELTAKO_FSM60B = SimpleProfileSpecification(
     eep=EEP("A5-30-01.ELTAKO.FSM60B"),
     name="Water sensor, Eltako FSM60B with FWS60 (A5-30-01)",
