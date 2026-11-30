@@ -15,11 +15,17 @@ def _compute_mr_scale_max(raw_values: dict[str, int]) -> float:
     return 16777215.0 / divisor
 
 
-def _cumulative_resolver(unit: str | None):
+def _cumulative_resolver(unit: str | None, info_id: str):
+    """The cumulative value of a meter.
+
+    A meter has a reading for each of its channels (CH) or tariffs (TI); only the one of
+    channel or tariff 0 is reported, the others would overwrite it.
+    """
+
     def resolver(
         raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
     ) -> ValueWithContext | None:
-        if raw.get("DT") != 0:
+        if raw.get("DT") != 0 or raw.get(info_id) != 0:
             return None
         mr = scaled.get("MR")
         return (
@@ -31,11 +37,43 @@ def _cumulative_resolver(unit: str | None):
     return resolver
 
 
-def _current_resolver(unit: str | None):
+def _energy_resolver(
+    raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+) -> ValueWithContext | None:
+    """The meter reading of an electricity meter, in Wh.
+
+    The profile gives the cumulative value in kWh, with up to three decimals (DIV). In Wh
+    this is a whole number; it is computed from the raw values, as the scaled kWh value
+    times 1000 is not exact (1234.3 kWh would be 1234300.0000000002 Wh). A meter with
+    several tariffs has a reading for each of them (TI); only the one of tariff 0 is the
+    energy of the meter, the others would overwrite it.
+    """
+    if raw.get("DT") != 0 or raw.get("TI") != 0:
+        return None
+    if "MR" not in raw or "DIV" not in raw:
+        return None
+    return ValueWithContext(
+        value=float(raw["MR"] * 10 ** (3 - raw["DIV"])),
+        unit="Wh",
+        name="Cumulative value",
+    )
+
+
+def _current_resolver(unit: str | None, channel_id: str | None = None):
+    """The current value of a meter.
+
+    The profiles do not say what the tariff of a current value means. It is taken as
+    the tariff that is active at the moment, which is how Eltako's electricity meters
+    send their power, so the value is reported for every tariff. A channel (channel_id)
+    is a meter of its own: only channel 0 is reported.
+    """
+
     def resolver(
         raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
     ) -> ValueWithContext | None:
         if raw.get("DT") != 1:
+            return None
+        if channel_id is not None and raw.get(channel_id) != 0:
             return None
         mr = scaled.get("MR")
         return (
@@ -50,8 +88,8 @@ def _current_resolver(unit: str | None):
 _AMR_CONFIGS = {
     0x00: (
         {
-            Observable.COUNTER: _cumulative_resolver(None),
-            Observable.COUNTER_RATE: _current_resolver(None),
+            Observable.COUNTER: _cumulative_resolver(None, "CH"),
+            Observable.COUNTER_RATE: _current_resolver(None, "CH"),
         },
         [scalar_factory(Observable.COUNTER), scalar_factory(Observable.COUNTER_RATE)],
         [
@@ -61,7 +99,7 @@ _AMR_CONFIGS = {
     ),
     0x01: (
         {
-            Observable.ENERGY: _cumulative_resolver("Wh"),
+            Observable.ENERGY: _energy_resolver,
             Observable.POWER: _current_resolver("W"),
         },
         [scalar_factory(Observable.ENERGY), scalar_factory(Observable.POWER)],
@@ -72,7 +110,7 @@ _AMR_CONFIGS = {
     ),
     0x02: (
         {
-            Observable.GAS_VOLUME: _cumulative_resolver("m³"),
+            Observable.GAS_VOLUME: _cumulative_resolver("m³", "TI"),
             Observable.GAS_FLOW: _current_resolver("l/s"),
         },
         [scalar_factory(Observable.GAS_VOLUME), scalar_factory(Observable.GAS_FLOW)],
@@ -83,7 +121,7 @@ _AMR_CONFIGS = {
     ),
     0x03: (
         {
-            Observable.WATER_VOLUME: _cumulative_resolver("m³"),
+            Observable.WATER_VOLUME: _cumulative_resolver("m³", "TI"),
             Observable.WATER_FLOW: _current_resolver("l/s"),
         },
         [
