@@ -15,11 +15,17 @@ def _compute_mr_scale_max(raw_values: dict[str, int]) -> float:
     return 16777215.0 / divisor
 
 
-def _cumulative_resolver(unit: str | None):
+def _cumulative_resolver(unit: str | None, info_id: str):
+    """The cumulative value of a meter.
+
+    A meter has a reading for each of its channels (CH) or tariffs (TI); only the one of
+    channel or tariff 0 is reported, the others would overwrite it.
+    """
+
     def resolver(
         raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
     ) -> ValueWithContext | None:
-        if raw.get("DT") != 0:
+        if raw.get("DT") != 0 or raw.get(info_id) != 0:
             return None
         mr = scaled.get("MR")
         return (
@@ -50,11 +56,19 @@ def _energy_resolver(
     )
 
 
-def _current_resolver(unit: str | None):
+def _current_resolver(unit: str | None, channel_id: str | None = None):
+    """The current value of a meter.
+
+    With a tariff, it is the value while that tariff is active, so it is reported for every
+    tariff. A channel (channel_id) is a meter of its own: only channel 0 is reported.
+    """
+
     def resolver(
         raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
     ) -> ValueWithContext | None:
         if raw.get("DT") != 1:
+            return None
+        if channel_id is not None and raw.get(channel_id) != 0:
             return None
         mr = scaled.get("MR")
         return (
@@ -69,8 +83,8 @@ def _current_resolver(unit: str | None):
 _AMR_CONFIGS = {
     0x00: (
         {
-            Observable.COUNTER: _cumulative_resolver(None),
-            Observable.COUNTER_RATE: _current_resolver(None),
+            Observable.COUNTER: _cumulative_resolver(None, "CH"),
+            Observable.COUNTER_RATE: _current_resolver(None, "CH"),
         },
         [scalar_factory(Observable.COUNTER), scalar_factory(Observable.COUNTER_RATE)],
         [
@@ -91,7 +105,7 @@ _AMR_CONFIGS = {
     ),
     0x02: (
         {
-            Observable.GAS_VOLUME: _cumulative_resolver("m³"),
+            Observable.GAS_VOLUME: _cumulative_resolver("m³", "TI"),
             Observable.GAS_FLOW: _current_resolver("l/s"),
         },
         [scalar_factory(Observable.GAS_VOLUME), scalar_factory(Observable.GAS_FLOW)],
@@ -102,7 +116,7 @@ _AMR_CONFIGS = {
     ),
     0x03: (
         {
-            Observable.WATER_VOLUME: _cumulative_resolver("m³"),
+            Observable.WATER_VOLUME: _cumulative_resolver("m³", "TI"),
             Observable.WATER_FLOW: _current_resolver("l/s"),
         },
         [

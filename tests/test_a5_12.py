@@ -108,3 +108,41 @@ def test_other_meters_report_their_values_as_the_profile_gives_them(
     eep: str, data: str, expected: dict
 ):
     assert decode(eep, data) == expected
+
+
+@pytest.mark.parametrize(
+    ("eep", "data"),
+    [
+        pytest.param("A5-12-00", "00006419", id="counter_of_channel_1"),
+        pytest.param("A5-12-00", "000064F9", id="counter_of_channel_15"),
+        pytest.param("A5-12-00", "0000641D", id="counter_rate_of_channel_1"),
+        pytest.param("A5-12-02", "00006419", id="gas_volume_of_tariff_1"),
+        pytest.param("A5-12-02", "000064F9", id="gas_volume_of_tariff_15"),
+        pytest.param("A5-12-03", "00006419", id="water_volume_of_tariff_1"),
+        pytest.param("A5-12-03", "000064F9", id="water_volume_of_tariff_15"),
+    ],
+)
+def test_reading_of_another_channel_or_tariff_is_not_reported(eep: str, data: str):
+    """Another channel or tariff would overwrite the reading of channel or tariff 0."""
+    assert decode(eep, data) == {}
+
+
+@pytest.mark.parametrize(
+    ("eep", "expected"),
+    [
+        pytest.param(
+            "A5-12-02",
+            {Observable.GAS_FLOW: (pytest.approx(100.0), "l/s")},
+            id="gas_flow",
+        ),
+        pytest.param(
+            "A5-12-03",
+            {Observable.WATER_FLOW: (pytest.approx(100.0), "l/s")},
+            id="water_flow",
+        ),
+    ],
+)
+def test_current_value_is_reported_while_another_tariff_is_active(
+    eep: str, expected: dict
+):
+    assert decode(eep, "0000641C") == expected
