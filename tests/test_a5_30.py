@@ -6,6 +6,7 @@ from enocean_async import EEP, EURID, Observable
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
+from enocean_async.protocol.erp1.fourbs import FourBSTeachInTelegram
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 
@@ -93,6 +94,55 @@ def test_fsm60b_a5_30_01_reports_water_and_battery(
         Observable.WATER_DETECTED: water,
         Observable.BATTERY_LOW: battery_low,
     }
+
+
+# The telegrams below were captured from an FSM60B, its probe FWS60 in a glass of water.
+
+
+@pytest.mark.parametrize(
+    ("eep", "data", "water"),
+    [
+        pytest.param("A5-30-03.ELTAKO.FSM60B", "00000F08", True, id="a5_30_03_water"),
+        pytest.param("A5-30-03.ELTAKO.FSM60B", "00001F08", False, id="a5_30_03_dry"),
+        pytest.param("A5-30-01.ELTAKO.FSM60B", "0090000E", True, id="a5_30_01_water"),
+        pytest.param("A5-30-01.ELTAKO.FSM60B", "0090FF0E", False, id="a5_30_01_dry"),
+        pytest.param(
+            "A5-30-03.ELTAKO.FSM60B",
+            "0090000E",
+            True,
+            id="a5_30_01_water_read_as_a5_30_03",
+        ),
+        pytest.param(
+            "A5-30-03.ELTAKO.FSM60B",
+            "0090FF0E",
+            False,
+            id="a5_30_01_dry_read_as_a5_30_03",
+        ),
+    ],
+)
+def test_fsm60b_telegrams_of_a_device(eep: str, data: str, water: bool):
+    """The listed A5-30-03 variant reads the water state of either jumper setting."""
+    assert decode(eep, data)[Observable.WATER_DETECTED] is water
+
+
+def test_fsm60b_battery_of_a_device_is_not_low():
+    assert decode("A5-30-01.ELTAKO.FSM60B", "0090000E")[Observable.BATTERY_LOW] is False
+
+
+@pytest.mark.parametrize(
+    ("data", "eep"),
+    [
+        pytest.param("C0180D85", "A5-30-03", id="factory_setting"),
+        pytest.param("C0080D85", "A5-30-01", id="jumper_on_a5_30_01"),
+    ],
+)
+def test_fsm60b_teach_in_telegram_names_the_profile_of_the_jumper(data: str, eep: str):
+    telegram = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
+
+    assert telegram.is_learning_telegram
+    assert FourBSTeachInTelegram.from_erp1(telegram).eep == EEP(
+        eep, Manufacturer.ELTAKO
+    )
 
 
 def test_teach_in_telegram_is_not_data():
