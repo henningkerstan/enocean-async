@@ -66,3 +66,32 @@ async def test_signal_strength_is_reported_in_negative_dbm(
         if o.device == SWITCH and Observable.RSSI in o.values
     ]
     assert rssi == [-45]
+
+
+# D2-01 CMD 1 "Actuator set output": channel 0, output value 100 %
+SET_SWITCH_ON = bytes.fromhex("010064")
+OTHER_CONTROLLER = EURID("0A:0B:0C:0D")
+
+
+async def test_command_of_another_controller_to_a_device_is_not_decoded(
+    gateway: Gateway, module: FakeESP3Module
+):
+    """It is what the controller asks for, not what the device reports; the raw telegram is still passed on."""
+    telegrams: list[ERP1Telegram] = []
+    messages: list = []
+    failures: list[str] = []
+    gateway.add_erp1_received_callback(telegrams.append)
+    gateway.add_eep_message_received_callback(messages.append)
+    gateway.add_parsing_failed_callback(failures.append)
+    gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-12")))
+
+    module.receive(
+        ERP1Telegram(RORG.RORG_VLD, SET_SWITCH_ON, OTHER_CONTROLLER, destination=SWITCH)
+    )
+    await settle()
+
+    assert [t.sender for t in telegrams] == [OTHER_CONTROLLER]
+    assert messages == []
+    assert failures == [
+        "Failed to decode ERP1 telegram to EEP message: sender 0A:0B:0C:0D is unknown."
+    ]

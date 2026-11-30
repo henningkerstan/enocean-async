@@ -1853,43 +1853,20 @@ class Gateway:
         self.__process_eep_telegram(erp1)
 
     def __process_eep_telegram(self, erp1: ERP1Telegram) -> None:
-        """Detect EEP ID for ERP1 telegram and decode to EEP message."""
-        # There are two options for determining the EEP ID of an incoming ERP1 telegram: either we look it up by the sender address, or by the destination address (if the destination is not a broadcast address).
-        # We first check if we have a known device with the sender address, and if not, we check if we have a known device with the destination address.
-        # If we cannot find a known device for either the sender or the destination, we cannot determine the EEP ID for this telegram, so we emit a parsing failed message and return.
-        # If we can find a known device for either the sender or the destination, we use that device's EEP ID for further processing.
-        eep_id: EEP
-        device_config: dict
+        """Decode an ERP1 telegram with the EEP of its sender.
+
+        Only a registered sender is decoded: a telegram from another sender to a registered device
+        (e.g. a command of another controller) is not what the device reports, so it is left to the
+        ERP1 callbacks.
+        """
         sender_device = self.__devices.get(erp1.sender)
-        if sender_device is not None:
-            eep_id = sender_device.eep
-            device_config = sender_device.config
-        else:
-            if erp1.destination is None or erp1.destination.is_broadcast:
-                msg = (
-                    f"Failed to decode ERP1 telegram to EEP message: sender {erp1.sender} "
-                    "is unknown and destination is not specified."
-                )
-                self._logger.debug(msg)
-                self.__emit(self.__parsing_failed_callbacks, msg)
-                return
-
-            destination_device = self.__devices.get(erp1.destination)
-            if destination_device is None:
-                msg = (
-                    f"Failed to decode ERP1 telegram to EEP message: sender {erp1.sender} "
-                    f"is unknown and destination {erp1.destination} is also unknown."
-                )
-                self._logger.debug(msg)
-                self.__emit(self.__parsing_failed_callbacks, msg)
-                return
-
-            self._logger.debug(
-                f"Sender {erp1.sender} is unknown, but destination {erp1.destination} "
-                "is known, using EEP ID of destination for EEP decoding."
-            )
-            eep_id = destination_device.eep
-            device_config = destination_device.config
+        if sender_device is None:
+            msg = f"Failed to decode ERP1 telegram to EEP message: sender {erp1.sender} is unknown."
+            self._logger.debug(msg)
+            self.__emit(self.__parsing_failed_callbacks, msg)
+            return
+        eep_id = sender_device.eep
+        device_config = sender_device.config
 
         if eep_id not in self.__eep_handlers:
             self._logger.debug(
