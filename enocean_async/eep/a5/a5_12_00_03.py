@@ -59,8 +59,10 @@ def _energy_resolver(
 def _current_resolver(unit: str | None, channel_id: str | None = None):
     """The current value of a meter.
 
-    With a tariff, it is the value while that tariff is active, so it is reported for every
-    tariff. A channel (channel_id) is a meter of its own: only channel 0 is reported.
+    The profiles do not say what the tariff of a current value means. It is taken as
+    the tariff that is active at the moment, which is how Eltako's electricity meters
+    send their power, so the value is reported for every tariff. A channel (channel_id)
+    is a meter of its own: only channel 0 is reported.
     """
 
     def resolver(
