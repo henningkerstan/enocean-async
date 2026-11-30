@@ -194,6 +194,14 @@ def _config_value_error(entity: Entity, value: Any) -> str | None:
     return None
 
 
+def _base_id_offsets(base_id: BaseAddress) -> range:
+    """Offsets of the sender addresses a base ID provides: 0–127.
+
+    The highest base ID FF:FF:FF:80 provides only 0–126, because FF:FF:FF:80 + 127 is the broadcast address.
+    """
+    return range(0, min(128, 0xFFFFFFFF - int(base_id)))
+
+
 def _sender_to_slot_string(
     sender: SenderAddress | None, base_id: BaseAddress | None
 ) -> str:
@@ -203,7 +211,7 @@ def _sender_to_slot_string(
     if isinstance(sender, EURID):
         return "eurid"
     offset = int(sender) - int(base_id)
-    if 0 <= offset <= 127:
+    if offset in _base_id_offsets(base_id):
         return str(offset)
     return "auto"
 
@@ -564,21 +572,22 @@ class Gateway:
         """Return ``True`` if *sender* is a valid sender for this gateway.
 
         Valid senders are the gateway's EURID (if the module has one) and any
-        ``BaseAddress`` in the range ``base_id … base_id+127``. Returns ``False``
-        if the gateway's base ID or EURID is not yet cached (before ``start()``).
+        ``BaseAddress`` in the range ``base_id … base_id+127`` (``+126`` for the base ID
+        FF:FF:FF:80). Returns ``False`` if the gateway's base ID or EURID is not yet
+        cached (before ``start()``).
         """
         if self.eurid is not None and sender == self.eurid:
             return True
         if isinstance(sender, BaseAddress) and self.base_id is not None:
             offset = int(sender) - int(self.base_id)
-            return 0 <= offset <= 127
+            return offset in _base_id_offsets(self.base_id)
         return False
 
     @property
     def sender_slots(self) -> dict[SenderAddress, list[DeviceAddress]]:
         """Return every valid sender address mapped to the list of devices using it.
 
-        Keys are the gateway EURID and BaseID+0…+127.
+        Keys are the gateway EURID and BaseID+0…+127 (+126 for the base ID FF:FF:FF:80).
         An empty list means the address is unoccupied.  Normally each BaseID+n slot
         holds at most one device, but ``list`` handles manual duplicates gracefully.
 
@@ -601,8 +610,8 @@ class Gateway:
             if device.sender is not None:
                 occupied.setdefault(device.sender, []).append(device.address)
 
-        senders: list[SenderAddress] = [self.base_id] + [
-            BaseAddress(base_number + i) for i in range(1, 128)
+        senders: list[SenderAddress] = [
+            BaseAddress(base_number + i) for i in _base_id_offsets(self.base_id)
         ]
         if self.eurid is not None:
             senders.insert(0, self.eurid)
@@ -1160,31 +1169,38 @@ class Gateway:
         return self.__serial_protocol is not SerialProtocol.ESP2
 
     def __check_sender_slot_value(self, key: str, value: str) -> None:
-        """Reject the ``"eurid"`` sender slot for a module which has no EURID sender.
+        """Reject a sender slot the module does not have.
 
         Raises:
-            ValueError: If *value* is ``"eurid"`` and the module does not report its EURID (ESP2).
+            ValueError: If *value* is ``"eurid"`` and the module does not report its EURID (ESP2),
+                or if it is the offset 127 and the base ID is FF:FF:FF:80 (its address would be the
+                broadcast address).
         """
         if value == "eurid" and not self.__has_eurid_sender:
             raise ValueError(
                 f"{key!r} cannot be 'eurid': an {self.__serial_protocol.upper()} module does not report its EURID. Use 'auto' or a base ID offset ('0'–'127')."
             )
+        if self.__base_id is not None and value.isdecimal():
+            offsets = _base_id_offsets(self.__base_id)
+            if int(value) not in offsets:
+                raise ValueError(
+                    f"{key!r} cannot be {value!r}: the base ID {self.__base_id} has the offsets 0–{offsets[-1]}."
+                )
 
     def __resolve_sender_slot(self, value: str) -> SenderAddress | None:
         """Resolve a ``sender_slot`` string to a concrete sender address.
 
-        Returns ``None`` when the slot is ``"auto"`` or base_id is not available.
+        Returns ``None`` when the slot is ``"auto"``, base_id is not available or the module
+        does not have the slot.
         """
         if value == "auto":
             return None
         if value == "eurid":
             return self.eurid
-        if self.__base_id is not None:
-            try:
-                offset = int(value)
+        if self.__base_id is not None and value.isdecimal():
+            offset = int(value)
+            if offset in _base_id_offsets(self.__base_id):
                 return BaseAddress(int(self.__base_id) + offset)
-            except ValueError:
-                pass
         return None
 
     def __resolve_default_sender(self) -> SenderAddress | None:
@@ -1251,7 +1267,7 @@ class Gateway:
             value: New value string.
 
         Raises:
-            ValueError: If a sender config (``"learning_sender"``, ``"default_sender"``) is set to ``"eurid"`` for a module which does not report its EURID (ESP2).
+            ValueError: If a sender config (``"learning_sender"``, ``"default_sender"``) is set to ``"eurid"`` for a module which does not report its EURID (ESP2), or to ``"127"`` for the base ID FF:FF:FF:80.
         """
         if key in _SENDER_CONFIG_KEYS:
             self.__check_sender_slot_value(key, value)
@@ -1286,7 +1302,9 @@ class Gateway:
                         raise ValueError(
                             "Cannot start learning: gateway base ID not yet available."
                         )
-                    sender = BaseAddress(int(self.base_id) + int(sender_cfg))
+                    # e.g. "127", set before the module reported the base ID FF:FF:FF:80
+                    self.__check_sender_slot_value("learning_sender", sender_cfg)
+                    sender = self.__resolve_sender_slot(sender_cfg)
                 focus = command.for_device
                 await self.start_learning(
                     timeout=timeout, sender_id=sender, for_device=focus
@@ -1335,7 +1353,7 @@ class Gateway:
         uses_addressed = _spec.uses_addressed_sending if _spec is not None else None
 
         base_number = int(self.base_id)
-        for i in range(0, 128):
+        for i in _base_id_offsets(self.base_id):
             addr = BaseAddress(base_number + i)
             devices = occupied.get(int(addr), [])
             if i == 0 and uses_addressed is False:
@@ -2205,10 +2223,11 @@ class Gateway:
             for device in self.__devices.values()
             if isinstance(device.sender, BaseAddress)
         }
-        offset = next((o for o in range(1, 128) if o not in used), None)
+        offsets = _base_id_offsets(self.__base_id)
+        offset = next((o for o in offsets[1:] if o not in used), None)
         if offset is None:
             raise RuntimeError(
-                "Sender address pool exhausted (127 sender-addressed devices maximum)"
+                f"Sender address pool exhausted ({len(offsets) - 1} sender-addressed devices maximum)"
             )
         return BaseAddress(int(self.__base_id) + offset)
 
