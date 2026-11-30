@@ -25,16 +25,17 @@ def decode(eep: str, data: str) -> dict:
     [
         pytest.param("00303908", 12_345_000.0, id="divisor_1"),
         pytest.param("00303909", 1_234_500.0, id="divisor_10"),
+        pytest.param("00303709", 1_234_300.0, id="divisor_10_exact_in_wh"),
         pytest.param("0030390A", 123_450.0, id="divisor_100"),
         pytest.param("0030390B", 12_345.0, id="divisor_1000"),
         pytest.param("00000009", 0.0, id="nothing_counted_yet"),
     ],
 )
 def test_a5_12_01_cumulative_value_is_in_kwh(data: str, energy: float):
-    """The profile gives the meter reading in kWh; the observable is in Wh."""
+    """The profile gives the meter reading in kWh; the observable is in Wh, exactly."""
     values = decode("A5-12-01", data)
 
-    assert values == {Observable.ENERGY: (pytest.approx(energy), "Wh")}
+    assert values == {Observable.ENERGY: (energy, "Wh")}
 
 
 @pytest.mark.parametrize(

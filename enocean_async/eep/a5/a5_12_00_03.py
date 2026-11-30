@@ -42,17 +42,20 @@ def _energy_resolver(
 ) -> ValueWithContext | None:
     """The meter reading of an electricity meter, in Wh.
 
-    The profile gives the cumulative value in kWh. A meter with several tariffs has a
-    reading for each of them (TI); only the one of tariff 0 is the energy of the meter,
-    the others would overwrite it.
+    The profile gives the cumulative value in kWh, with up to three decimals (DIV). In Wh
+    this is a whole number; it is computed from the raw values, as the scaled kWh value
+    times 1000 is not exact (1234.3 kWh would be 1234300.0000000002 Wh). A meter with
+    several tariffs has a reading for each of them (TI); only the one of tariff 0 is the
+    energy of the meter, the others would overwrite it.
     """
     if raw.get("DT") != 0 or raw.get("TI") != 0:
         return None
-    mr = scaled.get("MR")
-    return (
-        ValueWithContext(value=mr.value * 1000, unit="Wh", name="Cumulative value")
-        if mr
-        else None
+    if "MR" not in raw or "DIV" not in raw:
+        return None
+    return ValueWithContext(
+        value=float(raw["MR"] * 10 ** (3 - raw["DIV"])),
+        unit="Wh",
+        name="Cumulative value",
     )
 
 
