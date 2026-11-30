@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.1-dev0] — 2026-11-30
+## [0.20.1] — 2026-11-30
 
 ### Bug fixes
 - **Sender slots crashed for the base ID FF:FF:FF:80**: a module with the highest base ID has only the sender offsets 0 to 126, because offset 127 would be FF:FF:FF:FF, the broadcast address. `Gateway.sender_slots` and `learning_sender_options()` raised `ValueError` while building slot 127, and so did `start_learning()` once offsets 1 to 126 were taken. They now end at 126. Setting `sender_slot`, `learning_sender` or `default_sender` to `"127"` raises `ValueError` for such a module; before, a device's `sender_slot` of `"127"` silently left it without a sender.
