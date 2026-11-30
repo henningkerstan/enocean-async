@@ -6,6 +6,9 @@
 - **Sender slots crashed for the base ID FF:FF:FF:80**: a module with the highest base ID has only the sender offsets 0 to 126, because offset 127 would be FF:FF:FF:FF, the broadcast address. `Gateway.sender_slots` and `learning_sender_options()` raised `ValueError` while building slot 127, and so did `start_learning()` once offsets 1 to 126 were taken. They now end at 126. Setting `sender_slot`, `learning_sender` or `default_sender` to `"127"` raises `ValueError` for such a module; before, a device's `sender_slot` of `"127"` silently left it without a sender.
 - **A command of another controller to a registered device was decoded as if from that device**: a telegram from an unregistered sender, addressed to a registered device, was decoded with that device's EEP and passed to the EEP message callbacks, e.g. "set output 100 %" with a `switch_state` of on, which the controller asked for and the device never reported. It also raised a parsing failure, as the gateway found no observers for the sender. Such a telegram is no longer decoded, as the docs of `add_eep_message_received_callback()` already said: it reaches the ERP1 callbacks, and the parsing-failed callbacks report its sender as unknown. The state of the device still comes from its own telegrams.
 
+### Internal / maintenance
+- The Eltako FSM60B water sensor profiles (`A5-30-03.ELTAKO.FSM60B`, `A5-30-01.ELTAKO.FSM60B`) are confirmed with telegrams captured from a device; for A5-30-01, `00` means water and `FF` dry. Tests cover the data and teach-in telegrams of both jumper settings. No change in behaviour. Contributed by eltakoal (#22).
+
 ## [0.20.0] — 2026-11-29
 
 ### Breaking changes
