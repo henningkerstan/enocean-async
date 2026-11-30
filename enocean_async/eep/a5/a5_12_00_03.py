@@ -31,6 +31,25 @@ def _cumulative_resolver(unit: str | None):
     return resolver
 
 
+def _energy_resolver(
+    raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+) -> ValueWithContext | None:
+    """The meter reading of an electricity meter, in Wh.
+
+    The profile gives the cumulative value in kWh. A meter with several tariffs has a
+    reading for each of them (TI); only the one of tariff 0 is the energy of the meter,
+    the others would overwrite it.
+    """
+    if raw.get("DT") != 0 or raw.get("TI") != 0:
+        return None
+    mr = scaled.get("MR")
+    return (
+        ValueWithContext(value=mr.value * 1000, unit="Wh", name="Cumulative value")
+        if mr
+        else None
+    )
+
+
 def _current_resolver(unit: str | None):
     def resolver(
         raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
@@ -61,7 +80,7 @@ _AMR_CONFIGS = {
     ),
     0x01: (
         {
-            Observable.ENERGY: _cumulative_resolver("Wh"),
+            Observable.ENERGY: _energy_resolver,
             Observable.POWER: _current_resolver("W"),
         },
         [scalar_factory(Observable.ENERGY), scalar_factory(Observable.POWER)],
