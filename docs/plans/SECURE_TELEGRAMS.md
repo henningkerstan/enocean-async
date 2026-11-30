@@ -1,6 +1,6 @@
 # Plan: secure telegrams (experimental)
 
-Status: **decisions confirmed (section 3); ready for implementation of stage 1**
+Status: **decisions confirmed (section 3); stage 1, step 1 done; step 2 next**
 Branch: `feature/secure-telegrams`
 References (not committed to the repository, licence):
 - *Security of EnOcean Radio Networks*, V4.03 (EnOcean Alliance, 2023); section and annex numbers below refer to this version.
@@ -227,7 +227,7 @@ Each step is one commit with its tests passing.
 
 **Stage 1 (PTM 215)**
 
-1. **Crypto core** — `slf.py`, `crypto.py` (VAES, CMAC), `rlc.py` (explicit, implicit with window), `cryptography` dependency. Tests: the Annex A.1 VAES/CMAC steps with all intermediate values (K1/K2, AES outputs), not just end results; implicit window; 16-bit rollover; parsing of all Table 3 and Annex C SLF values, with the two PTM SLFs accepted and the others rejected with a reason.
+1. **Crypto core** (done) — `slf.py`, `crypto.py` (VAES, CMAC), `rlc.py` (explicit, implicit with window), `cryptography` dependency. Tests: VAES and CMAC against the end results of Annex A (A.1–A.3), plus the VAES encryption vector; the CMAC intermediate values (subkeys K1/K2) are not tested, as the CMAC comes from `cryptography`. Implicit window; 16-bit rollover; parsing of all Table 3 and Annex C SLF values, with unsupported ones rejected with a reason.
 2. **Telegram parsing** — R-ORGs `SEC` and `SEC_TI` (the others added to the enum as well, so that they parse and are dropped instead of raising "Unknown RORG"), `telegram.py`, `teach_in.py`. Tests: A.1.2 `SEC_TI` in both RLC modes, part 2 before part 1, lost part, malformed lengths, PSK flag rejected.
 3. **Processor** — `context.py`, `processor.py`. Tests: A.1 telegrams decrypt to the plain data; MAC mismatch, replay, RLC below accepted, wrong key; RLC advances only on success; the second sub-telegram of a press is not a replay alarm.
 4. **`D2-03-00` EEP** — the EEP specification (2.6.8) gives the rocker nibble and its mapping to `F6-02-01` data/status, so the existing button observer can be reused: decode to the same `a0`/`a1`/`b0`/`b1` entities and button events as `F6-02-01`. Device catalog: the PTM 215 (in secure mode).
