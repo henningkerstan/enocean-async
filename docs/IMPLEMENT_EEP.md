@@ -300,6 +300,9 @@ Available built-in factories (from `semantics/observers/`):
 - **`scalar_factory(observable, entity_id=...)`** — covers all plain scalar observables (temperature, illumination, output value, …).
 - **`cover_factory(message_type_id=4)`** — stateful; infers cover state from successive position deltas.
 - **`f6_button_factory()`** — stateful; decodes rocker-switch bit patterns (F6-02-01/02).
+- **`f6_01_01_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.
+
+A profile with button events also lists `BUTTON_CONFIG_ENTITIES` (`semantics/observers/button.py`) among its entities: the config entities `hold_threshold` and `release_timeout` that the button observer reads.
 
 For a new EEP carrying only scalar observables:
 

@@ -6,6 +6,7 @@ import logging
 from time import time
 from typing import TYPE_CHECKING, Any
 
+from ..entity import Entity, EntityCategory, NumberRange
 from ..observable import Observable
 from ..observation import Observation, ObservationSource
 from ..observer_factory import ObserverFactory
@@ -29,6 +30,35 @@ RELEASE_TIMEOUT = "release_timeout"
 
 DEFAULT_HOLD_THRESHOLD = 0.4
 DEFAULT_RELEASE_TIMEOUT = 10.0
+
+BUTTON_CONFIG_ENTITIES = (
+    Entity(
+        id=HOLD_THRESHOLD,
+        config_spec=NumberRange(
+            min_value=0.1,
+            max_value=2.0,
+            step=0.1,
+            unit="s",
+            default=DEFAULT_HOLD_THRESHOLD,
+        ),
+        category=EntityCategory.CONFIG,
+    ),
+    Entity(
+        id=RELEASE_TIMEOUT,
+        config_spec=NumberRange(
+            min_value=5.0,
+            max_value=300.0,
+            step=1.0,
+            unit="s",
+            default=DEFAULT_RELEASE_TIMEOUT,
+        ),
+        category=EntityCategory.CONFIG,
+    ),
+)
+"""Config entities ``hold_threshold`` and ``release_timeout``; every profile with button events lists them."""
+
+PUSH_BUTTON = "button"
+"""Entity ID of the one button of an F6-01-01 push button."""
 
 
 @dataclass
@@ -249,6 +279,26 @@ class F6_02_01_02_ButtonObserver(ButtonObserver):
                 self._button_released(button_id=button_id, current_time=current_time)
 
 
+@dataclass
+class F6_01_01_ButtonObserver(ButtonObserver):
+    """Button observer for F6-01-01 push buttons.
+
+    Handles the PB field; the one button is the entity ``"button"``.
+    """
+
+    def _decode_impl(self, message: EEPMessage) -> None:
+        if "PB" not in message.decoded:
+            return
+
+        pb = message.decoded["PB"].value
+        current_time = time()
+
+        if pb == "pressed":
+            self._button_pressed(button_id=PUSH_BUTTON, current_time=current_time)
+        elif pb == "released":
+            self._button_released(button_id=PUSH_BUTTON, current_time=current_time)
+
+
 #
 
 
@@ -262,6 +312,18 @@ def f6_button_factory() -> ObserverFactory:
     """
     return ObserverFactory(
         factory=lambda addr, cb: F6_02_01_02_ButtonObserver(
+            device_address=addr, on_observation=cb
+        ),
+    )
+
+
+def f6_01_01_button_factory() -> ObserverFactory:
+    """Return an ``ObserverFactory`` that creates an ``F6_01_01_ButtonObserver``.
+
+    Emits ``Observable.BUTTON_EVENT`` state changes with ``"button"`` as ``Observation.entity``.
+    """
+    return ObserverFactory(
+        factory=lambda addr, cb: F6_01_01_ButtonObserver(
             device_address=addr, on_observation=cb
         ),
     )

@@ -126,6 +126,7 @@ from .d2 import (
 from .d5 import EEP_D5_00_01
 from .device_type import _MANUFACTURER_TYPES, DeviceType
 from .f6 import (
+    EEP_F6_01_01,
     EEP_F6_02_01,
     EEP_F6_02_02,
     EEP_F6_05_01,
@@ -226,6 +227,7 @@ EEP_SPECIFICATIONS: dict[EEP, EEPSpecification] = {
     EEP_A5_38_08.eep: EEP_A5_38_08,
     EEP_A5_38_08_ELTAKO.eep: EEP_A5_38_08_ELTAKO,
     EEP_A5_3F_7F_ELTAKO_FSB.eep: EEP_A5_3F_7F_ELTAKO_FSB,
+    EEP_F6_01_01.eep: EEP_F6_01_01,
     EEP_F6_02_01.eep: EEP_F6_02_01,
     EEP_F6_02_02.eep: EEP_F6_02_02,
     EEP_F6_05_01.eep: EEP_F6_05_01,

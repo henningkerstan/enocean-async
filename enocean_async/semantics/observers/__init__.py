@@ -4,7 +4,9 @@ from .button import (
     PRESSED,
     RELEASED,
     ButtonObserver,
+    F6_01_01_ButtonObserver,
     F6_02_01_02_ButtonObserver,
+    f6_01_01_button_factory,
     f6_button_factory,
 )
 from .cover import COVER_WATCHDOG_TIMEOUT, CoverObserver, cover_factory
@@ -19,7 +21,9 @@ __all__ = [
     "cover_factory",
     "MetaDataObserver",
     "ButtonObserver",
+    "F6_01_01_ButtonObserver",
     "F6_02_01_02_ButtonObserver",
+    "f6_01_01_button_factory",
     "f6_button_factory",
     "PRESSED",
     "RELEASED",

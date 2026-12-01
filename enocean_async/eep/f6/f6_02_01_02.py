@@ -8,15 +8,8 @@ Profiles in this module:
 - F6-02-02: Light and blind control - application style 2
 """
 
-from ...semantics.entity import EntityCategory, NumberRange
 from ...semantics.observable import Observable
-from ...semantics.observers.button import (
-    DEFAULT_HOLD_THRESHOLD,
-    DEFAULT_RELEASE_TIMEOUT,
-    HOLD_THRESHOLD,
-    RELEASE_TIMEOUT,
-    f6_button_factory,
-)
+from ...semantics.observers.button import BUTTON_CONFIG_ENTITIES, f6_button_factory
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
@@ -69,28 +62,7 @@ _F6_02_ENTITIES = [
     Entity(id="a1", observables=frozenset({Observable.BUTTON_EVENT})),
     Entity(id="b0", observables=frozenset({Observable.BUTTON_EVENT})),
     Entity(id="b1", observables=frozenset({Observable.BUTTON_EVENT})),
-    Entity(
-        id=HOLD_THRESHOLD,
-        config_spec=NumberRange(
-            min_value=0.1,
-            max_value=2.0,
-            step=0.1,
-            unit="s",
-            default=DEFAULT_HOLD_THRESHOLD,
-        ),
-        category=EntityCategory.CONFIG,
-    ),
-    Entity(
-        id=RELEASE_TIMEOUT,
-        config_spec=NumberRange(
-            min_value=5.0,
-            max_value=300.0,
-            step=1.0,
-            unit="s",
-            default=DEFAULT_RELEASE_TIMEOUT,
-        ),
-        category=EntityCategory.CONFIG,
-    ),
+    *BUTTON_CONFIG_ENTITIES,
 ]
 
 # Define all F6-02-xx variants using the shared datafields structure
