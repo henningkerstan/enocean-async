@@ -1,5 +1,6 @@
 """A5-38-08: Central command - gateway."""
 
+from ...protocol.erp1.rorg import RORG
 from ...semantics.entity import (
     BoolOption,
     Entity,
@@ -726,6 +727,28 @@ EEP_A5_38_08 = EEPSpecification(
     uses_addressed_sending=False,
 )
 
+
+# Eltako telegram list: about 300 to 400 ms after switching on or off, an Eltako switching
+# actuator or dimmer sends an RPS telegram from its own ID, 0x70 for on and 0x50 for off; for the
+# relays the list adds that a release (0x00) is never sent. A dimmer also sends its 4BS status
+# about 1 s after reaching its dimming value.
+def _confirmation(on: str, off: str) -> EEPTelegram:
+    return EEPTelegram(
+        name="Confirmation",
+        datafields=[
+            EEPDataField(
+                id="CONF",
+                name="Confirmation",
+                offset=0,
+                size=8,
+                range_enum={0x70: on, 0x50: off},
+                observable=Observable.SWITCH_STATE,
+                true_values=frozenset({0x70}),
+            )
+        ],
+    )
+
+
 EEP_A5_38_08_ELTAKO = EEPSpecification(
     eep=EEP("A5-38-08.ELTAKO"),
     name="Central command - gateway (Eltako FUD/FSR)",
@@ -760,4 +783,30 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
     },
     uses_addressed_sending=False,
     learn_telegram_payload=bytes([0xE0, 0x40, 0x0D, 0x80]),
+    other_rorg_telegrams={RORG.RORG_RPS: _confirmation("Dimmer on", "Dimmer off")},
+)
+
+_ELTAKO_SWITCH = Entity(
+    id="switch",
+    observables=frozenset({Observable.SWITCH_STATE}),
+    actions=frozenset({Instructable.CENTRAL_SWITCH}),
+)
+
+# Eltako switching actuators with a relay (FSR61, FLC61NP): the Eltako telegram list gives them
+# the switching command of A5-38-08 (DB0.2 lock, DB0.0 on/off) and the learn telegram of the
+# dimmers. They send the RPS confirmation only.
+EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
+    eep=EEP("A5-38-08.ELTAKO.FSR"),
+    name="Switching relay (Eltako FSR61, FLC61NP)",
+    cmd_size=EEP_A5_38_08.cmd_size,
+    cmd_offset=EEP_A5_38_08.cmd_offset,
+    telegrams={1: EEP_A5_38_08.telegrams[1]},
+    entities=[_ELTAKO_SWITCH, _LEARN_TELEGRAM_ENTITY],
+    observers=[scalar_factory(Observable.SWITCH_STATE, entity_id="switch")],
+    encoders={
+        Instructable.CENTRAL_SWITCH: lambda a, _: _encode_central_switch(a),
+    },
+    uses_addressed_sending=False,
+    learn_telegram_payload=bytes([0xE0, 0x40, 0x0D, 0x80]),
+    other_rorg_telegrams={RORG.RORG_RPS: _confirmation("Relay on", "Relay off")},
 )

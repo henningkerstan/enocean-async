@@ -1,0 +1,171 @@
+"""Tests for the Eltako variants of A5-38-08: the relays and the RPS confirmations of relays and dimmers."""
+
+import asyncio
+
+from fake_esp3 import FakeESP3Module, install, settle
+import pytest
+
+from enocean_async import EEP, EURID, Gateway, LearnTelegram, Observable, Observation
+from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
+from enocean_async.eep.handler import EEPHandler
+from enocean_async.eep.manufacturer import Manufacturer
+from enocean_async.protocol.erp1.rorg import RORG
+from enocean_async.protocol.erp1.telegram import ERP1Telegram
+from enocean_async.semantics.instructable import Instructable
+from enocean_async.semantics.instructions.central_command import CentralSwitch
+
+SENDER = EURID("01:02:03:04")
+RELAY = EEP("A5-38-08.ELTAKO.FSR")
+DIMMER = EEP("A5-38-08.ELTAKO")
+
+# the RPS confirmation of the Eltako telegram list: 0x70 on, 0x50 off
+ON = 0x70
+OFF = 0x50
+
+
+def rps(data: int) -> ERP1Telegram:
+    return ERP1Telegram(RORG.RORG_RPS, bytes([data]), SENDER)
+
+
+def values(eep: EEP, telegram: ERP1Telegram) -> dict:
+    message = EEPHandler(EEP_SPECIFICATIONS[eep]).decode(telegram)
+    return {observable: value.value for observable, value in message.values.items()}
+
+
+async def observe(eep: EEP, telegram: ERP1Telegram) -> dict[str, object]:
+    """Decode a telegram and return the observations of the profile's observers by entity."""
+    spec = EEP_SPECIFICATIONS[eep]
+    observations: list[Observation] = []
+    message = EEPHandler(spec).decode(telegram)
+    for factory in spec.observers:
+        factory(SENDER, observations.append).decode(message)
+    await asyncio.sleep(0)  # observers emit on the event loop
+    return {o.entity: v for o in observations for v in o.values.values()}
+
+
+# --- confirmations ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("eep", [RELAY, DIMMER], ids=["relay", "dimmer"])
+@pytest.mark.parametrize(("data", "on"), [(ON, True), (OFF, False)], ids=["on", "off"])
+def test_confirmation_gives_the_switch_state(eep: EEP, data: int, on: bool):
+    decoded = values(eep, rps(data))
+
+    assert set(decoded) == {Observable.SWITCH_STATE}
+    assert decoded[Observable.SWITCH_STATE] is on
+
+
+@pytest.mark.parametrize("eep", [RELAY, DIMMER], ids=["relay", "dimmer"])
+def test_any_other_rps_telegram_gives_nothing(eep: EEP):
+    # every data byte but 0x70 and 0x50, among them a release (0x00), which Eltako never sends
+    decoded = [
+        data for data in range(256) if data not in (ON, OFF) and values(eep, rps(data))
+    ]
+
+    assert decoded == []
+
+
+@pytest.mark.parametrize(
+    ("eep", "entity"),
+    [(RELAY, "switch"), (DIMMER, "dimmer_state")],
+    ids=["relay", "dimmer"],
+)
+async def test_confirmation_is_observed_on_the_state_entity(eep: EEP, entity: str):
+    assert await observe(eep, rps(ON)) == {entity: True}
+
+
+def test_dimmer_status_telegram_is_decoded_as_before():
+    # the Eltako telegram list: 0x02, dimming value in %, 0x00, 0x09 (on) or 0x08 (off)
+    status = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex("02320009"), SENDER)
+
+    assert values(DIMMER, status) == {
+        Observable.OUTPUT_VALUE: 50.0,
+        Observable.SWITCH_STATE: True,
+        Observable.DIMMER_OUTPUT: 50.0,
+    }
+
+
+# --- relay variant ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("command", "data"),
+    [
+        # the example of the Eltako telegram list: on, not locked
+        pytest.param(CentralSwitch(switch_on=True), "01000009", id="on"),
+        pytest.param(CentralSwitch(switch_on=False), "01000008", id="off"),
+        pytest.param(CentralSwitch(switch_on=True, lock=True), "0100000D", id="locked"),
+    ],
+)
+def test_relay_switching_command(command: CentralSwitch, data: str):
+    spec = EEP_SPECIFICATIONS[RELAY]
+    message = spec.encoders[Instructable.CENTRAL_SWITCH](command, {})
+    message.sender = SENDER
+
+    assert EEPHandler(spec).encode(message).telegram_data == bytes.fromhex(data)
+
+
+def test_relay_is_a_switch_without_dimmer_settings():
+    spec = EEP_SPECIFICATIONS[RELAY]
+    entities = {e.id: e for e in spec.entities}
+
+    assert set(entities) == {"switch", "learn_telegram"}
+    assert entities["switch"].observables == frozenset({Observable.SWITCH_STATE})
+    assert entities["switch"].actions == frozenset({Instructable.CENTRAL_SWITCH})
+    assert set(spec.encoders) == {Instructable.CENTRAL_SWITCH}
+    assert set(spec.telegrams) == {1}
+    assert spec.learn_telegram_payload == bytes.fromhex("E0400D80")
+    assert not spec.uses_addressed_sending
+
+
+def test_relay_ignores_a_dimmer_status_telegram():
+    status = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex("02320009"), SENDER)
+
+    assert values(RELAY, status) == {}
+
+
+@pytest.mark.parametrize("model", ["FSR61", "FSR61NP", "FSR61LN", "FSR61/8", "FLC61NP"])
+def test_relay_is_listed(model: str):
+    device_type = DEVICE_TYPES[f"ELTAKO/{model}"]
+
+    assert device_type.manufacturer == Manufacturer.ELTAKO
+    assert device_type.eep == RELAY
+
+
+# --- at the gateway -----------------------------------------------------------------------
+
+
+@pytest.fixture
+def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
+    return install(monkeypatch)
+
+
+@pytest.fixture
+async def gateway(module: FakeESP3Module):
+    gateway = Gateway("/dev/null")
+    await gateway.start(auto_reconnect=False)
+    yield gateway
+    await gateway.stop()
+
+
+async def test_relay_is_taught_in_switched_and_confirms(gateway, module):
+    states: list[tuple[str, object]] = []
+    gateway.add_observation_callback(
+        lambda o: (
+            states.append((o.entity, o.values[Observable.SWITCH_STATE]))
+            if o.device == SENDER and Observable.SWITCH_STATE in o.values
+            else None
+        )
+    )
+    gateway.add_device(SENDER, DEVICE_TYPES["ELTAKO/FSR61"])
+
+    await gateway.send_command(SENDER, LearnTelegram())
+    await gateway.send_command(SENDER, CentralSwitch(switch_on=True))
+    module.receive(rps(ON))
+    await settle()
+
+    assert [t.telegram_data.hex() for t in module.sent_telegrams] == [
+        "e0400d80",
+        "01000009",
+    ]
+    assert states == [("switch", True)]
