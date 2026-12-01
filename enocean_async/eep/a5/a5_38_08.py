@@ -792,12 +792,12 @@ _ELTAKO_SWITCH = Entity(
     actions=frozenset({Instructable.CENTRAL_SWITCH}),
 )
 
-# Eltako switching actuators with a relay (FSR61, FLC61NP): the Eltako telegram list gives them
-# the switching command of A5-38-08 (DB0.2 lock, DB0.0 on/off) and the learn telegram of the
-# dimmers. They send the RPS confirmation only.
+# Eltako switching actuators with a relay (FSR61, FLC61NP, FL62, FR62): the Eltako telegram list
+# gives them the switching command of A5-38-08 (DB0.2 lock, DB0.0 on/off) and the learn telegram
+# of the dimmers. They send the RPS confirmation only.
 EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
     eep=EEP("A5-38-08.ELTAKO.FSR"),
-    name="Switching relay (Eltako FSR61, FLC61NP)",
+    name="Switching relay (Eltako FSR61 and others)",
     cmd_size=EEP_A5_38_08.cmd_size,
     cmd_offset=EEP_A5_38_08.cmd_offset,
     telegrams={1: EEP_A5_38_08.telegrams[1]},

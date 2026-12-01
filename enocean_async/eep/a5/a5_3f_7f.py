@@ -2,7 +2,8 @@
 
 A5-3F-7F is the "universal" 4BS profile (FUNC=0x3F, TYPE=0x7F), which leaves the meaning of
 the data bytes to the manufacturer. Eltako uses it for several device families with
-different payloads; the variant ``FSB`` is the roller-shutter family (FSB14, FSB61, FSB71).
+different payloads; the variant ``FSB`` is the roller-shutter family (FSB14, FSB61, FSB71) and
+the FJ62, which takes the same commands.
 The learn telegram ``FF F8 0D 80`` carries exactly this profile: FUNC=0x3F, TYPE=0x7F,
 manufacturer Eltako.
 
@@ -179,7 +180,7 @@ def _encode_cover_close(_action: CoverClose, config: dict) -> RawEEPMessage:
 
 EEP_A5_3F_7F_ELTAKO_FSB = SimpleProfileSpecification(
     eep=EEP("A5-3F-7F.ELTAKO.FSB"),
-    name="Roller shutter / blind actuator (Eltako FSB)",
+    name="Roller shutter / blind actuator (Eltako FSB, FJ62)",
     datafields=[
         EEPDataField(
             id="RTS",
