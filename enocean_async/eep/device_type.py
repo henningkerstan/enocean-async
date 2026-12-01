@@ -145,6 +145,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-05-01", Manufacturer.ELTAKO),
         "Battery-less wireless water sensor",
     ),
+    _Eltako(
+        "FNSN55EB",
+        EEP("F6-01-01"),
+        "Wireless 1-way proximity sensor; sends like a push button when a hand approaches and is removed",
+    ),
     # Hoppe
     DeviceType(
         Manufacturer.HOPPE, "SecuSignal", EEP("F6-10-00"), "Wireless window handle"

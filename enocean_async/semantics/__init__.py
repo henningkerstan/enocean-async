@@ -14,7 +14,11 @@ from .instructions.switch import (
 )
 from .observable import Observable
 from .observation import Observation, ObservationCallback, ObservationSource
-from .observers.button import ButtonObserver, F6_02_01_02_ButtonObserver
+from .observers.button import (
+    ButtonObserver,
+    F6_01_01_ButtonObserver,
+    F6_02_01_02_ButtonObserver,
+)
 from .observers.cover import CoverObserver
 from .observers.metadata import MetaDataObserver
 from .observers.scalar import ScalarObserver
@@ -29,6 +33,7 @@ __all__ = [
     "Observation",
     "ObservationCallback",
     "ObservationSource",
+    "F6_01_01_ButtonObserver",
     "F6_02_01_02_ButtonObserver",
     "MetaDataObserver",
     "Observable",
