@@ -86,7 +86,7 @@ from .a5_30 import (
     EEP_A5_30_03,
     EEP_A5_30_03_ELTAKO_FSM60B,
 )
-from .a5_38_08 import EEP_A5_38_08, EEP_A5_38_08_ELTAKO
+from .a5_38_08 import EEP_A5_38_08, EEP_A5_38_08_ELTAKO, EEP_A5_38_08_ELTAKO_FSR
 
 __all__ = [
     "EEP_A5_02_01",
@@ -176,5 +176,6 @@ __all__ = [
     "EEP_A5_30_03_ELTAKO_FSM60B",
     "EEP_A5_38_08",
     "EEP_A5_38_08_ELTAKO",
+    "EEP_A5_38_08_ELTAKO_FSR",
     "EEP_A5_3F_7F_ELTAKO_FSB",
 ]

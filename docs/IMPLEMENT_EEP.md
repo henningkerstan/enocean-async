@@ -463,7 +463,7 @@ The gateway detects `Instructable.TEACH_IN`, bypasses the normal encoder, and se
 
 ### Separate Eltako variant specs
 
-`EEP_A5_38_08` is shared with non-Eltako devices, so Eltako dimmers/relays get their own variant `EEP_A5_38_08_ELTAKO` (`eep=EEP("A5-38-08.ELTAKO")`). Follow the same pattern when an existing generic spec would need teach-in support added: create a manufacturer-specific variant rather than modifying the shared spec.
+`EEP_A5_38_08` is shared with non-Eltako devices, so Eltako dimmers get their own variant `EEP_A5_38_08_ELTAKO` (`eep=EEP("A5-38-08.ELTAKO")`), and Eltako relays `EEP_A5_38_08_ELTAKO_FSR` (`eep=EEP("A5-38-08.ELTAKO.FSR")`), with one on/off entity instead of the dimmer's. Follow the same pattern when an existing generic spec would need teach-in support added: create a manufacturer-specific variant rather than modifying the shared spec.
 
 ---
 
