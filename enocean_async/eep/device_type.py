@@ -443,6 +443,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-01-01"),
         "Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed",
     ),
+    # --- weather
+    _Eltako(
+        "FWS61",
+        EEP("A5-13-01", Manufacturer.ELTAKO),
+        "Wireless weather data transmitter module",
+    ),
     # Hoppe
     DeviceType(
         Manufacturer.HOPPE, "SecuSignal", EEP("F6-10-00"), "Wireless window handle"

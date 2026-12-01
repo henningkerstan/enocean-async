@@ -56,6 +56,7 @@ class Observable(str, Enum):
     ILLUMINATION = ("illumination", "lx", _S)
     MOTION = ("motion", None, _B)
     VOLTAGE = ("voltage", "V", _S)
+    WIND_SPEED = ("wind_speed", "m/s", _S)
 
     # Cover / blind control
     POSITION = ("position", "%", _S)
@@ -96,6 +97,7 @@ class Observable(str, Enum):
     # Detectors
     WATER_DETECTED = ("water_detected", None, _B)  # True = water / leakage
     VIBRATION = ("vibration", None, _B)  # True = vibration detected
+    RAIN = ("rain", None, _B)  # True = rain
 
     # Power supply of the device
     BATTERY_LOW = ("battery_low", None, _B)  # True = battery low
