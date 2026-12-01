@@ -4,6 +4,7 @@
 
 ### New features
 - **New profile `F6-01-01` (push button)**: a switch with one button and no rockers. It reports button events (`pressed`, `clicked`, `held`, `released`) on the entity `button`, with the same config entities `hold_threshold` and `release_timeout` as the F6-02 rockers. Only the data bytes 0x10 (pressed) and 0x00 (released) are decoded; any other, such as a rocker's, is ignored. Device catalog: Eltako FNSN55EB, a proximity sensor that sends "pressed" when a hand approaches and "released" when it is removed. Contributed by eltakoal (#23).
+- **Eltako relays and switch confirmations**: new variant `A5-38-08.ELTAKO.FSR` for Eltako switching relays, with one `switch` entity and the on/off action; device catalog: FSR61, FSR61NP, FSR61LN, FSR61/8, FLC61NP. Eltako relays and dimmers confirm a change of state about 0.3 s later with an RPS telegram (0x70 on, 0x50 off), which both Eltako variants now read as `switch_state`; a dimmer's `dimmer_state` thus follows its switching sooner. A relay already added with `A5-38-08.ELTAKO` keeps that profile and gains the confirmation; for the `switch` entity it must be added again with the relay variant. Contributed by eltakoal (#25).
 
 ## [0.20.1] — 2026-11-30
 
