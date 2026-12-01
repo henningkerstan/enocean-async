@@ -75,7 +75,7 @@ These entries cover any device implementing the given EEP.
 | A5-04-02 | Temperature and humidity sensor, range -20.0°C to 60.0°C and 0% to 100% | `humidity`, `temperature` | — |
 | A5-04-03 | Temperature and humidity sensor, range -20°C to 60°C 10bit-measurement and 0% to 100% | `humidity`, `temperature` | — |
 | A5-06-01 | Light sensor, range 300.0lx to 60000.0lx | `illumination` | — |
-| A5-06-01.ELTAKO | Light sensor (Eltako variant), dual-range 0–100lx / 300–30000lx | `illumination` | — |
+| A5-06-01.ELTAKO | Light sensor, range 0lx to 100lx and 300lx to 30000lx (Eltako FAH65S and others) | `illumination` | — |
 | A5-06-02 | Light sensor, range 0.0lx to 1020.0lx | `illumination` | — |
 | A5-06-03 | Light sensor, 10-bit measurement, range 0lx to 1000lx | `illumination` | — |
 | A5-06-04 | Curtain wall brightness sensor | `illumination`, `temperature` | — |
@@ -83,7 +83,7 @@ These entries cover any device implementing the given EEP.
 | A5-07-01 | Occupancy with supply voltage monitor | `supply_voltage`, `motion` | — |
 | A5-07-03 | Occupancy with supply voltage monitor and 10-bit illumination measurement | `supply_voltage`, `illumination`, `motion` | — |
 | A5-08-01 | Light, temperature and occupancy sensor, range 0lx to 510lx, 0.0°C to 51.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
-| A5-08-01.ELTAKO | Light and occupancy sensor, range 0lx to 510lx, Eltako variant (FABH65S, FBH65, FBH65TF, FBH65SB, FBH55SB, FBHF65SB, F4USM61B) | `supply_voltage`, `illumination`, `motion` | — |
+| A5-08-01.ELTAKO | Light and occupancy sensor, range 0lx to 510lx (Eltako FABH65S and others) | `supply_voltage`, `illumination`, `motion` | — |
 | A5-08-02 | Light, temperature and occupancy sensor, range 0lx to 1020lx, 0.0°C to 51.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-08-03 | Light, temperature and occupancy sensor, range 0lx to 1530lx, -30.0°C to 50.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-09-04 | CO2 sensor with humidity and temperature | `co2`, `humidity`, `temperature` | — |
@@ -128,13 +128,13 @@ These entries cover any device implementing the given EEP.
 | A5-14-09 | Window/door sensor with states open/closed/tilt, supply voltage monitor | `supply_voltage`, `window_state` | — |
 | A5-20-01 | HVAC component – battery powered actuator (BI-DIR) | `valve_position`, `temperature` | — |
 | A5-30-01 | Single input contact, battery monitor | `battery_low`, `contact_state` | — |
-| A5-30-01.ELTAKO.FSM60B | Water sensor, Eltako FSM60B with FWS60 (A5-30-01) | `battery_low`, `water_detected` | — |
+| A5-30-01.ELTAKO.FSM60B | Water sensor, battery monitor (Eltako FSM60B with FWS60, jumper set to A5-30-01) | `battery_low`, `water_detected` | — |
 | A5-30-03 | 4 digital inputs, wake and temperature | `temperature` | — |
-| A5-30-03.ELTAKO.FSM60B | Water sensor, Eltako FSM60B with FWS60 (A5-30-03, factory setting) | `water_detected` | — |
-| A5-38-08 | Central command - gateway | `light`, `cover` (angle, cover_state, position), `dimming_range`, `min_brightness`, `max_brightness`, `ramp_time`, `store` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle` |
-| A5-38-08.ELTAKO | Central command - gateway (Eltako FUD/FSR) | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
+| A5-30-03.ELTAKO.FSM60B | Water sensor (Eltako FSM60B with FWS60, factory setting) | `water_detected` | — |
+| A5-38-08 | Central command – gateway | `light`, `cover` (angle, cover_state, position), `dimming_range`, `min_brightness`, `max_brightness`, `ramp_time`, `store` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle` |
+| A5-38-08.ELTAKO | Dimmer (Eltako FUD and others) | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | A5-38-08.ELTAKO.FSR | Switching relay (Eltako FSR61, FLC61NP) | `switch`, `learn_telegram` | `central_switch` |
-| A5-3F-7F.ELTAKO.FSB | Eltako FSB roller-shutter / blind actuator (FSB14, FSB61, FSB71) | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
+| A5-3F-7F.ELTAKO.FSB | Roller shutter / blind actuator (Eltako FSB) | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
 | D2-01-00 | Electronic switches and dimmers with local control – Type 0x00 – 1 channel, switching + dimming | `ch1_switch_state`, `ch1_error_level`, `ch1_output_value`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-01-01 | Electronic switches and dimmers with local control – Type 0x01 – 1 channel, switching | `ch1_switch_state`, `ch1_error_level`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-01-02 | Electronic switches and dimmers with local control – Type 0x02 – 1 channel, switching + dimming + metering | `ch1_switch_state`, `ch1_error_level`, `ch1_output_value`, `ch1_energy`, `ch1_power`, `query_status`, `query_measurement` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
@@ -164,9 +164,9 @@ These entries cover any device implementing the given EEP.
 | D2-20-02 | Fan control, type 0x02 | `fan` | `set_fan_speed` |
 | D5-00-01 | Single Input Contact | `contact_state` | — |
 | F6-01-01 | Push button | `button`, `hold_threshold`, `release_timeout` | — |
-| F6-02-01 | Light and blind control - application style 1 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
-| F6-02-02 | Light and blind control - application style 2 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| F6-02-01 | Light and blind control – application style 1 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| F6-02-02 | Light and blind control – application style 2 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | F6-05-01 | Liquid leakage sensor (mechanic harvester) | `water_detected` | — |
-| F6-05-01.ELTAKO | Liquid leakage sensor, Eltako variant (FWS81) | `water_detected` | — |
+| F6-05-01.ELTAKO | Liquid leakage sensor (Eltako FWS81) | `water_detected` | — |
 | F6-10-00 | Window handle | `window_state` | — |
-| F6-10-00.ELTAKO | Window handle (Eltako variant) | `window_state` | — |
+| F6-10-00.ELTAKO | Window handle (Eltako FFG7B and others) | `window_state` | — |

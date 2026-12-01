@@ -114,7 +114,7 @@ EEP_A5_30_03 = SimpleProfileSpecification(
 # wake bit only. A device sends 0x0F with the probe in water and 0x1F with a dry one.
 EEP_A5_30_03_ELTAKO_FSM60B = SimpleProfileSpecification(
     eep=EEP("A5-30-03.ELTAKO.FSM60B"),
-    name="Water sensor, Eltako FSM60B with FWS60 (A5-30-03, factory setting)",
+    name="Water sensor (Eltako FSM60B with FWS60, factory setting)",
     datafields=[
         EEPDataField(
             id="WA0",
@@ -135,7 +135,7 @@ EEP_A5_30_03_ELTAKO_FSM60B = SimpleProfileSpecification(
 # is water.
 EEP_A5_30_01_ELTAKO_FSM60B = SimpleProfileSpecification(
     eep=EEP("A5-30-01.ELTAKO.FSM60B"),
-    name="Water sensor, Eltako FSM60B with FWS60 (A5-30-01)",
+    name="Water sensor, battery monitor (Eltako FSM60B with FWS60, jumper set to A5-30-01)",
     datafields=[
         _SVC,
         EEPDataField(

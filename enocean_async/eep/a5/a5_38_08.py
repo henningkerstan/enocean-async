@@ -1,4 +1,4 @@
-"""A5-38-08: Central command - gateway."""
+"""A5-38-08: Central command – gateway."""
 
 from ...protocol.erp1.rorg import RORG
 from ...semantics.entity import (
@@ -382,7 +382,7 @@ _LRNB = EEPDataField(
 
 EEP_A5_38_08 = EEPSpecification(
     eep=EEP("A5-38-08"),
-    name="Central command - gateway",
+    name="Central command – gateway",
     cmd_size=8,
     cmd_offset=0,
     telegrams={
@@ -751,7 +751,7 @@ def _confirmation(on: str, off: str) -> EEPTelegram:
 
 EEP_A5_38_08_ELTAKO = EEPSpecification(
     eep=EEP("A5-38-08.ELTAKO"),
-    name="Central command - gateway (Eltako FUD/FSR)",
+    name="Dimmer (Eltako FUD and others)",
     cmd_size=EEP_A5_38_08.cmd_size,
     cmd_offset=EEP_A5_38_08.cmd_offset,
     telegrams=EEP_A5_38_08.telegrams,

@@ -62,6 +62,6 @@ EEP_F6_05_01 = _spec(
 # 0x30 (NU = 1) for water and 0x20 (NU = 0) for no water.
 EEP_F6_05_01_ELTAKO = _spec(
     EEP("F6-05-01", Manufacturer.ELTAKO),
-    "Liquid leakage sensor, Eltako variant (FWS81)",
+    "Liquid leakage sensor (Eltako FWS81)",
     {0: "No water", 1: "Water detected"},
 )

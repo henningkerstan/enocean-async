@@ -105,9 +105,11 @@ EEP_A5_08_01 = _EEP_A5_08(_type=0x01, ill_max=510, temp_min=0.0, temp_max=51.0)
 EEP_A5_08_02 = _EEP_A5_08(_type=0x02, ill_max=1020, temp_min=0.0, temp_max=51.0)
 EEP_A5_08_03 = _EEP_A5_08(_type=0x03, ill_max=1530, temp_min=-30.0, temp_max=50.0)
 
+# Eltako devices that send this variant: FABH65S, FBH65, FBH65S, FBH65TF, FBH65SB, FBH55SB,
+# FBHF65SB, F4USM61B.
 EEP_A5_08_01_ELTAKO = SimpleProfileSpecification(
     eep=EEP("A5-08-01", Manufacturer.ELTAKO),
-    name="Light and occupancy sensor, range 0lx to 510lx, Eltako variant (FABH65S, FBH65, FBH65TF, FBH65SB, FBH55SB, FBHF65SB, F4USM61B)",
+    name="Light and occupancy sensor, range 0lx to 510lx (Eltako FABH65S and others)",
     datafields=[
         EEPDataField(
             id="SVC",
