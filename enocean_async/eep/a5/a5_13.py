@@ -135,7 +135,7 @@ EEP_A5_13_01 = _spec(EEP("A5-13-01"), "Weather station", 999.0, day_night=True)
 # sensor to 0...1000 lx.
 EEP_A5_13_01_ELTAKO = _spec(
     EEP("A5-13-01", Manufacturer.ELTAKO),
-    "Weather station, Eltako variant (FWS61)",
+    "Weather station (Eltako FWS61)",
     1000.0,
     day_night=False,
 )
