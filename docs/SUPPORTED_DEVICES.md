@@ -68,6 +68,7 @@ These entries represent known physical products.
 | Eltako | FUD61NPN | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FUD71 | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FUD71L/1200W | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
+| Eltako | FWS61 | A5-13-01.ELTAKO | Wireless weather data transmitter module | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain` | — |
 | Eltako | FWS81 | F6-05-01.ELTAKO | Wireless water sensor with swelling discs | `water_detected` | — |
 | Eltako | FZS65 | F6-02-01 | Wireless pull switch in E-Design65; pulling the handle is button a0, letting go releases it | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | mTronic | A5-14-0A | Wireless window multisensor in the rebate with battery; its burglary alarm is reported as vibration | `supply_voltage`, `window_state`, `vibration` | — |
@@ -168,6 +169,8 @@ These entries cover any device implementing the given EEP.
 | A5-12-01 | Automated meter reading (AMR), electricity | `energy`, `power` | — |
 | A5-12-02 | Automated meter reading (AMR), gas | `gas_volume`, `gas_flow` | — |
 | A5-12-03 | Automated meter reading (AMR), water | `water_volume`, `water_flow` | — |
+| A5-13-01 | Weather station | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain`, `day_night` | — |
+| A5-13-01.ELTAKO | Weather station, Eltako variant (FWS61) | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain` | — |
 | A5-14-09 | Window/door sensor with states open/closed/tilt, supply voltage monitor | `supply_voltage`, `window_state` | — |
 | A5-14-0A | Window/door sensor with states open/closed/tilt, supply voltage monitor and vibration detection | `supply_voltage`, `window_state`, `vibration` | — |
 | A5-20-01 | HVAC component – battery powered actuator (BI-DIR) | `valve_position`, `temperature` | — |

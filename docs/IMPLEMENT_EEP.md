@@ -219,6 +219,8 @@ A raw value that `range_enum` does not list, or that lies outside `range_min`…
 
 For an observable of kind `BINARY` (motion, contact, button, day/night), also give the field `true_values`: the raw values that mean `True`, e.g. `true_values=frozenset({1})`. The handler then reports a `bool`. Without it the observable would get the text of `range_enum`, and a text counts as true whatever it says. A test in `tests/test_two_state_values.py` fails for a `BINARY` field without `true_values`.
 
+**Several fields of the same observable in one telegram** (e.g. the sun intensity west, south and east of A5-13-02): `EEPMessage.values` holds only one of them, but `EEPMessage.field_values` keeps the value of each field by field ID. Give each field its own observer and entity, e.g. `scalar_factory(Observable.ILLUMINATION, entity_id="sun_west", field_id="SNW")`. Example: `eep/a5/a5_13.py`.
+
 ---
 
 ## 8. Semantic resolvers
@@ -299,7 +301,7 @@ Observers consume decoded `EEPMessage` data and emit `Observation` objects. They
 
 Available built-in factories (from `semantics/observers/`):
 
-- **`scalar_factory(observable, entity_id=...)`** — covers all plain scalar observables (temperature, illumination, output value, …).
+- **`scalar_factory(observable, entity_id=...)`** — covers all plain scalar observables (temperature, illumination, output value, …). With `field_id=...` it reads one of several fields of the same observable (see §7).
 - **`cover_factory(message_type_id=4)`** — stateful; infers cover state from successive position deltas.
 - **`f6_button_factory()`** — stateful; decodes rocker-switch bit patterns (F6-02-01/02).
 - **`f6_01_01_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.
