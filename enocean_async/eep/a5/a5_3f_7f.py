@@ -179,7 +179,7 @@ def _encode_cover_close(_action: CoverClose, config: dict) -> RawEEPMessage:
 
 EEP_A5_3F_7F_ELTAKO_FSB = SimpleProfileSpecification(
     eep=EEP("A5-3F-7F.ELTAKO.FSB"),
-    name="Eltako FSB roller-shutter / blind actuator (FSB14, FSB61, FSB71)",
+    name="Roller shutter / blind actuator (Eltako FSB)",
     datafields=[
         EEPDataField(
             id="RTS",

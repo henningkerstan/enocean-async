@@ -201,9 +201,10 @@ EEP_A5_06_04 = SimpleProfileSpecification(
     ],
 )
 
+# Eltako devices that send this variant: FAH65S, FIH65S, and the FHD60SB in its FAH mode.
 EEP_A5_06_01_ELTAKO = SimpleProfileSpecification(
     eep=EEP("A5-06-01", Manufacturer.ELTAKO),
-    name="Light sensor (Eltako variant), dual-range 0–100lx / 300–30000lx",
+    name="Light sensor, range 0lx to 100lx and 300lx to 30000lx (Eltako FAH65S and others)",
     datafields=[
         EEPDataField(
             id="ILL1",

@@ -35,7 +35,7 @@ EEP_F6_10_00 = SimpleProfileSpecification(
 
 EEP_F6_10_00_ELTAKO = SimpleProfileSpecification(
     eep=EEP("F6-10-00", Manufacturer.ELTAKO),
-    name="Window handle (Eltako variant)",
+    name="Window handle (Eltako FFG7B and others)",
     datafields=[
         EEPDataField(
             id="WIN",
