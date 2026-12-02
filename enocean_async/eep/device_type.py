@@ -210,6 +210,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless CO2 table sensor with temperature and humidity",
     ),
     _Eltako(
+        "FLGTF55E",
+        EEP("A5-09-0C"),
+        "Wireless air quality+temperature+humidity sensor in E-Design55; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device",
+    ),
+    _Eltako(
         "FTR55ESB",
         EEP("A5-10-06", Manufacturer.ELTAKO),
         "Wireless temperature controller in E-Design55 (operating mode FHK)",
