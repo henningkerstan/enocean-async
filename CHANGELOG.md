@@ -5,6 +5,13 @@
 ### New features
 - **New profile `F6-01-01` (push button)**: a switch with one button and no rockers. It reports button events (`pressed`, `clicked`, `held`, `released`) on the entity `button`, with the same config entities `hold_threshold` and `release_timeout` as the F6-02 rockers. Only the data bytes 0x10 (pressed) and 0x00 (released) are decoded; any other, such as a rocker's, is ignored. Device catalog: Eltako FNSN55EB, a proximity sensor that sends "pressed" when a hand approaches and "released" when it is removed. Contributed by eltakoal (#23).
 - **Eltako relays and switch confirmations**: new variant `A5-38-08.ELTAKO.FSR` for Eltako switching relays, with one `switch` entity and the on/off action; device catalog: FSR61, FSR61NP, FSR61LN, FSR61/8, FLC61NP. Eltako relays and dimmers confirm a change of state about 0.3 s later with an RPS telegram (0x70 on, 0x50 off), which both Eltako variants now read as `switch_state`; a dimmer's `dimmer_state` thus follows its switching sooner. A relay already added with `A5-38-08.ELTAKO` keeps that profile and gains the confirmation; for the `switch` entity it must be added again with the relay variant. Contributed by eltakoal (#25).
+- **New profile `A5-14-0A` (window/door sensor with vibration detection)**: A5-14-09 plus the vibration bit, reported on the new two-state observable `vibration`; entities `supply_voltage`, `window_state` and `vibration`. Device catalog: Eltako mTronic, whose alarm bit is reported as vibration. Contributed by eltakoal (#31).
+
+### Improvements
+- **Eltako variant profiles are named alike**, as "<function> (Eltako <models or family>)", e.g. "Dimmer (Eltako FUD and others)". Only the display names change; EEP IDs and behaviour stay the same. Contributed by eltakoal (#26).
+
+### Bug fixes
+- **A telegram of a RORG the profile does not declare is ignored** instead of being read with the profile's own fields. For example, the 4BS supply-voltage telegram of the Eltako FFKB set its D5-00-01 window contact to open or closed at random. Such a telegram now gives an empty message, which still counts for RSSI, last seen and telegram count; a profile that should read it declares it in `other_rorg_telegrams`. Contributed by eltakoal (#28).
 
 ## [0.20.1] — 2026-11-30
 
