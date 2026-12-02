@@ -28,6 +28,7 @@ These entries represent known physical products.
 | Eltako | FTR55ESB | A5-10-06.ELTAKO | Wireless temperature controller with hand wheel (operating mode FHK) | `temperature_setpoint`, `temperature` | — |
 | Eltako | FUD61NPN | A5-38-08.ELTAKO | Wireless universal dimmer 230V | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FWS81 | F6-05-01.ELTAKO | Battery-less wireless water sensor | `water_detected` | — |
+| Eltako | mTronic | A5-14-0A | Wireless window multisensor in the rebate with battery; its burglary alarm is reported as vibration | `supply_voltage`, `window_state`, `vibration` | — |
 | Hoppe Holding AG | SecuSignal | F6-10-00 | Wireless window handle | `window_state` | — |
 | Jung | ENO | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | NodOn | PIR-2-1-01 | A5-07-03 | Motion sensor | `supply_voltage`, `illumination`, `motion` | — |
@@ -126,6 +127,7 @@ These entries cover any device implementing the given EEP.
 | A5-12-02 | Automated meter reading (AMR), gas | `gas_volume`, `gas_flow` | — |
 | A5-12-03 | Automated meter reading (AMR), water | `water_volume`, `water_flow` | — |
 | A5-14-09 | Window/door sensor with states open/closed/tilt, supply voltage monitor | `supply_voltage`, `window_state` | — |
+| A5-14-0A | Window/door sensor with states open/closed/tilt, supply voltage monitor and vibration detection | `supply_voltage`, `window_state`, `vibration` | — |
 | A5-20-01 | HVAC component – battery powered actuator (BI-DIR) | `valve_position`, `temperature` | — |
 | A5-30-01 | Single input contact, battery monitor | `battery_low`, `contact_state` | — |
 | A5-30-01.ELTAKO.FSM60B | Water sensor, battery monitor (Eltako FSM60B with FWS60, jumper set to A5-30-01) | `battery_low`, `water_detected` | — |

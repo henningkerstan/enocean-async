@@ -1,10 +1,13 @@
 """A5-14: Multi-Func Sensor.
 
 A5-14-09: Window/Door-Sensor with States Open/Closed/Tilt, Supply voltage monitor.
+A5-14-0A: The same, with Vibration detection.
 
-Reference: EnOcean Equipment Profiles (EEP), A5-14-09. Used e.g. by the Eltako FFG7B in
-its delivery state (Eltako manual FFG7B, 30 000 443 - 2: closed=0x08, tilted=0x0A,
-open=0x0E in DB0; supply voltage 0–250 → 0–5 V in DB3).
+Reference: EnOcean Equipment Profiles (EEP), A5-14-09 and A5-14-0A. A5-14-09 is used e.g. by
+the Eltako FFG7B in its delivery state (Eltako manual FFG7B, 30 000 443 - 2: closed=0x08,
+tilted=0x0A, open=0x0E in DB0; supply voltage 0–250 → 0–5 V in DB3). A5-14-0A is used e.g. by
+the Eltako mTronic (Eltako's telegram list "Inhalte der Eltako-Funktelegramme": the same DB0
+values, DB0.0 = alarm; learn telegram 0x50501680).
 
 Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 ┌──────┬─────────┬──────┬──────────────────────────────────────────────────────┐
@@ -13,6 +16,7 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 │ SVC  │  0– 7   │ DB3  │ Supply voltage: 0–250 → 0–5.0 V (valid range)        │
 │ LRNB │    28   │ DB0  │ LRN bit: 0=teach-in telegram, 1=data telegram        │
 │ CT   │ 29–30   │ DB0  │ Contact: 0=closed, 1=tilt, 2=reserved, 3=open        │
+│ VIB  │    31   │ DB0  │ A5-14-0A only: 0=no vibration, 1=vibration detected  │
 └──────┴─────────┴──────┴──────────────────────────────────────────────────────┘
 """
 
@@ -38,47 +42,75 @@ def _resolve_window_state(
     return ValueWithContext(name="Window state", value=state, unit=None)
 
 
+_DATAFIELDS = [
+    EEPDataField(
+        id="SVC",
+        name="Supply voltage",
+        offset=0,
+        size=8,
+        range_max=SUPPLY_VOLTAGE_MAX,
+        scale_min_fn=lambda _: 0.0,
+        scale_max_fn=lambda _: 5.0,
+        unit_fn=lambda _: "V",
+    ),
+    EEPDataField(
+        id="LRNB",
+        name="LRN bit",
+        offset=28,
+        size=1,
+        range_enum={0: "Teach-in telegram", 1: "Data telegram"},
+    ),
+    EEPDataField(
+        id="CT",
+        name="Contact",
+        offset=29,
+        size=2,
+        range_enum={0: "Closed", 1: "Tilt", 2: "Reserved", 3: "Open"},
+    ),
+]
+_RESOLVERS = {
+    Observable.VOLTAGE: supply_voltage_resolver("SVC"),
+    Observable.WINDOW_STATE: _resolve_window_state,
+}
+_OBSERVERS = [
+    scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+    scalar_factory(Observable.WINDOW_STATE),
+]
+_ENTITIES = [
+    Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
+    Entity(id="window_state", observables=frozenset({Observable.WINDOW_STATE})),
+]
+
 EEP_A5_14_09 = SimpleProfileSpecification(
     eep=EEP("A5-14-09"),
     name="Window/door sensor with states open/closed/tilt, supply voltage monitor",
+    datafields=_DATAFIELDS,
+    semantic_resolvers=_RESOLVERS,
+    observers=_OBSERVERS,
+    entities=_ENTITIES,
+)
+
+EEP_A5_14_0A = SimpleProfileSpecification(
+    eep=EEP("A5-14-0A"),
+    name="Window/door sensor with states open/closed/tilt, supply voltage monitor and vibration detection",
     datafields=[
+        *_DATAFIELDS,
         EEPDataField(
-            id="SVC",
-            name="Supply voltage",
-            offset=0,
-            size=8,
-            range_max=SUPPLY_VOLTAGE_MAX,
-            scale_min_fn=lambda _: 0.0,
-            scale_max_fn=lambda _: 5.0,
-            unit_fn=lambda _: "V",
-        ),
-        EEPDataField(
-            id="LRNB",
-            name="LRN bit",
-            offset=28,
+            id="VIB",
+            name="Vibration",
+            offset=31,
             size=1,
-            range_enum={0: "Teach-in telegram", 1: "Data telegram"},
-        ),
-        EEPDataField(
-            id="CT",
-            name="Contact",
-            offset=29,
-            size=2,
-            range_enum={0: "Closed", 1: "Tilt", 2: "Reserved", 3: "Open"},
+            range_enum={0: "No vibration detected", 1: "Vibration detected"},
+            observable=Observable.VIBRATION,
+            true_values=frozenset({1}),
         ),
     ],
-    semantic_resolvers={
-        Observable.VOLTAGE: supply_voltage_resolver("SVC"),
-        Observable.WINDOW_STATE: _resolve_window_state,
-    },
-    observers=[
-        scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
-        scalar_factory(Observable.WINDOW_STATE),
-    ],
+    semantic_resolvers=_RESOLVERS,
+    observers=[*_OBSERVERS, scalar_factory(Observable.VIBRATION)],
     entities=[
-        Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
-        Entity(id="window_state", observables=frozenset({Observable.WINDOW_STATE})),
+        *_ENTITIES,
+        Entity(id="vibration", observables=frozenset({Observable.VIBRATION})),
     ],
 )
 
-__all__ = ["EEP_A5_14_09"]
+__all__ = ["EEP_A5_14_09", "EEP_A5_14_0A"]
