@@ -297,6 +297,8 @@ Observation(device, entity, values, timestamp, source)
 Application
 ```
 
+A telegram with another RORG than the EEP's is decoded only if the EEP declares that RORG in `other_rorg_telegrams` (e.g. the RPS confirmations of the Eltako FSB); any other RORG gives an empty `EEPMessage` without a message type, as an unknown command value does, so that a device's second telegram type is not read with the fields of the first.
+
 The `EEPHandler` runs four passes during decode:
 
 | Pass | Purpose |

@@ -37,6 +37,14 @@ class EEPHandler:
             self.__decode_fields(msg, telegram, other.datafields, config)
             return msg
 
+        # a telegram with another RORG that the EEP does not declare (e.g. the 4BS voltage telegram
+        # of a 1BS contact): the EEP's fields would read it wrongly
+        if int(telegram.rorg) != self.__eep.eep.rorg:
+            self.__logger.debug(
+                f"{telegram.rorg.simple_name} telegram for EEP {self.__eep.eep}, which does not declare this RORG; ignoring telegram."
+            )
+            return msg
+
         # determine the command/telegram type based on the EEP's cmd_size and cmd_offset, if applicable
         cmd_value = 0
 
