@@ -126,6 +126,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless window handle sensor (delivery state; not switched to F6-10-00)",
     ),
     _Eltako(
+        "mTronic",
+        EEP("A5-14-0A"),
+        "Wireless window multisensor in the rebate with battery; its burglary alarm is reported as vibration",
+    ),
+    _Eltako(
         "FTR55ESB",
         EEP("A5-10-06", Manufacturer.ELTAKO),
         "Wireless temperature controller with hand wheel (operating mode FHK)",
