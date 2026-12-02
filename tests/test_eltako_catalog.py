@@ -24,6 +24,7 @@ NEW_DEVICES = [
     ("FB55EB", "A5-07-01"),
     ("FUD61NP", "A5-38-08.ELTAKO"),
     ("FUD71", "A5-38-08.ELTAKO"),
+    ("FUD71L/1200W", "A5-38-08.ELTAKO"),
     ("FD62NP", "A5-38-08.ELTAKO"),
     ("FD62NPN", "A5-38-08.ELTAKO"),
     ("FSG71", "A5-38-08.ELTAKO"),
@@ -77,7 +78,8 @@ def test_device_is_listed_with_its_profile(model: str, eep: str):
         *(
             (m, DIMMER_OR_RELAY)
             for m in (
-                *("FUD61NP", "FUD61NPN", "FUD71", "FD62NP", "FD62NPN", "FSG71"),
+                *("FUD61NP", "FUD61NPN", "FUD71", "FUD71L/1200W"),
+                *("FD62NP", "FD62NPN", "FSG71"),
                 *("FSR61", "FLC61NP", "FL62", "FL62NP", "FR62", "FR62NP"),
             )
         ),

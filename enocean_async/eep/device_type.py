@@ -145,6 +145,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FUD71", EEP("A5-38-08.ELTAKO"), "Wireless actuator universal dimmer switch"
     ),
     _Eltako(
+        "FUD71L/1200W",
+        EEP("A5-38-08.ELTAKO"),
+        "Wireless actuator universal dimmer switch",
+    ),
+    _Eltako(
         "FD62NP",
         EEP("A5-38-08.ELTAKO"),
         "Wireless universal dimming actuator without N terminal",
