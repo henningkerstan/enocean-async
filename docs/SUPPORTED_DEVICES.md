@@ -29,6 +29,7 @@ These entries represent known physical products.
 | Eltako | FUD61NPN | A5-38-08.ELTAKO | Wireless universal dimmer 230V | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FWS81 | F6-05-01.ELTAKO | Battery-less wireless water sensor | `water_detected` | — |
 | Eltako | mTronic | A5-14-0A | Wireless window multisensor in the rebate with battery; its burglary alarm is reported as vibration | `supply_voltage`, `window_state`, `vibration` | — |
+| EnOcean GmbH | STM550 | D2-14-41 | Indoor multisensor with temperature, humidity, illumination, XYZ acceleration and window contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z`, `contact_state` | — |
 | Hoppe Holding AG | SecuSignal | F6-10-00 | Wireless window handle | `window_state` | — |
 | Jung | ENO | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | NodOn | PIR-2-1-01 | A5-07-03 | Motion sensor | `supply_voltage`, `illumination`, `motion` | — |
@@ -163,6 +164,7 @@ These entries cover any device implementing the given EEP.
 | D2-05-00 | Blinds control for position and angle – Type 0x00 – 1 channel | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
 | D2-05-01 | Blinds control for position and angle – Type 0x01 – 4 channels | `ch1_cover` (angle, cover_state, position), `ch2_cover` (angle, cover_state, position), `ch3_cover` (angle, cover_state, position), `ch4_cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
 | D2-05-02 | Blinds control for position and angle – Type 0x02 – 1 channel, reduced command set | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle` |
+| D2-14-41 | Indoor temperature, humidity, XYZ acceleration, illumination sensor and window contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z`, `contact_state` | — |
 | D2-20-02 | Fan control, type 0x02 | `fan` | `set_fan_speed` |
 | D5-00-01 | Single Input Contact | `contact_state` | — |
 | F6-01-01 | Push button | `button`, `hold_threshold`, `release_timeout` | — |

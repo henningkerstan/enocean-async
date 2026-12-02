@@ -82,9 +82,16 @@ class DeviceType:
 # ---------------------------------------------------------------------------
 
 _Eltako = partial(DeviceType, Manufacturer.ELTAKO)
+_EnOcean = partial(DeviceType, Manufacturer.ENOCEAN)
 _NodOn = partial(DeviceType, Manufacturer.NODON)
 
 _MANUFACTURER_TYPES: list[DeviceType] = [
+    # EnOcean
+    _EnOcean(
+        "STM550",
+        EEP("D2-14-41"),
+        "Indoor multisensor with temperature, humidity, illumination, XYZ acceleration and window contact",
+    ),
     # Eltako
     _Eltako(
         "FSB61",
