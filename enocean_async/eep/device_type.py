@@ -86,7 +86,8 @@ _NodOn = partial(DeviceType, Manufacturer.NODON)
 
 _MANUFACTURER_TYPES: list[DeviceType] = [
     # Eltako: models without colour or voltage suffix, descriptions in Eltako's wording, and
-    # each device checked against Eltako's telegram list "Inhalte der Eltako-Funktelegramme"
+    # each device checked against Eltako's telegram list "Inhalte der Eltako-Funktelegramme",
+    # its main catalogue or the device's manual and/or actual device hardware
     # --- shading actuators
     _Eltako(
         "FSB61",
@@ -292,6 +293,27 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-02-01"),
         "Wireless 8-way mini handheld transmitter, laser engraved 1+2+3+4+5+6+7+8, without battery or wire; two radio modules with a sender ID each (buttons 1–4 and 5–8), to be added as two devices",
     ),
+    # --- switches and transmitter modules that send the rocker codes (F6-02-01)
+    _Eltako(
+        "FSM61",
+        EEP("F6-02-01"),
+        "Wireless 2-fold transmitter module; input A1 is button b0, input A3 button b1, opening the contact releases it",
+    ),
+    _Eltako(
+        "FASM60",
+        EEP("F6-02-01"),
+        "Wireless outdoor transmitter module 2 channels; input A1 is button b0, input A3 button b1, opening the contact releases it",
+    ),
+    _Eltako(
+        "FSMTB",
+        EEP("F6-02-01"),
+        "Wireless transmitter module for key switches and industrial pushbuttons, with battery; key right is button b0, key left button b1, the centre position releases it",
+    ),
+    _Eltako(
+        "FZS65",
+        EEP("F6-02-01"),
+        "Wireless pull switch in E-Design65; pulling the handle is button a0, letting go releases it",
+    ),
     # --- pushbuttons and sensors without rocker (F6-01-01)
     _Eltako("F1T55E", EEP("F6-01-01"), "Wireless 1-way pushbutton in E-Design55"),
     _Eltako(
@@ -305,6 +327,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     ),
     _Eltako(
         "FPE-1", EEP("F6-01-01"), "Wireless position switch without battery or wire"
+    ),
+    _Eltako(
+        "FKF65",
+        EEP("F6-01-01"),
+        "Key card switch in E-Design65; inserting a card presses the push button, removing it releases it",
     ),
     # --- water
     _Eltako(

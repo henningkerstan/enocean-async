@@ -50,7 +50,16 @@ NEW_DEVICES = [
     ("FKD", "F6-01-01"),
     ("FMH1W", "F6-01-01"),
     ("FPE-1", "F6-01-01"),
+    ("FSM61", "F6-02-01"),
+    ("FASM60", "F6-02-01"),
+    ("FSMTB", "F6-02-01"),
+    ("FZS65", "F6-02-01"),
+    ("FKF65", "F6-01-01"),
 ]
+
+# RPS status bytes: T21 = 1, NU = 1 for a press and NU = 0 for a release
+PRESSED = 0x30
+RELEASED = 0x20
 
 
 @pytest.mark.parametrize(("model", "eep"), NEW_DEVICES)
@@ -90,6 +99,50 @@ def test_actuator_profile_sends_its_learn_telegram(model: str, learn_telegram: b
 )
 def test_earlier_entries_keep_their_ids(model: str):
     assert f"ELTAKO/{model}" in DEVICE_TYPES
+
+
+def decode_rps(model: str, data: int, status: int) -> dict[str, str]:
+    spec = EEP_SPECIFICATIONS[DEVICE_TYPES[f"ELTAKO/{model}"].eep]
+    telegram = ERP1Telegram(RORG.RORG_RPS, bytes([data]), SENDER, status)
+    return {k: v.value for k, v in EEPHandler(spec).decode(telegram).decoded.items()}
+
+
+@pytest.mark.parametrize(
+    ("model", "data", "button"),
+    [
+        # FSM61-UC, FASM60-UC: A1 sends "press top rocker", A3 "press bottom rocker" (main
+        # catalogue); FSMTB: key right 0x70, key left 0x50; FZS65: pull 0x30 (telegram list)
+        *(
+            (m, d, b)
+            for m in ("FSM61", "FASM60", "FSMTB")
+            for d, b in ((0x70, "b0"), (0x50, "b1"))
+        ),
+        ("FZS65", 0x30, "a0"),
+    ],
+)
+def test_rocker_code_is_a_button_press(model: str, data: int, button: str):
+    decoded = decode_rps(model, data, PRESSED)
+
+    assert decoded["R1"] == button
+    assert decoded["EB"] == "pressed"
+
+
+@pytest.mark.parametrize("model", ["FSM61", "FASM60", "FSMTB", "FZS65"])
+def test_rocker_release(model: str):
+    # contact opened, key in the centre, handle let go: 0x00
+    assert decode_rps(model, 0x00, RELEASED)["EB"] == "released"
+
+
+@pytest.mark.parametrize(
+    ("data", "status", "push_button"),
+    [
+        # FKF65 manual: "Funk-Telegramm nach EEP F6-01-01", 0x10 card in, 0x00 card out
+        pytest.param(0x10, PRESSED, "pressed", id="card_inserted"),
+        pytest.param(0x00, RELEASED, "released", id="card_removed"),
+    ],
+)
+def test_fkf65_card(data: int, status: int, push_button: str):
+    assert decode_rps("FKF65", data, status)["PB"] == push_button
 
 
 def test_every_eltako_device_has_a_known_profile_and_a_description():
