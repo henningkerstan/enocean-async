@@ -108,6 +108,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     ),
     _Eltako("FUD61NPN", EEP("A5-38-08.ELTAKO"), "Wireless universal dimmer 230V"),
     _Eltako("FLD61", EEP("A5-38-08.ELTAKO"), "PWM LED dimmer 12–36 V DC, up to 4 A"),
+    _Eltako(
+        "FSUD",
+        EEP("A5-38-08.ELTAKO.FSUD"),
+        "Wireless actuator socket universal dimmer switch",
+    ),
     *(
         _Eltako(
             model,
