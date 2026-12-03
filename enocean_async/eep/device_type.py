@@ -101,6 +101,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("A5-08-01", Manufacturer.ELTAKO),
         "Wireless outdoor occupancy and brightness sensor",
     ),
+    _Eltako(
+        "FABH130",
+        EEP("F6-02-01.ELTAKO.FABH130"),
+        "Wireless outdoor motion/brightness sensor; reports motion as set on the device (brightness threshold, follow-up time), not the brightness",
+    ),
     _Eltako("FUD61NPN", EEP("A5-38-08.ELTAKO"), "Wireless universal dimmer 230V"),
     _Eltako("FLD61", EEP("A5-38-08.ELTAKO"), "PWM LED dimmer 12–36 V DC, up to 4 A"),
     _Eltako(
