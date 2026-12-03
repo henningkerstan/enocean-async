@@ -128,10 +128,15 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FABH65S",
         EEP("A5-08-01", Manufacturer.ELTAKO),
-        "Outdoor motion/brightness sensor",
+        "Wireless outdoor motion/brightness sensor",
     ),
     _Eltako("FB65B", EEP("A5-07-01"), "Wireless motion sensor"),
     _Eltako("FB55EB", EEP("A5-07-01"), "Wireless motion sensor in E-Design55"),
+    _Eltako(
+        "FABH130",
+        EEP("F6-02-01.ELTAKO.FABH130"),
+        "Wireless outdoor motion/brightness sensor; reports motion as set on the device (brightness threshold, follow-up time), not the brightness",
+    ),
     # --- dimmers
     _Eltako(
         "FUD61NP",
@@ -164,6 +169,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FLD61",
         EEP("A5-38-08.ELTAKO"),
         "Wireless actuator PWM LED dimmer switch, 12-36V DC up to 4A",
+    ),
+    _Eltako(
+        "FSUD",
+        EEP("A5-38-08.ELTAKO.FSUD"),
+        "Wireless actuator socket universal dimmer switch",
     ),
     # --- switching relays
     *(
