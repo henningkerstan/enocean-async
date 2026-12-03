@@ -85,34 +85,97 @@ _Eltako = partial(DeviceType, Manufacturer.ELTAKO)
 _NodOn = partial(DeviceType, Manufacturer.NODON)
 
 _MANUFACTURER_TYPES: list[DeviceType] = [
-    # Eltako
+    # Eltako: models without colour or voltage suffix, descriptions in Eltako's wording, and
+    # each device checked against Eltako's telegram list "Inhalte der Eltako-Funktelegramme",
+    # its main catalogue or the device's manual and/or actual device hardware
+    # --- shading actuators
     _Eltako(
         "FSB61",
         EEP("A5-3F-7F.ELTAKO.FSB"),
-        "Eltako FSB roller-shutter / blind actuator (FSB14, FSB61, FSB71)",
+        "Wireless actuator without N-connection for shading elements and roller shutters",
     ),
+    _Eltako(
+        "FSB61NP",
+        EEP("A5-3F-7F.ELTAKO.FSB"),
+        "Wireless actuator for shading elements and roller shutters",
+    ),
+    _Eltako(
+        "FSB71",
+        EEP("A5-3F-7F.ELTAKO.FSB"),
+        "Wireless actuator for shading elements and roller shutters, 230V",
+    ),
+    _Eltako(
+        "FJ62",
+        EEP("A5-3F-7F.ELTAKO.FSB"),
+        "Wireless shading element and roller shutter actuator; 12-36V DC",
+    ),
+    _Eltako(
+        "FJ62NP",
+        EEP("A5-3F-7F.ELTAKO.FSB"),
+        "Wireless shading element and roller shutter actuator, 1+1 NO contact 4A",
+    ),
+    # --- brightness and motion
     _Eltako(
         "FAH65S",
         EEP("A5-06-01", Manufacturer.ELTAKO),
         "Wireless outdoor brightness sensor",
     ),
     _Eltako(
+        "FHD60SB",
+        EEP("A5-06-01", Manufacturer.ELTAKO),
+        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery (operating mode FAH)",
+    ),
+    _Eltako(
         "FABH65S",
         EEP("A5-08-01", Manufacturer.ELTAKO),
-        "Wireless outdoor occupancy and brightness sensor",
+        "Wireless outdoor motion/brightness sensor",
     ),
+    _Eltako("FB65B", EEP("A5-07-01"), "Wireless motion sensor"),
+    _Eltako("FB55EB", EEP("A5-07-01"), "Wireless motion sensor in E-Design55"),
     _Eltako(
         "FABH130",
         EEP("F6-02-01.ELTAKO.FABH130"),
         "Wireless outdoor motion/brightness sensor; reports motion as set on the device (brightness threshold, follow-up time), not the brightness",
     ),
-    _Eltako("FUD61NPN", EEP("A5-38-08.ELTAKO"), "Wireless universal dimmer 230V"),
-    _Eltako("FLD61", EEP("A5-38-08.ELTAKO"), "PWM LED dimmer 12–36 V DC, up to 4 A"),
+    # --- dimmers
+    _Eltako(
+        "FUD61NP",
+        EEP("A5-38-08.ELTAKO"),
+        "Wireless actuator universal dimmer switch without N",
+    ),
+    _Eltako(
+        "FUD61NPN", EEP("A5-38-08.ELTAKO"), "Wireless actuator universal dimmer switch"
+    ),
+    _Eltako(
+        "FUD71", EEP("A5-38-08.ELTAKO"), "Wireless actuator universal dimmer switch"
+    ),
+    _Eltako(
+        "FUD71L/1200W",
+        EEP("A5-38-08.ELTAKO"),
+        "Wireless actuator universal dimmer switch",
+    ),
+    _Eltako(
+        "FD62NP",
+        EEP("A5-38-08.ELTAKO"),
+        "Wireless universal dimming actuator without N terminal",
+    ),
+    _Eltako("FD62NPN", EEP("A5-38-08.ELTAKO"), "Wireless universal dimming actuator"),
+    _Eltako(
+        "FSG71",
+        EEP("A5-38-08.ELTAKO"),
+        "Wireless actuator dimmer switch controller; 1-10V",
+    ),
+    _Eltako(
+        "FLD61",
+        EEP("A5-38-08.ELTAKO"),
+        "Wireless actuator PWM LED dimmer switch, 12-36V DC up to 4A",
+    ),
     _Eltako(
         "FSUD",
         EEP("A5-38-08.ELTAKO.FSUD"),
         "Wireless actuator socket universal dimmer switch",
     ),
+    # --- switching relays
     *(
         _Eltako(
             model,
@@ -121,60 +184,185 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         )
         for model in ("FSR61", "FSR61NP", "FSR61LN", "FSR61/8")
     ),
+    *(
+        _Eltako(
+            model,
+            EEP("A5-38-08.ELTAKO.FSR"),
+            "Wireless light actuator, 1 NO contact 10A",
+        )
+        for model in ("FL62", "FL62NP")
+    ),
+    _Eltako(
+        "FR62", EEP("A5-38-08.ELTAKO.FSR"), "Wireless relay actuator, 1 contact 10A"
+    ),
+    _Eltako(
+        "FR62NP",
+        EEP("A5-38-08.ELTAKO.FSR"),
+        "Wireless relay actuator, 1 NO/NC contact 10A",
+    ),
     _Eltako(
         "FLC61NP", EEP("A5-38-08.ELTAKO.FSR"), "Wireless actuator light controller"
     ),
-    _Eltako("FB65B", EEP("A5-07-01"), "Wireless motion sensor"),
+    # --- climate
     _Eltako(
         "FCO2TS",
         EEP("A5-09-04"),
         "Wireless CO2 table sensor with temperature and humidity",
     ),
     _Eltako(
+        "FTR55ESB",
+        EEP("A5-10-06", Manufacturer.ELTAKO),
+        "Wireless temperature controller in E-Design55 (operating mode FHK)",
+    ),
+    _Eltako(
+        "FTR55EHB",
+        EEP("A5-10-06", Manufacturer.ELTAKO),
+        "Wireless temperature controller 55x55mm with hand wheel and battery in E-Design55 (operating mode FHK)",
+    ),
+    # --- windows and doors
+    _Eltako(
         "FFG7B",
         EEP("A5-14-09"),
         "Wireless window handle sensor (delivery state; not switched to F6-10-00)",
+    ),
+    # FTKB-rw and FFKB are left out: they also send their supply voltages as a 4BS telegram
+    # from the same ID, which D5-00-01 would read as a contact state
+    _Eltako("FTK", EEP("D5-00-01"), "Wireless window/door contact with solar cell"),
+    _Eltako(
+        "FTKE",
+        EEP("F6-10-00", Manufacturer.ELTAKO),
+        "Wireless window/door contact with energy generator",
+    ),
+    _Eltako(
+        "FFTE", EEP("F6-10-00", Manufacturer.ELTAKO), "Wireless window/door contact"
     ),
     _Eltako(
         "mTronic",
         EEP("A5-14-0A"),
         "Wireless window multisensor in the rebate with battery; its burglary alarm is reported as vibration",
     ),
+    # --- pushbuttons and hand-held transmitters, rocker (F6-02-01)
     _Eltako(
-        "FTR55ESB",
-        EEP("A5-10-06", Manufacturer.ELTAKO),
-        "Wireless temperature controller with hand wheel (operating mode FHK)",
+        "FT55", EEP("F6-02-01"), "Wireless pushbutton 55x55mm without battery and wire"
     ),
-    _Eltako("FT55", EEP("F6-02-01"), "Battery-less wireless wall switch"),
     _Eltako(
         "F2T55E",
         EEP("F6-02-01"),
-        "Battery-less wireless pushbutton with one rocker (also F2T55EOR, without frame)",
+        "Wireless 2-way pushbutton in E-Design55 (also F2T55EOR, without frame)",
+    ),
+    _Eltako(
+        "F2T55EB",
+        EEP("F6-02-01"),
+        "Wireless 2-way pushbutton with battery in E-Design55",
+    ),
+    _Eltako(
+        "F2ZT55E",
+        EEP("F6-02-01"),
+        "Wireless 2-way central control pushbutton in E-Design55",
     ),
     _Eltako(
         "F4T55E",
         EEP("F6-02-01"),
-        "Battery-less wireless pushbutton with two rockers (also F4T55EOR, without frame)",
+        "Wireless 4-way pushbutton in E-Design55 (also F4T55EOR, without frame)",
+    ),
+    _Eltako(
+        "F4T55EB",
+        EEP("F6-02-01"),
+        "Wireless 4-way pushbutton with battery in E-Design55",
+    ),
+    _Eltako(
+        "FT4F", EEP("F6-02-01"), "Wireless flat pushbutton without battery or wire"
+    ),
+    _Eltako(
+        "FHS2",
+        EEP("F6-02-01"),
+        "Wireless 2-way handheld transmitter without battery or wire, with rocker",
+    ),
+    _Eltako(
+        "FHS4",
+        EEP("F6-02-01"),
+        "Wireless 4-way handheld transmitter without battery or wire, with double rocker",
+    ),
+    _Eltako(
+        "FMH2",
+        EEP("F6-02-01"),
+        "Wireless 2-way mini handheld transmitter laser engraved 0+I, without battery or wire",
+    ),
+    _Eltako(
+        "FMH2S",
+        EEP("F6-02-01"),
+        "Wireless 2-way mini handheld transmitter for key ring laser engraved 0+I, without battery or wire",
+    ),
+    _Eltako(
+        "FMH4",
+        EEP("F6-02-01"),
+        "Wireless 4-way mini handheld transmitter, laser engraved 1+2+3+4, without battery or wire",
+    ),
+    _Eltako(
+        "FMH4S",
+        EEP("F6-02-01"),
+        "Wireless mini handheld transmitter for key ring, laser engraved 1+2+3+4, without battery or wire",
     ),
     _Eltako(
         "FMH8",
         EEP("F6-02-01"),
-        "Battery-less mini hand-held transmitter with 8 buttons; two radio modules with a sender ID each (buttons 1–4 and 5–8), to be added as two devices",
+        "Wireless 8-way mini handheld transmitter, laser engraved 1+2+3+4+5+6+7+8, without battery or wire; two radio modules with a sender ID each (buttons 1–4 and 5–8), to be added as two devices",
     ),
+    # --- switches and transmitter modules that send the rocker codes (F6-02-01)
+    _Eltako(
+        "FSM61",
+        EEP("F6-02-01"),
+        "Wireless 2-fold transmitter module; input A1 is button b0, input A3 button b1, opening the contact releases it",
+    ),
+    _Eltako(
+        "FASM60",
+        EEP("F6-02-01"),
+        "Wireless outdoor transmitter module 2 channels; input A1 is button b0, input A3 button b1, opening the contact releases it",
+    ),
+    _Eltako(
+        "FSMTB",
+        EEP("F6-02-01"),
+        "Wireless transmitter module for key switches and industrial pushbuttons, with battery; key right is button b0, key left button b1, the centre position releases it",
+    ),
+    _Eltako(
+        "FZS65",
+        EEP("F6-02-01"),
+        "Wireless pull switch in E-Design65; pulling the handle is button a0, letting go releases it",
+    ),
+    # --- pushbuttons and sensors without rocker (F6-01-01)
+    _Eltako("F1T55E", EEP("F6-01-01"), "Wireless 1-way pushbutton in E-Design55"),
+    _Eltako(
+        "F1T80", EEP("F6-01-01"), "Wireless 1-way pushbutton without battery or wire"
+    ),
+    _Eltako("FKD", EEP("F6-01-01"), "Wireless bell pushbutton without battery or wire"),
+    _Eltako(
+        "FMH1W",
+        EEP("F6-01-01"),
+        "Wireless mini handheld transmitter, waterproof, without battery or wire",
+    ),
+    _Eltako(
+        "FPE-1", EEP("F6-01-01"), "Wireless position switch without battery or wire"
+    ),
+    _Eltako(
+        "FKF65",
+        EEP("F6-01-01"),
+        "Key card switch in E-Design65; inserting a card presses the push button, removing it releases it",
+    ),
+    # --- water
     _Eltako(
         "FSM60B",
         EEP("A5-30-03.ELTAKO.FSM60B"),
-        "Wireless transmitter module for the water probe FWS60 (factory setting)",
+        "Transmitter module with batteries; for the water probe FWS60 (factory setting)",
     ),
     _Eltako(
         "FWS81",
         EEP("F6-05-01", Manufacturer.ELTAKO),
-        "Battery-less wireless water sensor",
+        "Wireless water sensor with swelling discs",
     ),
     _Eltako(
         "FNSN55EB",
         EEP("F6-01-01"),
-        "Wireless 1-way proximity sensor; sends like a push button when a hand approaches and is removed",
+        "Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed",
     ),
     # Hoppe
     DeviceType(

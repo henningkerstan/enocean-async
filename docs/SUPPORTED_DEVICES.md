@@ -7,29 +7,69 @@ These entries represent known physical products.
 
 | Manufacturer | Model | EEP | Description | Entities | Instructions |
 |---|---|---|---|---|---|
-| Eltako | F2T55E | F6-02-01 | Battery-less wireless pushbutton with one rocker (also F2T55EOR, without frame) | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
-| Eltako | F4T55E | F6-02-01 | Battery-less wireless pushbutton with two rockers (also F4T55EOR, without frame) | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | F1T55E | F6-01-01 | Wireless 1-way pushbutton in E-Design55 | `button`, `hold_threshold`, `release_timeout` | — |
+| Eltako | F1T80 | F6-01-01 | Wireless 1-way pushbutton without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
+| Eltako | F2T55E | F6-02-01 | Wireless 2-way pushbutton in E-Design55 (also F2T55EOR, without frame) | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | F2T55EB | F6-02-01 | Wireless 2-way pushbutton with battery in E-Design55 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | F2ZT55E | F6-02-01 | Wireless 2-way central control pushbutton in E-Design55 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | F4T55E | F6-02-01 | Wireless 4-way pushbutton in E-Design55 (also F4T55EOR, without frame) | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | F4T55EB | F6-02-01 | Wireless 4-way pushbutton with battery in E-Design55 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FABH130 | F6-02-01.ELTAKO.FABH130 | Wireless outdoor motion/brightness sensor; reports motion as set on the device (brightness threshold, follow-up time), not the brightness | `motion` | — |
-| Eltako | FABH65S | A5-08-01.ELTAKO | Wireless outdoor occupancy and brightness sensor | `supply_voltage`, `illumination`, `motion` | — |
+| Eltako | FABH65S | A5-08-01.ELTAKO | Wireless outdoor motion/brightness sensor | `supply_voltage`, `illumination`, `motion` | — |
 | Eltako | FAH65S | A5-06-01.ELTAKO | Wireless outdoor brightness sensor | `illumination` | — |
+| Eltako | FASM60 | F6-02-01 | Wireless outdoor transmitter module 2 channels; input A1 is button b0, input A3 button b1, opening the contact releases it | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FB55EB | A5-07-01 | Wireless motion sensor in E-Design55 | `supply_voltage`, `motion` | — |
 | Eltako | FB65B | A5-07-01 | Wireless motion sensor | `supply_voltage`, `motion` | — |
 | Eltako | FCO2TS | A5-09-04 | Wireless CO2 table sensor with temperature and humidity | `co2`, `humidity`, `temperature` | — |
+| Eltako | FD62NP | A5-38-08.ELTAKO | Wireless universal dimming actuator without N terminal | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
+| Eltako | FD62NPN | A5-38-08.ELTAKO | Wireless universal dimming actuator | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FFG7B | A5-14-09 | Wireless window handle sensor (delivery state; not switched to F6-10-00) | `supply_voltage`, `window_state` | — |
+| Eltako | FFTE | F6-10-00.ELTAKO | Wireless window/door contact | `window_state` | — |
+| Eltako | FHD60SB | A5-06-01.ELTAKO | Wireless brightness twilight sensor indoors and outdoors with solar cells and battery (operating mode FAH) | `illumination` | — |
+| Eltako | FHS2 | F6-02-01 | Wireless 2-way handheld transmitter without battery or wire, with rocker | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FHS4 | F6-02-01 | Wireless 4-way handheld transmitter without battery or wire, with double rocker | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FJ62 | A5-3F-7F.ELTAKO.FSB | Wireless shading element and roller shutter actuator; 12-36V DC | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
+| Eltako | FJ62NP | A5-3F-7F.ELTAKO.FSB | Wireless shading element and roller shutter actuator, 1+1 NO contact 4A | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
+| Eltako | FKD | F6-01-01 | Wireless bell pushbutton without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FKF65 | F6-01-01 | Key card switch in E-Design65; inserting a card presses the push button, removing it releases it | `button`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FL62 | A5-38-08.ELTAKO.FSR | Wireless light actuator, 1 NO contact 10A | `switch`, `learn_telegram` | `central_switch` |
+| Eltako | FL62NP | A5-38-08.ELTAKO.FSR | Wireless light actuator, 1 NO contact 10A | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FLC61NP | A5-38-08.ELTAKO.FSR | Wireless actuator light controller | `switch`, `learn_telegram` | `central_switch` |
-| Eltako | FLD61 | A5-38-08.ELTAKO | PWM LED dimmer 12–36 V DC, up to 4 A | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
-| Eltako | FMH8 | F6-02-01 | Battery-less mini hand-held transmitter with 8 buttons; two radio modules with a sender ID each (buttons 1–4 and 5–8), to be added as two devices | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
-| Eltako | FNSN55EB | F6-01-01 | Wireless 1-way proximity sensor; sends like a push button when a hand approaches and is removed | `button`, `hold_threshold`, `release_timeout` | — |
-| Eltako | FSB61 | A5-3F-7F.ELTAKO.FSB | Eltako FSB roller-shutter / blind actuator (FSB14, FSB61, FSB71) | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
-| Eltako | FSM60B | A5-30-03.ELTAKO.FSM60B | Wireless transmitter module for the water probe FWS60 (factory setting) | `water_detected` | — |
+| Eltako | FLD61 | A5-38-08.ELTAKO | Wireless actuator PWM LED dimmer switch, 12-36V DC up to 4A | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
+| Eltako | FMH1W | F6-01-01 | Wireless mini handheld transmitter, waterproof, without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FMH2 | F6-02-01 | Wireless 2-way mini handheld transmitter laser engraved 0+I, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FMH2S | F6-02-01 | Wireless 2-way mini handheld transmitter for key ring laser engraved 0+I, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FMH4 | F6-02-01 | Wireless 4-way mini handheld transmitter, laser engraved 1+2+3+4, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FMH4S | F6-02-01 | Wireless mini handheld transmitter for key ring, laser engraved 1+2+3+4, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FMH8 | F6-02-01 | Wireless 8-way mini handheld transmitter, laser engraved 1+2+3+4+5+6+7+8, without battery or wire; two radio modules with a sender ID each (buttons 1–4 and 5–8), to be added as two devices | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FNSN55EB | F6-01-01 | Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed | `button`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FPE-1 | F6-01-01 | Wireless position switch without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FR62 | A5-38-08.ELTAKO.FSR | Wireless relay actuator, 1 contact 10A | `switch`, `learn_telegram` | `central_switch` |
+| Eltako | FR62NP | A5-38-08.ELTAKO.FSR | Wireless relay actuator, 1 NO/NC contact 10A | `switch`, `learn_telegram` | `central_switch` |
+| Eltako | FSB61 | A5-3F-7F.ELTAKO.FSB | Wireless actuator without N-connection for shading elements and roller shutters | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
+| Eltako | FSB61NP | A5-3F-7F.ELTAKO.FSB | Wireless actuator for shading elements and roller shutters | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
+| Eltako | FSB71 | A5-3F-7F.ELTAKO.FSB | Wireless actuator for shading elements and roller shutters, 230V | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
+| Eltako | FSG71 | A5-38-08.ELTAKO | Wireless actuator dimmer switch controller; 1-10V | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
+| Eltako | FSM60B | A5-30-03.ELTAKO.FSM60B | Transmitter module with batteries; for the water probe FWS60 (factory setting) | `water_detected` | — |
+| Eltako | FSM61 | F6-02-01 | Wireless 2-fold transmitter module; input A1 is button b0, input A3 button b1, opening the contact releases it | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FSMTB | F6-02-01 | Wireless transmitter module for key switches and industrial pushbuttons, with battery; key right is button b0, key left button b1, the centre position releases it | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FSR61 | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FSR61/8 | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FSR61LN | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FSR61NP | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FSUD | A5-38-08.ELTAKO.FSUD | Wireless actuator socket universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
-| Eltako | FT55 | F6-02-01 | Battery-less wireless wall switch | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
-| Eltako | FTR55ESB | A5-10-06.ELTAKO | Wireless temperature controller with hand wheel (operating mode FHK) | `temperature_setpoint`, `temperature` | — |
-| Eltako | FUD61NPN | A5-38-08.ELTAKO | Wireless universal dimmer 230V | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
-| Eltako | FWS81 | F6-05-01.ELTAKO | Battery-less wireless water sensor | `water_detected` | — |
+| Eltako | FT4F | F6-02-01 | Wireless flat pushbutton without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FT55 | F6-02-01 | Wireless pushbutton 55x55mm without battery and wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FTK | D5-00-01 | Wireless window/door contact with solar cell | `contact_state` | — |
+| Eltako | FTKE | F6-10-00.ELTAKO | Wireless window/door contact with energy generator | `window_state` | — |
+| Eltako | FTR55EHB | A5-10-06.ELTAKO | Wireless temperature controller 55x55mm with hand wheel and battery in E-Design55 (operating mode FHK) | `temperature_setpoint`, `temperature` | — |
+| Eltako | FTR55ESB | A5-10-06.ELTAKO | Wireless temperature controller in E-Design55 (operating mode FHK) | `temperature_setpoint`, `temperature` | — |
+| Eltako | FUD61NP | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch without N | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
+| Eltako | FUD61NPN | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
+| Eltako | FUD71 | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
+| Eltako | FUD71L/1200W | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
+| Eltako | FWS81 | F6-05-01.ELTAKO | Wireless water sensor with swelling discs | `water_detected` | — |
+| Eltako | FZS65 | F6-02-01 | Wireless pull switch in E-Design65; pulling the handle is button a0, letting go releases it | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | mTronic | A5-14-0A | Wireless window multisensor in the rebate with battery; its burglary alarm is reported as vibration | `supply_voltage`, `window_state`, `vibration` | — |
 | Hoppe Holding AG | SecuSignal | F6-10-00 | Wireless window handle | `window_state` | — |
 | Jung | ENO | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
@@ -137,9 +177,9 @@ These entries cover any device implementing the given EEP.
 | A5-30-03.ELTAKO.FSM60B | Water sensor (Eltako FSM60B with FWS60, factory setting) | `water_detected` | — |
 | A5-38-08 | Central command – gateway | `light`, `cover` (angle, cover_state, position), `dimming_range`, `min_brightness`, `max_brightness`, `ramp_time`, `store` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle` |
 | A5-38-08.ELTAKO | Dimmer (Eltako FUD and others) | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
-| A5-38-08.ELTAKO.FSR | Switching relay (Eltako FSR61, FLC61NP) | `switch`, `learn_telegram` | `central_switch` |
+| A5-38-08.ELTAKO.FSR | Switching relay (Eltako FSR61 and others) | `switch`, `learn_telegram` | `central_switch` |
 | A5-38-08.ELTAKO.FSUD | Dimmer (Eltako FSUD) | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
-| A5-3F-7F.ELTAKO.FSB | Roller shutter / blind actuator (Eltako FSB) | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
+| A5-3F-7F.ELTAKO.FSB | Roller shutter / blind actuator (Eltako FSB, FJ62) | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
 | D2-01-00 | Electronic switches and dimmers with local control – Type 0x00 – 1 channel, switching + dimming | `ch1_switch_state`, `ch1_error_level`, `ch1_output_value`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-01-01 | Electronic switches and dimmers with local control – Type 0x01 – 1 channel, switching | `ch1_switch_state`, `ch1_error_level`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-01-02 | Electronic switches and dimmers with local control – Type 0x02 – 1 channel, switching + dimming + metering | `ch1_switch_state`, `ch1_error_level`, `ch1_output_value`, `ch1_energy`, `ch1_power`, `query_status`, `query_measurement` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
