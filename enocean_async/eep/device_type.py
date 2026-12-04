@@ -43,10 +43,13 @@ class DeviceType:
         - Generic entries use ``EEP`` as the namespace: ``"EEP/A5-02-01"``.
         - Manufacturer-specific EEP entries: ``"ELTAKO/A5-08-01"``.
         - Manufacturer-specific EEP entries with variant: ``"ELTAKO/A5-3F-7F/FSB"``.
-        - Named product entries: ``"ELTAKO/FAH65S"``, ``"TRIO_2_SYS/WALL-SWITCH"``.
+        - Named product entries: ``"ELTAKO/FAH65S"``, ``"TRIO_2_SYS/WALL-SWITCH"``. A space or
+          ``/`` in the model becomes ``-`` (``"ELTAKO/FSR61-8"`` for the FSR61/8), so that the
+          model is always the part after the one ``/``.
         """
         if self.manufacturer is not None:
-            return f"{self.manufacturer.name}/{self.model.replace(' ', '-')}".upper()
+            model = self.model.replace(" ", "-").replace("/", "-")
+            return f"{self.manufacturer.name}/{model}".upper()
         return self._generic_id(self.eep)
 
     @staticmethod
