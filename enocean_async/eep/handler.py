@@ -136,6 +136,7 @@ class EEPHandler:
                     continue
                 if field.true_values is None:
                     msg.values[field.observable] = msg.decoded[field.id]
+                    msg.field_values[field.id] = msg.decoded[field.id]
                     continue
                 if (
                     field.false_values is not None
@@ -150,6 +151,7 @@ class EEPHandler:
                     value=raw in field.true_values,
                     unit=None,
                 )
+                msg.field_values[field.id] = msg.values[field.observable]
 
         # Fourth pass: semantic resolvers — combine multiple fields into a single entity value
         cfg = config or {}
