@@ -85,6 +85,8 @@ from .a5 import (
     EEP_A5_12_01,
     EEP_A5_12_02,
     EEP_A5_12_03,
+    EEP_A5_13_01,
+    EEP_A5_13_01_ELTAKO,
     EEP_A5_14_0A,
     EEP_A5_14_09,
     EEP_A5_20_01,
@@ -126,7 +128,7 @@ from .d2 import (
     EEP_D2_05_02,
     EEP_D2_20_02,
 )
-from .d5 import EEP_D5_00_01
+from .d5 import EEP_D5_00_01, EEP_D5_00_01_ELTAKO
 from .device_type import _MANUFACTURER_TYPES, DeviceType
 from .f6 import (
     EEP_F6_01_01,
@@ -222,6 +224,8 @@ EEP_SPECIFICATIONS: dict[EEP, EEPSpecification] = {
     EEP_A5_12_01.eep: EEP_A5_12_01,
     EEP_A5_12_02.eep: EEP_A5_12_02,
     EEP_A5_12_03.eep: EEP_A5_12_03,
+    EEP_A5_13_01.eep: EEP_A5_13_01,
+    EEP_A5_13_01_ELTAKO.eep: EEP_A5_13_01_ELTAKO,
     EEP_A5_14_09.eep: EEP_A5_14_09,
     EEP_A5_14_0A.eep: EEP_A5_14_0A,
     EEP_A5_20_01.eep: EEP_A5_20_01,
@@ -270,6 +274,7 @@ EEP_SPECIFICATIONS: dict[EEP, EEPSpecification] = {
     EEP_D2_05_02.eep: EEP_D2_05_02,
     EEP_D2_20_02.eep: EEP_D2_20_02,
     EEP_D5_00_01.eep: EEP_D5_00_01,
+    EEP_D5_00_01_ELTAKO.eep: EEP_D5_00_01_ELTAKO,
 }
 """A simple in-memory database of supported EEP profiles, indexed by EEP. 
 

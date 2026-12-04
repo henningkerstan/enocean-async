@@ -228,9 +228,17 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("A5-14-09"),
         "Wireless window handle sensor (delivery state; not switched to F6-10-00)",
     ),
-    # FTKB-rw and FFKB are left out: they also send their supply voltages as a 4BS telegram
-    # from the same ID, which D5-00-01 would read as a contact state
     _Eltako("FTK", EEP("D5-00-01"), "Wireless window/door contact with solar cell"),
+    _Eltako(
+        "FTKB",
+        EEP("D5-00-01", Manufacturer.ELTAKO),
+        "Wireless window/door contact with solar cell and battery",
+    ),
+    _Eltako(
+        "FFKB",
+        EEP("D5-00-01", Manufacturer.ELTAKO),
+        "Wireless window/door contact",
+    ),
     _Eltako(
         "FTKE",
         EEP("F6-10-00", Manufacturer.ELTAKO),
@@ -351,6 +359,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-01-01"),
         "Key card switch in E-Design65; inserting a card presses the push button, removing it releases it",
     ),
+    _Eltako(
+        "FNSN55EB",
+        EEP("F6-01-01"),
+        "Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed",
+    ),
     # --- water
     _Eltako(
         "FSM60B",
@@ -362,10 +375,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-05-01", Manufacturer.ELTAKO),
         "Wireless water sensor with swelling discs",
     ),
+    # --- weather
     _Eltako(
-        "FNSN55EB",
-        EEP("F6-01-01"),
-        "Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed",
+        "FWS61",
+        EEP("A5-13-01", Manufacturer.ELTAKO),
+        "Wireless weather data transmitter module",
     ),
     # Hoppe
     DeviceType(
