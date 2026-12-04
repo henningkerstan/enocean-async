@@ -58,6 +58,22 @@ def test_device_sender_slot_rejects_offset_127(gateway):
     assert device in gateway.sender_slots[BaseAddress("FF:FF:FF:FE")]
 
 
+async def test_receive_only_module_without_base_id_starts(monkeypatch):
+    module = install(monkeypatch)
+    module.base_id = None
+    gateway = Gateway("/dev/null")
+
+    await gateway.start(auto_reconnect=False)
+    try:
+        assert gateway.base_id is None
+        assert gateway.eurid == MODULE_EURID
+        assert gateway.device_address == MODULE_EURID
+        assert gateway.sender_slots == {}
+        assert await gateway.fetch_base_id() is None
+    finally:
+        await gateway.stop()
+
+
 async def test_learning_starts_when_all_126_slots_are_taken(gateway, caplog):
     for offset in range(1, 127):
         gateway.add_device(

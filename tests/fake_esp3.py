@@ -21,7 +21,7 @@ class FakeESP3Module:
     def __init__(self) -> None:
         self.protocol: EnOceanSerialProtocol3 | None = None
         self.sent_telegrams: list[ERP1Telegram] = []
-        self.base_id = BASE_ID
+        self.base_id: BaseAddress | None = BASE_ID
         """The base ID the module reports; set it before the gateway starts."""
 
     def write(self, data: bytes) -> None:
@@ -38,7 +38,11 @@ class FakeESP3Module:
         if packet.packet_type == ESP3PacketType.RADIO_ERP1:
             self.sent_telegrams.append(ERP1Telegram.from_esp3(packet))
         elif packet.data[0] == CommonCommandCode.CO_RD_IDBASE:
-            answer += bytes(self.base_id.bytelist)
+            answer += (
+                bytes(self.base_id.bytelist)
+                if self.base_id is not None
+                else b"\xff\xff\xff\xff"
+            )
             optional = b"\x0a"
         elif packet.data[0] == CommonCommandCode.CO_RD_VERSION:
             answer += bytes([2, 11, 1, 0]) + bytes([2, 6, 3, 0])
