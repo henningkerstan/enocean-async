@@ -51,6 +51,15 @@ class Observable(str, Enum):
     HUMIDITY = ("humidity", "%", _S)
     CO2 = ("co2", "ppm", _S)
     ILLUMINATION = ("illumination", "lx", _S)
+    ACCELERATION_X = ("acceleration_x", "g", _S)
+    ACCELERATION_Y = ("acceleration_y", "g", _S)
+    ACCELERATION_Z = ("acceleration_z", "g", _S)
+    ACCELERATION_STATUS = (
+        "acceleration_status",
+        None,
+        _E,
+        ["periodic_update", "threshold_1", "threshold_2"],
+    )
     MOTION = ("motion", None, _B)
     VOLTAGE = ("voltage", "V", _S)
 
