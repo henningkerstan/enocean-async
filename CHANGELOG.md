@@ -12,6 +12,7 @@
 
 ### Improvements
 - **Eltako variant profiles are named alike**, as "<function> (Eltako <models or family>)", e.g. "Dimmer (Eltako FUD and others)". Only the display names change; EEP IDs and behaviour stay the same. Contributed by eltakoal (#26).
+- **A `release_timeout` of 0 means no timeout**: the button stays pressed until its release telegram comes. This suits a switch or contact that stays closed, such as the key card in an Eltako FKF65 or a contact on an FSM61, which before was reported released after at most 300 s; its real release was then ignored. The smallest timeout other than 0 is no longer 5 s.
 
 ### Bug fixes
 - **A telegram of a RORG the profile does not declare is ignored** instead of being read with the profile's own fields. For example, the 4BS supply-voltage telegram of the Eltako FFKB set its D5-00-01 window contact to open or closed at random. Such a telegram now gives an empty message, which still counts for RSSI, last seen and telegram count; a profile that should read it declares it in `other_rorg_telegrams`. Contributed by eltakoal (#28).

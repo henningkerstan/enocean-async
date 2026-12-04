@@ -46,7 +46,7 @@ BUTTON_CONFIG_ENTITIES = (
     Entity(
         id=RELEASE_TIMEOUT,
         config_spec=NumberRange(
-            min_value=5.0,
+            min_value=0.0,
             max_value=300.0,
             step=1.0,
             unit="s",
@@ -55,7 +55,11 @@ BUTTON_CONFIG_ENTITIES = (
         category=EntityCategory.CONFIG,
     ),
 )
-"""Config entities ``hold_threshold`` and ``release_timeout``; every profile with button events lists them."""
+"""Config entities ``hold_threshold`` and ``release_timeout``; every profile with button events lists them.
+
+A ``release_timeout`` of 0 means no timeout: a button stays pressed until its release telegram comes,
+as needed for a switch or contact that stays closed, such as a key card in a card switch.
+"""
 
 PUSH_BUTTON = "button"
 """Entity ID of the one button of an F6-01-01 push button."""
@@ -76,7 +80,7 @@ class ButtonObserver(Observer):
     """Time in seconds to consider a press as a "hold"; set from the config entity ``hold_threshold``."""
 
     _RELEASE_TIMEOUT: float = DEFAULT_RELEASE_TIMEOUT
-    """Time in seconds after which a button is considered released, if no release telegram was received; set from the config entity ``release_timeout``."""
+    """Time in seconds after which a button is considered released, if no release telegram was received; 0 for no timeout. Set from the config entity ``release_timeout``."""
 
     _last_pressed_timestamps: dict[str, float] = field(default_factory=dict)
     """Timestamp of the last press event (for each button ID)."""
@@ -187,12 +191,14 @@ class ButtonObserver(Observer):
             self._HOLD_THRESHOLD, self._emit_held, button_id
         )
 
-        # restart release timeout timer
+        # restart release timeout timer; with a timeout of 0 the button waits for its release telegram
         if button_id in self._release_timers:
             self._release_timers[button_id].cancel()
-        self._release_timers[button_id] = loop.call_later(
-            self._RELEASE_TIMEOUT, self._emit_released, button_id
-        )
+            del self._release_timers[button_id]
+        if self._RELEASE_TIMEOUT > 0:
+            self._release_timers[button_id] = loop.call_later(
+                self._RELEASE_TIMEOUT, self._emit_released, button_id
+            )
 
     def _button_released(self, button_id: str, current_time: float) -> None:
         """Handle a button release.

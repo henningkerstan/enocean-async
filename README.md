@@ -71,7 +71,7 @@ gateway.set_device_config(device_address, "ramp_time", 5)
 
 # Rocker switches: when a press counts as held, and when a held button counts as released without a release telegram
 gateway.set_device_config(rocker_address, "hold_threshold", 0.6)  # seconds, default 0.4
-gateway.set_device_config(rocker_address, "release_timeout", 15)  # seconds, default 10
+gateway.set_device_config(rocker_address, "release_timeout", 15)  # seconds, default 10; 0 = no timeout
 ```
 
 A value is checked against its config entity: `set_device_config()` raises `ValueError` for a number outside its range or a value that is not one of its options. `add_device(config=...)` keeps the default for an invalid value and logs a warning.
