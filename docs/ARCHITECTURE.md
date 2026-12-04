@@ -420,10 +420,13 @@ class DeviceType:
     model: str
     eep: EEP
     description: str = ""
+    mode: str | None = None  # operating mode; None = factory setting
 
     @property
     def id(self) -> str: ...  # stable NAMESPACE/CODE string
 ```
+
+A product whose operating modes send different EEPs (e.g. a sensor switched by a jumper) has one entry per mode. The entry for its factory setting has `mode=None`; each other entry names its mode, which becomes part of its ID.
 
 **`DEVICE_TYPES: dict[str, DeviceType]`** is the full catalog keyed by `DeviceType.id` for O(1) lookup (e.g. `DEVICE_TYPES["NODON/SIN-2-RS-01"]`). It contains generic entries (auto-derived from `EEP_SPECIFICATIONS`, `manufacturer=None`) and manufacturer-specific entries (known physical products). The two are always in sync — every supported EEP has exactly one generic entry.
 
@@ -433,6 +436,7 @@ class DeviceType:
 - `EEP/A5-02-01` — generic entry for a plain EEP
 - `ELTAKO/A5-06-01` — generic entry for an Eltako-qualified EEP variant
 - `ELTAKO/FAH65S` — manufacturer-specific product entry
+- `ELTAKO/FFG7B/F6-10-00` — the same kind of entry for a product in another operating mode
 
 At teach-in time the gateway uses `DeviceType.generic` to associate the taught-in EEP with a generic `DeviceType`; integrations can then offer the user the full list of specific products with the same EEP as alternatives.
 

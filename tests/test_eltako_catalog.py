@@ -172,3 +172,60 @@ def test_fhd60sb_brightness(data: str, lux: float):
     message = EEPHandler(spec).decode(telegram)
 
     assert message.values[Observable.ILLUMINATION].value == pytest.approx(lux)
+
+
+# --- operating modes: one entry per mode, the factory setting without a mode in its ID ---
+
+A5_04_SENSORS = ("FFT55EB", "FFT60SB", "FTFB", "FTFSB")
+
+
+@pytest.mark.parametrize(
+    ("device_type_id", "eep"),
+    [
+        # FFG7B manual: A5-14-09 as delivered, F6-10-00 after the magnet
+        ("ELTAKO/FFG7B", "A5-14-09"),
+        ("ELTAKO/FFG7B/F6-10-00", "F6-10-00.ELTAKO"),
+        # FSM60B manual: A5-30-03 on jumper position 3 (factory setting), A5-30-01 on 4
+        ("ELTAKO/FSM60B", "A5-30-03.ELTAKO.FSM60B"),
+        ("ELTAKO/FSM60B/A5-30-01", "A5-30-01.ELTAKO.FSM60B"),
+        # the four manuals: A5-04-02 as delivered, A5-04-03 by jumper or slide switch
+        *((f"ELTAKO/{model}", "A5-04-02") for model in A5_04_SENSORS),
+        *((f"ELTAKO/{model}/A5-04-03", "A5-04-03") for model in A5_04_SENSORS),
+        # F4USM61B manual: mode 1 (factory setting), rocker codes from one ID
+        ("ELTAKO/F4USM61B", "F6-02-01"),
+    ],
+)
+def test_operating_mode_entry(device_type_id: str, eep: str):
+    assert DEVICE_TYPES[device_type_id].eep == EEP(eep)
+
+
+@pytest.mark.parametrize(
+    ("data", "state"),
+    [
+        # FFG7B manual, telegrams after switching to F6-10-00
+        pytest.param(0xF0, "closed", id="closed"),
+        pytest.param(0xE0, "open", id="open"),
+        pytest.param(0xD0, "tilted", id="tilted"),
+    ],
+)
+def test_ffg7b_window_handle_mode(data: int, state: str):
+    spec = EEP_SPECIFICATIONS[DEVICE_TYPES["ELTAKO/FFG7B/F6-10-00"].eep]
+    telegram = ERP1Telegram(RORG.RORG_RPS, bytes([data]), SENDER, PRESSED)
+
+    message = EEPHandler(spec).decode(telegram)
+
+    assert message.values[Observable.WINDOW_STATE].value == state
+
+
+@pytest.mark.parametrize(
+    ("data", "button"),
+    [
+        # F4USM61B manual, mode 1: E1 0x70, E2 0x50, E3 0x30, E4 0x10
+        pytest.param(0x70, "b0", id="E1"),
+        pytest.param(0x50, "b1", id="E2"),
+        pytest.param(0x30, "a0", id="E3"),
+        pytest.param(0x10, "a1", id="E4"),
+    ],
+)
+def test_f4usm61b_inputs(data: int, button: str):
+    assert decode_rps("F4USM61B", data, PRESSED)["R1"] == button
