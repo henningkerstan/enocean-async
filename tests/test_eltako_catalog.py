@@ -34,6 +34,8 @@ NEW_DEVICES = [
     ("FR62NP", "A5-38-08.ELTAKO.FSR"),
     ("FTR55EHB", "A5-10-06.ELTAKO"),
     ("FTK", "D5-00-01"),
+    ("FTKB", "D5-00-01.ELTAKO"),
+    ("FFKB", "D5-00-01.ELTAKO"),
     ("FTKE", "F6-10-00.ELTAKO"),
     ("FFTE", "F6-10-00.ELTAKO"),
     ("F2T55EB", "F6-02-01"),
