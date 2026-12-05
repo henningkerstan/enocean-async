@@ -34,6 +34,7 @@ class FakeSerialPort:
         self.protocol: asyncio.Protocol | None = None
         self.opened = 0
         self.baudrates: list[int] = []
+        self.low_latency: list[bool] = []
         self.written: list[bytes] = []
         self.closed = False
         self.port_released = asyncio.Event()
@@ -74,12 +75,15 @@ def connect(monkeypatch: pytest.MonkeyPatch):
     def _connect(module: SerialProtocol | None) -> FakeSerialPort:
         port = FakeSerialPort(module)
 
-        async def create_serial_connection(loop, protocol_factory, url, baudrate):
+        async def create_serial_connection(
+            loop, protocol_factory, url, baudrate, low_latency=True
+        ):
             await port.may_open.wait()
             if port.open_error is not None:
                 raise port.open_error
             port.opened += 1
             port.baudrates.append(baudrate)
+            port.low_latency.append(low_latency)
             port.protocol = protocol_factory()
             return port, port.protocol
 
@@ -111,6 +115,7 @@ async def test_detect_serial_protocol(
     assert await detect_serial_protocol("/dev/null") is module
 
     assert port.opened == 1
+    assert port.low_latency == [False]
     assert port.baudrates == expected_baudrates
     assert len(port.written) == expected_requests
     assert port.closed
@@ -119,7 +124,9 @@ async def test_detect_serial_protocol(
 async def test_port_that_cannot_be_opened_has_no_module(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    async def create_serial_connection(loop, protocol_factory, url, baudrate):
+    async def create_serial_connection(
+        loop, protocol_factory, url, baudrate, low_latency=True
+    ):
         raise OSError("no such port")
 
     monkeypatch.setattr(
