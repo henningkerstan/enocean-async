@@ -42,6 +42,7 @@ class FakeESP2Module:
     def __init__(self) -> None:
         self.protocol: EnOceanSerialProtocol2 | None = None
         self.baudrate: int | None = None
+        self.low_latency: bool | None = None
         self.written: list[bytes] = []
         self.closed = False
         self.port_released = asyncio.Event()
@@ -86,9 +87,12 @@ class FakeESP2Module:
 def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP2Module:
     fake = FakeESP2Module()
 
-    async def create_serial_connection(loop, protocol_factory, port, baudrate):
+    async def create_serial_connection(
+        loop, protocol_factory, port, baudrate, low_latency=True
+    ):
         fake.protocol = protocol_factory()
         fake.baudrate = baudrate
+        fake.low_latency = low_latency
         fake.protocol.connection_made(fake)
         return fake, fake.protocol
 
@@ -124,6 +128,10 @@ async def test_explicit_baudrate_is_kept(module):
     await gateway.stop()
 
     assert module.baudrate == 57600
+
+
+async def test_port_is_opened_without_low_latency(gateway, module):
+    assert module.low_latency is False
 
 
 async def test_start_reads_base_id_and_version(gateway, module):
