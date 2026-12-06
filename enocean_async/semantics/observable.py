@@ -50,6 +50,9 @@ class Observable(str, Enum):
     TEMPERATURE = ("temperature", "°C", _S)
     HUMIDITY = ("humidity", "%", _S)
     CO2 = ("co2", "ppm", _S)
+    TVOC = ("tvoc", "ppb", _S)  # total volatile organic compounds
+    TVOC_MASS = ("tvoc_mass", "µg/m³", _S)  # total volatile organic compounds by mass
+    VOC_INDEX = ("voc_index", None, _S)  # an index of the VOC level, without unit
     ILLUMINATION = ("illumination", "lx", _S)
     MOTION = ("motion", None, _B)
     VOLTAGE = ("voltage", "V", _S)

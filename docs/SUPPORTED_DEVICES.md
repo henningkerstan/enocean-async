@@ -42,6 +42,7 @@ These entries represent known physical products.
 | Eltako | FL62NP | A5-38-08.ELTAKO.FSR | Wireless light actuator, 1 NO contact 10A | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FLC61NP | A5-38-08.ELTAKO.FSR | Wireless actuator light controller | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FLD61 | A5-38-08.ELTAKO | Wireless actuator PWM LED dimmer switch, 12-36V DC up to 4A | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
+| Eltako | FLGTF55E | A5-09-0C | Wireless air quality+temperature+humidity sensor in E-Design55; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device | `tvoc`, `tvoc_mass` | — |
 | Eltako | FMH1W | F6-01-01 | Wireless mini handheld transmitter, waterproof, without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FMH2 | F6-02-01 | Wireless 2-way mini handheld transmitter laser engraved 0+I, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FMH2S | F6-02-01 | Wireless 2-way mini handheld transmitter for key ring laser engraved 0+I, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
@@ -141,6 +142,8 @@ These entries cover any device implementing the given EEP.
 | A5-08-02 | Light, temperature and occupancy sensor, range 0lx to 1020lx, 0.0°C to 51.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-08-03 | Light, temperature and occupancy sensor, range 0lx to 1530lx, -30.0°C to 50.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-09-04 | CO2 sensor with humidity and temperature | `co2`, `humidity`, `temperature` | — |
+| A5-09-05 | VOC sensor | `tvoc`, `voc_index` | — |
+| A5-09-0C | VOC sensor, ppb or µg/m³ | `tvoc`, `tvoc_mass` | — |
 | A5-10-01 | Room operating panel – temperature sensor, set point, fan speed and occupancy control | `fan_stage`, `set_point`, `temperature`, `occupancy_button` | — |
 | A5-10-02 | Room operating panel – temperature sensor, set point, fan speed and day/night control | `fan_stage`, `set_point`, `temperature`, `day_night` | — |
 | A5-10-03 | Room operating panel – temperature sensor and set point control | `set_point`, `temperature` | — |
