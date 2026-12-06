@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from enocean_async import EURID, BaseAddress
+from enocean_async.address import Address
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 from enocean_async.protocol.esp3.common_command import CommonCommandCode
 from enocean_async.protocol.esp3.packet import ESP3Packet, ESP3PacketType
@@ -21,8 +22,8 @@ class FakeESP3Module:
     def __init__(self) -> None:
         self.protocol: EnOceanSerialProtocol3 | None = None
         self.sent_telegrams: list[ERP1Telegram] = []
-        self.base_id: BaseAddress | None = BASE_ID
-        """The base ID the module reports; set it before the gateway starts."""
+        self.base_id: Address = BASE_ID
+        """The base ID the module reports, FF:FF:FF:FF for a receive-only module; set it before the gateway starts."""
 
     def write(self, data: bytes) -> None:
         data_length = (data[1] << 8) | data[2]
@@ -38,11 +39,7 @@ class FakeESP3Module:
         if packet.packet_type == ESP3PacketType.RADIO_ERP1:
             self.sent_telegrams.append(ERP1Telegram.from_esp3(packet))
         elif packet.data[0] == CommonCommandCode.CO_RD_IDBASE:
-            answer += (
-                bytes(self.base_id.bytelist)
-                if self.base_id is not None
-                else b"\xff\xff\xff\xff"
-            )
+            answer += bytes(self.base_id.bytelist)
             optional = b"\x0a"
         elif packet.data[0] == CommonCommandCode.CO_RD_VERSION:
             answer += bytes([2, 11, 1, 0]) + bytes([2, 6, 3, 0])

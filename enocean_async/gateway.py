@@ -8,7 +8,7 @@ import serialx
 
 from enocean_async.semantics.instructions.learning import LearningToggle
 
-from .address import EURID, BaseAddress, DeviceAddress, SenderAddress
+from .address import EURID, Address, BaseAddress, DeviceAddress, SenderAddress
 from .device import Device
 from .eep import EEP_SPECIFICATIONS
 from .eep.device_type import DeviceType
@@ -50,9 +50,6 @@ MAX_KNOWN_SENDERS = 4096
 
 _PORT_RELEASE_TIMEOUT = 1.0
 """Seconds to wait for the serial port to be released after closing the connection. A port whose pending output cannot be sent is only released by the operating system much later."""
-
-_NO_BASE_ID = b"\xff\xff\xff\xff"
-"""ESP3 sentinel returned by receive-only modules which do not provide a base ID."""
 
 _METADATA_ENTITIES = [
     Entity(
@@ -292,7 +289,7 @@ class Gateway:
         self.__version_info: VersionInfo | None = None
         self.__base_id_remaining_write_cycles: int | None = None
         self.__base_id: BaseAddress | None = None
-        self.__base_id_fetched = False
+        self.__receive_only: bool | None = None
 
         # device and EEP management
         # insertion-ordered and bounded (MAX_KNOWN_SENDERS): senders come from unauthenticated radio telegrams
@@ -1432,12 +1429,12 @@ class Gateway:
     # ------------------------------------------------------------------
     @property
     def base_id(self) -> BaseAddress | None:
-        """Return the module base ID, or ``None`` if it does not provide one."""
+        """The cached base ID of the connected EnOcean module, or ``None`` before ``start()`` and for a receive-only module, which has none (see :attr:`receive_only`)."""
         return self.__base_id
 
     async def fetch_base_id(self) -> BaseAddress | None:
-        """Fetch the module base ID, or ``None`` for a receive-only module."""
-        if self.__base_id_fetched:
+        """Fetch and cache the base ID from the module. Returns the cached value immediately if already known, and ``None`` for a receive-only module (see :attr:`receive_only`)."""
+        if self.__receive_only is not None:
             return self.__base_id
 
         if self.__transport is None:
@@ -1460,11 +1457,11 @@ class Gateway:
                 f"fetch_base_id: response data too short ({len(response.response_data)} bytes)."
             )
 
-        raw_base_id = response.response_data[:4]
-        self.__base_id = (
-            None if raw_base_id == _NO_BASE_ID else BaseAddress(raw_base_id)
-        )
-        self.__base_id_fetched = True
+        # a receive-only module reports the broadcast address FF:FF:FF:FF as its base ID; receive_only
+        # is set last, so that nothing counts as fetched if BaseAddress() raises ValueError
+        reported = Address(response.response_data[:4])
+        self.__base_id = None if reported.is_broadcast else BaseAddress(int(reported))
+        self.__receive_only = reported.is_broadcast
 
         if len(response.optional_data) >= 1:
             self.__base_id_remaining_write_cycles = response.optional_data[0]
@@ -1494,8 +1491,8 @@ class Gateway:
         base_id_before_change = (
             await self.fetch_base_id()
         )  # populate cache if not yet done
-        if base_id_before_change is None:
-            raise BaseIDChangeError("This module does not provide a writable base ID")
+        if self.__receive_only:
+            raise BaseIDChangeError("A receive-only module has no base ID to change")
 
         if new_base_id == base_id_before_change:
             raise ValueError("New base ID is the same as the current base ID")
@@ -1527,7 +1524,7 @@ class Gateway:
 
         # now either we got a successful response, or no response at all (timeout). In both cases, we should check if the base ID was actually changed by reading it again, because the module might have accepted the command but failed to send a response.
         self.__base_id = None  # reset cached base ID to force re-fetching it
-        self.__base_id_fetched = False
+        self.__receive_only = None
         self.__base_id_remaining_write_cycles = (
             None  # reset cached remaining write cycles as well
         )
@@ -1613,8 +1610,17 @@ class Gateway:
         return self.__version_info
 
     @property
+    def receive_only(self) -> bool | None:
+        """Whether the connected EnOcean module can only receive, or ``None`` before ``start()``.
+
+        A receive-only ESP3 module reports the base ID FF:FF:FF:FF, i.e. none: it has no sender
+        addresses, so :attr:`base_id` is ``None`` and the gateway cannot send telegrams through it.
+        """
+        return self.__receive_only
+
+    @property
     def base_id_remaining_write_cycles(self) -> int | None:
-        """Return the remaining base ID writes, or ``None`` when unavailable."""
+        """The cached remaining base ID write cycles, or ``None`` before ``fetch_base_id()`` / ``start()`` and for a module that does not report them."""
         return self.__base_id_remaining_write_cycles
 
     @property
