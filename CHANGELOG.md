@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.2-dev0] — 2026-12-01
+## [0.20.2] — 2026-12-06
 
 ### New features
 - **New profile `F6-01-01` (push button)**: a switch with one button and no rockers. It reports button events (`pressed`, `clicked`, `held`, `released`) on the entity `button`, with the same config entities `hold_threshold` and `release_timeout` as the F6-02 rockers. Only the data bytes 0x10 (pressed) and 0x00 (released) are decoded; any other, such as a rocker's, is ignored. Device catalog: Eltako FNSN55EB, a proximity sensor that sends "pressed" when a hand approaches and "released" when it is removed. Contributed by eltakoal (#23).
