@@ -16,6 +16,7 @@
 
 ### Bug fixes
 - **A telegram of a RORG the profile does not declare is ignored** instead of being read with the profile's own fields. For example, the 4BS supply-voltage telegram of the Eltako FFKB set its D5-00-01 window contact to open or closed at random. Such a telegram now gives an empty message, which still counts for RSSI, last seen and telegram count; a profile that should read it declares it in `other_rorg_telegrams`. Contributed by eltakoal (#28).
+- **High CPU load with an idle FTDI-based module on Linux**: serialx opens a serial port in low-latency mode unless told otherwise, and the FTDI driver then lowers the module's latency timer from 16 ms to 1 ms, so that an idle module is polled 1000 times per second. The gateway and `detect_serial_protocol()` now open the port without low latency; a received telegram may reach the gateway up to 16 ms later, which no response wait comes close to. Other systems and network ports are unaffected (#37). Contributed by pulse-mind (#38).
 
 ## [0.20.1] — 2026-11-30
 
