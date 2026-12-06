@@ -497,6 +497,9 @@ class Gateway:
                 self.__create_protocol,
                 self.__port,
                 baudrate=self.__baudrate,
+                # serialx defaults to low latency on Linux, which makes an FTDI-based module
+                # be polled every 1 ms instead of every 16 ms; EnOcean's traffic does not need it
+                low_latency=False,
             )
 
             self._logger.info(

@@ -27,12 +27,18 @@ class DeviceType:
     ``manufacturer=None`` marks a generic entry (any manufacturer implementing
     this EEP).  Manufacturer-specific entries narrow the selection to a single
     known product and are intended for UI/UX.
+
+    A product whose operating modes send different EEPs has one entry per mode: the
+    entry for its factory setting has ``mode=None``, each other entry names its mode.
     """
 
     manufacturer: Manufacturer | None
     model: str
     eep: EEP
     description: str = ""
+    mode: str | None = None
+    """Short name of the operating mode this entry describes, e.g. the EEP the product is
+    switched to; ``None`` for the factory setting. Part of :attr:`id` when set."""
 
     @property
     def id(self) -> str:
@@ -43,10 +49,17 @@ class DeviceType:
         - Generic entries use ``EEP`` as the namespace: ``"EEP/A5-02-01"``.
         - Manufacturer-specific EEP entries: ``"ELTAKO/A5-08-01"``.
         - Manufacturer-specific EEP entries with variant: ``"ELTAKO/A5-3F-7F/FSB"``.
-        - Named product entries: ``"ELTAKO/FAH65S"``, ``"TRIO_2_SYS/WALL-SWITCH"``.
+        - Named product entries: ``"ELTAKO/FAH65S"``, ``"TRIO_2_SYS/WALL-SWITCH"``. A space or
+          ``/`` in the model becomes ``-`` (``"ELTAKO/FSR61-8"`` for the FSR61/8), so that a
+          ``/`` in the ID only separates its parts.
+        - Named product entries in another operating mode: ``"ELTAKO/FFG7B/F6-10-00"``, the
+          mode after the model.
         """
         if self.manufacturer is not None:
-            return f"{self.manufacturer.name}/{self.model.replace(' ', '-')}".upper()
+            model = self.model.replace(" ", "-").replace("/", "-")
+            if self.mode is not None:
+                model = f"{model}/{self.mode.replace(' ', '-')}"
+            return f"{self.manufacturer.name}/{model}".upper()
         return self._generic_id(self.eep)
 
     @staticmethod
@@ -215,6 +228,50 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless air quality+temperature+humidity sensor in E-Design55; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device",
     ),
     _Eltako(
+        "FFT55EB",
+        EEP("A5-04-02"),
+        "Wireless humidity temperature sensor in E-Design55 (factory setting)",
+    ),
+    _Eltako(
+        "FFT55EB",
+        EEP("A5-04-03"),
+        "Wireless humidity temperature sensor in E-Design55, jumper on both pins (A5-04-03)",
+        mode="A5-04-03",
+    ),
+    _Eltako(
+        "FFT60SB",
+        EEP("A5-04-02"),
+        "Wireless humidity temperature sensor indoors and outdoors with solar cell and battery (factory setting)",
+    ),
+    _Eltako(
+        "FFT60SB",
+        EEP("A5-04-03"),
+        "Wireless humidity temperature sensor indoors and outdoors with solar cell and battery, slide switch set to A5-04-03",
+        mode="A5-04-03",
+    ),
+    _Eltako(
+        "FTFB",
+        EEP("A5-04-02"),
+        "Wireless temperature+humidity sensor (factory setting)",
+    ),
+    _Eltako(
+        "FTFB",
+        EEP("A5-04-03"),
+        "Wireless temperature+humidity sensor, jumper on both pins (A5-04-03)",
+        mode="A5-04-03",
+    ),
+    _Eltako(
+        "FTFSB",
+        EEP("A5-04-02"),
+        "Wireless temperature+humidity sensor with solar cell and battery (factory setting)",
+    ),
+    _Eltako(
+        "FTFSB",
+        EEP("A5-04-03"),
+        "Wireless temperature+humidity sensor with solar cell and battery, slide switch set to A5-04-03",
+        mode="A5-04-03",
+    ),
+    _Eltako(
         "FTR55ESB",
         EEP("A5-10-06", Manufacturer.ELTAKO),
         "Wireless temperature controller in E-Design55 (operating mode FHK)",
@@ -228,7 +285,13 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FFG7B",
         EEP("A5-14-09"),
-        "Wireless window handle sensor (delivery state; not switched to F6-10-00)",
+        "Wireless window handle sensor (factory setting)",
+    ),
+    _Eltako(
+        "FFG7B",
+        EEP("F6-10-00", Manufacturer.ELTAKO),
+        "Wireless window handle sensor, switched with the magnet to window handle telegrams (F6-10-00), with or without cyclic sending",
+        mode="F6-10-00",
     ),
     # FTKB-rw and FFKB are left out: they also send their supply voltages as a 4BS telegram
     # from the same ID, which D5-00-01 would read as a contact state
@@ -334,6 +397,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-02-01"),
         "Wireless pull switch in E-Design65; pulling the handle is button a0, letting go releases it",
     ),
+    _Eltako(
+        "F4USM61B",
+        EEP("F6-02-01"),
+        "Wireless 4-way universal transmitter module (factory setting); inputs E1 to E4 are buttons b0, b1, a0 and a1, opening a contact releases it",
+    ),
     # --- pushbuttons and sensors without rocker (F6-01-01)
     _Eltako("F1T55E", EEP("F6-01-01"), "Wireless 1-way pushbutton in E-Design55"),
     _Eltako(
@@ -358,6 +426,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FSM60B",
         EEP("A5-30-03.ELTAKO.FSM60B"),
         "Transmitter module with batteries; for the water probe FWS60 (factory setting)",
+    ),
+    _Eltako(
+        "FSM60B",
+        EEP("A5-30-01.ELTAKO.FSM60B"),
+        "Transmitter module with batteries; for the water probe FWS60, jumper on position 4 (reports the battery)",
+        mode="A5-30-01",
     ),
     _Eltako(
         "FWS81",

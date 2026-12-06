@@ -400,7 +400,7 @@ Each `Observer` subclass interprets a decoded `EEPMessage` for one specific enti
 
 - **`ScalarObserver`** (`observers/scalar.py`): Generic, parameterised by `observable` and `entity_id`. Reads `message.entities[observable]` and emits an `Observation`. Covers all plain scalar observables (temperature, illumination, motion, voltage, window state, …).
 - **`CoverObserver`** (`observers/cover.py`): Stateful: takes the received position and angle values, infers `cover_state` from successive position deltas, and schedules a `loop.call_later()` timer handle to emit `stopped` after 1.5 s of radio silence. `stop()` cancels the timer. Emits one `Observation` with `entity_id="cover"` and `values={POSITION: …, ANGLE: …, COVER_STATE: …}`.
-- **`ButtonObserver` / `F6_02_01_02_ButtonObserver` / `F6_01_01_ButtonObserver`** (`observers/button.py`): Stateful: decodes the telegrams of rocker switches and push buttons into button events using `loop.call_later()` hold and release-timeout timer handles. `stop()` cancels all pending handles. Each button emits an `Observation` with its own `entity_id` (`"a0"`, `"b0"`, …; the one push button of F6-01-01 is `"button"`). Event semantics: `pressed` fires immediately on press; `clicked` fires on release if the hold timer has not fired yet; `held` fires when the hold threshold elapses while still pressed; `released` fires only after a hold — it is not emitted for short presses. This makes the event pairs semantically distinct: `pressed`/`clicked` bracket a tap, (`pressed`/)`held`/`released` bracket a hold. The hold threshold and the release timeout come from the device's config entities `hold_threshold` (default 0.4 s) and `release_timeout` (default 10 s): the gateway hands the device config to every observer with `Observer.apply_config()`, once the device is set up and whenever a config value changes.
+- **`ButtonObserver` / `F6_02_01_02_ButtonObserver` / `F6_01_01_ButtonObserver`** (`observers/button.py`): Stateful: decodes the telegrams of rocker switches and push buttons into button events using `loop.call_later()` hold and release-timeout timer handles. `stop()` cancels all pending handles. Each button emits an `Observation` with its own `entity_id` (`"a0"`, `"b0"`, …; the one push button of F6-01-01 is `"button"`). Event semantics: `pressed` fires immediately on press; `clicked` fires on release if the hold timer has not fired yet; `held` fires when the hold threshold elapses while still pressed; `released` fires only after a hold — it is not emitted for short presses. This makes the event pairs semantically distinct: `pressed`/`clicked` bracket a tap, (`pressed`/)`held`/`released` bracket a hold. The hold threshold and the release timeout come from the device's config entities `hold_threshold` (default 0.4 s) and `release_timeout` (default 10 s; 0 for no timeout, for a switch or contact that stays closed): the gateway hands the device config to every observer with `Observer.apply_config()`, once the device is set up and whenever a config value changes.
 - **`MetaDataObserver`** (`observers/metadata.py`): Emits RSSI, last-seen timestamp, and telegram count as separate `Observation` objects. Always prepended to a device's observer list by the gateway.
 
 #### Instructions
@@ -420,10 +420,13 @@ class DeviceType:
     model: str
     eep: EEP
     description: str = ""
+    mode: str | None = None  # operating mode; None = factory setting
 
     @property
     def id(self) -> str: ...  # stable NAMESPACE/CODE string
 ```
+
+A product whose operating modes send different EEPs (e.g. a sensor switched by a jumper) has one entry per mode. The entry for its factory setting has `mode=None`; each other entry names its mode, which becomes part of its ID.
 
 **`DEVICE_TYPES: dict[str, DeviceType]`** is the full catalog keyed by `DeviceType.id` for O(1) lookup (e.g. `DEVICE_TYPES["NODON/SIN-2-RS-01"]`). It contains generic entries (auto-derived from `EEP_SPECIFICATIONS`, `manufacturer=None`) and manufacturer-specific entries (known physical products). The two are always in sync — every supported EEP has exactly one generic entry.
 
@@ -433,6 +436,7 @@ class DeviceType:
 - `EEP/A5-02-01` — generic entry for a plain EEP
 - `ELTAKO/A5-06-01` — generic entry for an Eltako-qualified EEP variant
 - `ELTAKO/FAH65S` — manufacturer-specific product entry
+- `ELTAKO/FFG7B/F6-10-00` — the same kind of entry for a product in another operating mode
 
 At teach-in time the gateway uses `DeviceType.generic` to associate the taught-in EEP with a generic `DeviceType`; integrations can then offer the user the full list of specific products with the same EEP as alternatives.
 

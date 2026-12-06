@@ -97,7 +97,9 @@ async def detect_serial_protocol(port: str) -> SerialProtocol | None:
     baudrate = _PROTOCOLS[0].default_baudrate
 
     open_task = loop.create_task(
-        serialx.create_serial_connection(loop, lambda: probe, port, baudrate=baudrate)
+        serialx.create_serial_connection(
+            loop, lambda: probe, port, baudrate=baudrate, low_latency=False
+        )
     )
     try:
         done, _ = await asyncio.wait({open_task}, timeout=_OPEN_TIMEOUT)
