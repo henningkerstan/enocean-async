@@ -22,7 +22,7 @@ generic = sorted(
 )
 specific = sorted(
     (dt for dt in DEVICE_TYPES.values() if dt.manufacturer is not None),
-    key=lambda dt: (dt.manufacturer.display_name, dt.model),  # type: ignore[union-attr]
+    key=lambda dt: (dt.manufacturer.display_name, dt.model, dt.mode or ""),  # type: ignore[union-attr]
 )
 
 

@@ -79,6 +79,21 @@ async def test_button_is_released_after_the_timeout(rocker):
     assert rocker.events == ["pressed", "held", "released"]
 
 
+async def test_without_timeout_the_button_waits_for_its_release_telegram():
+    """A release_timeout of 0, e.g. for a contact that stays closed: no release by timer."""
+    rocker = Rocker()
+    rocker.observer.apply_config({"release_timeout": 0})
+    try:
+        await rocker.press()
+        await asyncio.sleep(TIMEOUT + HOLD)
+        assert rocker.events == ["pressed", "held"]
+
+        await rocker.release()
+        assert rocker.events == ["pressed", "held", "released"]
+    finally:
+        rocker.observer.stop()
+
+
 async def test_release_telegram_after_the_timeout_releases_no_more(rocker):
     await rocker.press()
     await asyncio.sleep(TIMEOUT + HOLD)

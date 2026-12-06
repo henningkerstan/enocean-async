@@ -1,6 +1,8 @@
 import pytest
 
 from enocean_async import DEVICE_TYPES, EEP, DeviceType
+from enocean_async.eep import EEP_SPECIFICATIONS
+from enocean_async.eep.device_type import _MANUFACTURER_TYPES
 from enocean_async.eep.manufacturer import Manufacturer
 
 
@@ -103,3 +105,21 @@ def test_device_type_for_eep_is_gone():
 
     assert not hasattr(enocean_async, "device_type_for_eep")
     assert not hasattr(enocean_async.eep, "device_type_for_eep")
+
+
+def test_a_product_id_has_one_slash():
+    """A space or "/" in a model becomes "-": ELTAKO/FSR61-8 for the FSR61/8.
+
+    An entry for another operating mode has a second "/", before its mode.
+    """
+    products = [d for d in DEVICE_TYPES.values() if d.manufacturer is not None]
+
+    assert [
+        d.id for d in products if d.id.count("/") != (1 if d.mode is None else 2)
+    ] == []
+    assert DEVICE_TYPES["ELTAKO/FSR61-8"].model == "FSR61/8"
+
+
+def test_no_two_catalog_entries_share_an_id():
+    """DEVICE_TYPES is keyed by ID: an entry with the ID of another would replace it."""
+    assert len(DEVICE_TYPES) == len(EEP_SPECIFICATIONS) + len(_MANUFACTURER_TYPES)

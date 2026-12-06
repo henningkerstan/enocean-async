@@ -1,5 +1,7 @@
 """A5-38-08: Central command – gateway."""
 
+from dataclasses import replace
+
 from ...protocol.erp1.rorg import RORG
 from ...semantics.entity import (
     BoolOption,
@@ -786,18 +788,27 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
     other_rorg_telegrams={RORG.RORG_RPS: _confirmation("Dimmer on", "Dimmer off")},
 )
 
+# Eltako FSUD (socket universal dimmer): the Eltako telegram list gives it the dimmers' command
+# and confirmations, but its own learn telegram, 02 00 00 00 instead of E0 40 0D 80.
+EEP_A5_38_08_ELTAKO_FSUD = replace(
+    EEP_A5_38_08_ELTAKO,
+    eep=EEP("A5-38-08.ELTAKO.FSUD"),
+    name="Dimmer (Eltako FSUD)",
+    learn_telegram_payload=bytes([0x02, 0x00, 0x00, 0x00]),
+)
+
 _ELTAKO_SWITCH = Entity(
     id="switch",
     observables=frozenset({Observable.SWITCH_STATE}),
     actions=frozenset({Instructable.CENTRAL_SWITCH}),
 )
 
-# Eltako switching actuators with a relay (FSR61, FLC61NP): the Eltako telegram list gives them
-# the switching command of A5-38-08 (DB0.2 lock, DB0.0 on/off) and the learn telegram of the
-# dimmers. They send the RPS confirmation only.
+# Eltako switching actuators with a relay (FSR61, FLC61NP, FL62, FR62): the Eltako telegram list
+# gives them the switching command of A5-38-08 (DB0.2 lock, DB0.0 on/off) and the learn telegram
+# of the dimmers. They send the RPS confirmation only.
 EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
     eep=EEP("A5-38-08.ELTAKO.FSR"),
-    name="Switching relay (Eltako FSR61, FLC61NP)",
+    name="Switching relay (Eltako FSR61 and others)",
     cmd_size=EEP_A5_38_08.cmd_size,
     cmd_offset=EEP_A5_38_08.cmd_offset,
     telegrams={1: EEP_A5_38_08.telegrams[1]},

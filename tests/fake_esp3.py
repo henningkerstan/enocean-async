@@ -24,6 +24,7 @@ class FakeESP3Module:
         self.sent_telegrams: list[ERP1Telegram] = []
         self.base_id: Address = BASE_ID
         """The base ID the module reports, FF:FF:FF:FF for a receive-only module; set it before the gateway starts."""
+        self.low_latency: bool | None = None
 
     def write(self, data: bytes) -> None:
         data_length = (data[1] << 8) | data[2]
@@ -66,7 +67,10 @@ def install(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
     """Make the gateway connect to a new simulated module instead of a serial port."""
     fake = FakeESP3Module()
 
-    async def create_serial_connection(loop, protocol_factory, port, baudrate):
+    async def create_serial_connection(
+        loop, protocol_factory, port, baudrate, low_latency=True
+    ):
+        fake.low_latency = low_latency
         fake.protocol = protocol_factory()
         fake.protocol.connection_made(fake)
         return fake, fake.protocol
