@@ -108,10 +108,15 @@ def test_device_type_for_eep_is_gone():
 
 
 def test_a_product_id_has_one_slash():
-    """A space or "/" in a model becomes "-": ELTAKO/FSR61-8 for the FSR61/8."""
+    """A space or "/" in a model becomes "-": ELTAKO/FSR61-8 for the FSR61/8.
+
+    An entry for another operating mode has a second "/", before its mode.
+    """
     products = [d for d in DEVICE_TYPES.values() if d.manufacturer is not None]
 
-    assert [d.id for d in products if d.id.count("/") != 1] == []
+    assert [
+        d.id for d in products if d.id.count("/") != (1 if d.mode is None else 2)
+    ] == []
     assert DEVICE_TYPES["ELTAKO/FSR61-8"].model == "FSR61/8"
 
 
