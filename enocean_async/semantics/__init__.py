@@ -12,7 +12,7 @@ from .instructions.switch import (
     QueryActuatorStatus,
     SetSwitchOutput,
 )
-from .instructions.valve import SetValvePosition, SetValveSetpoint
+from .instructions.valve import SetValvePosition, SetValveService, SetValveSetpoint
 from .observable import Observable
 from .observation import Observation, ObservationCallback, ObservationSource
 from .observers.button import (
@@ -49,4 +49,5 @@ __all__ = [
     "SetSwitchOutput",
     "SetValvePosition",
     "SetValveSetpoint",
+    "SetValveService",
 ]

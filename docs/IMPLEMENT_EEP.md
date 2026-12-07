@@ -430,9 +430,10 @@ EEP_A5_20_01 = EEPSpecification(
 
 `send_command()` then keeps the command instead of sending it, and the gateway sends it,
 addressed to the device, as the answer to each of the device's telegrams. An ESP2 module does not
-carry the destination: there the answer goes out unaddressed. An encoder whose command
-has another layout than the device's status puts it in a telegram of its own (A5-20-01: telegram 1)
-and sets `message_type.id` to it.
+carry the destination: there the answer goes out unaddressed, which an Eltako FKS-SV takes. The
+answer has to be quick (FKS-SV: about 0.5 s). An encoder whose command has another layout than
+the device's status puts it in a telegram of its own (A5-20-01: telegram 1) and sets
+`message_type.id` to it.
 
 ### `teach_in_payload`
 

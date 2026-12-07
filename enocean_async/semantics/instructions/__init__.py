@@ -13,7 +13,7 @@ from .fan import SetFanSpeed
 from .learn_telegram import LearnTelegram
 from .learning import LearningToggle
 from .switch import QueryActuatorMeasurement, QueryActuatorStatus, SetSwitchOutput
-from .valve import SetValvePosition, SetValveSetpoint
+from .valve import SetValvePosition, SetValveService, SetValveSetpoint
 
 INSTRUCTION_FOR: dict[Instructable, type[Instruction]] = {
     cls.action: cls
@@ -33,6 +33,7 @@ INSTRUCTION_FOR: dict[Instructable, type[Instruction]] = {
         SetSwitchOutput,
         SetValvePosition,
         SetValveSetpoint,
+        SetValveService,
         LearnTelegram,
         LearningToggle,
     ]
@@ -63,6 +64,7 @@ __all__ = [
     "SetSwitchOutput",
     "SetValvePosition",
     "SetValveSetpoint",
+    "SetValveService",
     "LearnTelegram",
     "LearningToggle",
 ]
