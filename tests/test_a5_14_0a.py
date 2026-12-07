@@ -112,3 +112,39 @@ async def test_mtronic_teach_in_selects_a5_14_0a(gateway, module):
     await settle()
 
     assert taught_in == [(SENDER, A5_14_0A)]
+
+
+# --- mTronic, captured from a device on 2026-12-07 -----------------------------------------
+
+# Mode 1 (factory setting): locked 0x08, tilted 0x0A, open 0x0E; the burglary alarm (DB0.0)
+# came with open as 0x0F, for example when the magnet was lifted off the locked mark. Mode 3:
+# closed 0x08, open 0x0E. Status 0x00; two status telegrams 15 minutes apart.
+
+
+@pytest.mark.parametrize(
+    ("data", "state", "vibration", "voltage"),
+    [
+        pytest.param("7D00000E", "open", False, 2.5, id="status"),
+        pytest.param("7D00000A", "tilted", False, 2.5, id="tilted"),
+        pytest.param("9A000008", "closed", False, 3.08, id="locked_or_closed"),
+        pytest.param("A100000F", "open", True, 3.22, id="open_alarm"),
+    ],
+)
+def test_captured_telegrams_of_an_mtronic(
+    data: str, state: str, vibration: bool, voltage: float
+):
+    assert decode(data, DEVICE_TYPES["ELTAKO/MTRONIC"].eep) == {
+        Observable.WINDOW_STATE: state,
+        Observable.VIBRATION: vibration,
+        Observable.VOLTAGE: pytest.approx(voltage),
+    }
+
+
+def test_captured_msc_telegram_after_the_teach_in_of_an_mtronic_is_ignored():
+    # each teach-in of an mTronic was followed by this manufacturer-specific telegram,
+    # beginning 00 D0; its meaning is not documented
+    msc = ERP1Telegram(RORG.RORG_MSC, bytes.fromhex("00D0FF0000040A"), SENDER)
+
+    message = EEPHandler(EEP_SPECIFICATIONS[A5_14_0A]).decode(msc)
+
+    assert message.values == {}
