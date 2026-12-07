@@ -44,6 +44,7 @@ These entries represent known physical products.
 | Eltako | FLC61NP | A5-38-08.ELTAKO.FSR | Wireless actuator light controller | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FLD61 | A5-38-08.ELTAKO | Wireless actuator PWM LED dimmer switch, 12-36V DC up to 4A | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FLGTF55E | A5-09-0C | Wireless air quality+temperature+humidity sensor in E-Design55; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device | `tvoc`, `tvoc_mass` | — |
+| Eltako | FLT58 | A5-09-05 | Wireless air quality desktop sensor + temperature and humidity; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device | `tvoc`, `voc_index` | — |
 | Eltako | FMH1W | F6-01-01 | Wireless mini handheld transmitter, waterproof, without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FMH2 | F6-02-01 | Wireless 2-way mini handheld transmitter laser engraved 0+I, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FMH2S | F6-02-01 | Wireless 2-way mini handheld transmitter for key ring laser engraved 0+I, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |

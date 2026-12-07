@@ -228,6 +228,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless air quality+temperature+humidity sensor in E-Design55; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device",
     ),
     _Eltako(
+        "FLT58",
+        EEP("A5-09-05"),
+        "Wireless air quality desktop sensor + temperature and humidity; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device",
+    ),
+    _Eltako(
         "FFT55EB",
         EEP("A5-04-02"),
         "Wireless humidity temperature sensor in E-Design55 (factory setting)",
