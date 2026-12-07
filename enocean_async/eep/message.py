@@ -91,7 +91,8 @@ class EEPMessage(RawEEPMessage):
     """The values of ``values`` from ``EEPDataField.observable`` annotations, keyed by EEP field ID.
 
     For a telegram with several fields of the same observable (e.g. the sun intensity west,
-    south and east of A5-13-02), of which ``values`` holds only one.
+    south and east of A5-13-02): ``values`` leaves such an observable out, as it has no single
+    value, and only ``field_values`` holds the value of each field.
     """
 
     def __repr__(self) -> str:

@@ -123,7 +123,11 @@ class EEPHandler:
                 name=field.name or field.id, value=value, unit=unit
             )
 
-        # Third pass: entity observable propagation — copy scaled values to semantic entity keys
+        # Third pass: entity observable propagation — copy scaled values to semantic entity keys.
+        # An observable that several fields of the telegram carry (e.g. the sun intensity west,
+        # south and east of A5-13-02) has no single value: only field_values holds those.
+        observables = [f.observable for f in datafields if f.observable is not None]
+        shared = {o for o in observables if observables.count(o) > 1}
         for field in datafields:
             if field.observable is not None and field.id in msg.decoded:
                 raw = msg.raw[field.id]
@@ -135,27 +139,33 @@ class EEPHandler:
                     # a value outside the valid range (e.g. 251...255 of a field valid for 0...250) is no measurement
                     continue
                 if field.true_values is None:
-                    msg.values[field.observable] = msg.decoded[field.id]
-                    msg.field_values[field.id] = msg.decoded[field.id]
-                    continue
-                if (
+                    value = msg.decoded[field.id]
+                elif (
                     field.false_values is not None
                     and raw not in field.true_values
                     and raw not in field.false_values
                 ):
                     # a value that is declared to mean neither
                     continue
-                # a two-state value: a bool, not the text of the enumeration
-                msg.values[field.observable] = ValueWithContext(
-                    name=field.name or field.id,
-                    value=raw in field.true_values,
-                    unit=None,
-                )
-                msg.field_values[field.id] = msg.values[field.observable]
+                else:
+                    # a two-state value: a bool, not the text of the enumeration
+                    value = ValueWithContext(
+                        name=field.name or field.id,
+                        value=raw in field.true_values,
+                        unit=None,
+                    )
+                msg.field_values[field.id] = value
+                if field.observable not in shared:
+                    msg.values[field.observable] = value
 
-        # Fourth pass: semantic resolvers — combine multiple fields into a single entity value
+        # Fourth pass: semantic resolvers — combine multiple fields into a single entity value.
+        # A field of this telegram that carries the observable is its only source here (e.g. the
+        # switch state of the RPS confirmation of A5-38-08.ELTAKO), so that values and
+        # field_values never disagree.
         cfg = config or {}
         for observable, resolver in self.__eep.semantic_resolvers.items():
+            if observable in observables:
+                continue
             result = resolver(msg.raw, msg.decoded, cfg)
             if result is not None:
                 msg.values[observable] = result

@@ -306,8 +306,8 @@ The `EEPHandler` runs four passes during decode:
 |------|---------|
 | **1 — Raw extraction** | Read every field's raw int from the telegram bitstring into a scratch dict. Done first so interdependent scale functions have full context. |
 | **2 — Value decoding** | Apply enum lookup or linear scaling per field → `EEPMessage.decoded[field.id]` as `ValueWithContext(value, unit, name)`. |
-| **3 — Observable propagation** | For each field with `observable` set: copy `decoded[field.id]` → `values[observable]` as `ValueWithContext`. Translates spec vocabulary to semantic vocabulary. The same value goes to `field_values[field.id]`, so that several fields of one observable in a telegram (e.g. the sun west, south and east of A5-13-02) each keep theirs. |
-| **4 — Semantic resolvers** | Run `SemanticResolver` callables that synthesise a single observable from multiple fields (e.g., A5-06: pick ILL1 or ILL2 based on range-select bit). |
+| **3 — Observable propagation** | For each field with `observable` set: copy `decoded[field.id]` → `values[observable]` as `ValueWithContext`. Translates spec vocabulary to semantic vocabulary. The same value goes to `field_values[field.id]`. An observable that several fields of the telegram carry (e.g. the sun west, south and east of A5-13-02) has no single value: it is left out of `values`, and only `field_values` holds the value of each field. |
+| **4 — Semantic resolvers** | Run `SemanticResolver` callables that synthesise a single observable from multiple fields (e.g., A5-06: pick ILL1 or ILL2 based on range-select bit). A resolver is skipped for an observable that a field of the telegram carries: the field takes precedence. |
 
 Note: `EEPMessage.decoded` holds per-field `ValueWithContext` objects (decoded value + unit + name) keyed by EEP field ID. `EEPMessage.values` holds the same type keyed by `Observable` — the semantic vocabulary used by observers. Raw integer field values are in `EEPMessage.raw`.
 

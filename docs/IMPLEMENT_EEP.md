@@ -219,7 +219,7 @@ A raw value that `range_enum` does not list, or that lies outside `range_min`…
 
 For an observable of kind `BINARY` (motion, contact, button, day/night), also give the field `true_values`: the raw values that mean `True`, e.g. `true_values=frozenset({1})`. The handler then reports a `bool`. Without it the observable would get the text of `range_enum`, and a text counts as true whatever it says. A test in `tests/test_two_state_values.py` fails for a `BINARY` field without `true_values`.
 
-**Several fields of the same observable in one telegram** (e.g. the sun intensity west, south and east of A5-13-02): `EEPMessage.values` holds only one of them, but `EEPMessage.field_values` keeps the value of each field by field ID. Give each field its own observer and entity, e.g. `scalar_factory(Observable.ILLUMINATION, entity_id="sun_west", field_id="SNW")`. Example: `eep/a5/a5_13.py`.
+**Several fields of the same observable in one telegram** (e.g. the sun intensity west, south and east of A5-13-02): `EEPMessage.values` leaves that observable out, as it has no single value, and `EEPMessage.field_values` holds the value of each field by field ID. Give each field its own observer and entity, e.g. `scalar_factory(Observable.ILLUMINATION, entity_id="sun_west", field_id="SNW")`. Example: `eep/a5/a5_13.py`.
 
 ---
 
@@ -248,6 +248,8 @@ EEPSpecification(
 ```
 
 `config` contains the device's per-device config (see §10). Return `None` to suppress the observable for this telegram.
+
+A field takes precedence over a resolver: the handler skips the resolver of an observable that a field of the received telegram carries, so that `EEPMessage.values` and `EEPMessage.field_values` never disagree. A profile may therefore take an observable from a field in one telegram and from a resolver in another (e.g. the switch state of A5-38-08.ELTAKO: the `CONF` field of the RPS confirmation, a resolver of the 4BS status). Leave the observable off the fields a resolver reads (`EEPDataField.observable=None`).
 
 ---
 

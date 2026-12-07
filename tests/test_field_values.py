@@ -7,6 +7,7 @@ import pytest
 from enocean_async import EEP, EURID, Observable, Observation
 from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
+from enocean_async.eep.message import ValueWithContext
 from enocean_async.eep.profile import EEPDataField, SimpleProfileSpecification
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
@@ -49,6 +50,19 @@ def test_every_field_of_one_observable_keeps_its_value():
 
     assert message.field_values["T1"].value == pytest.approx(10.0)
     assert message.field_values["T2"].value == pytest.approx(20.0)
+
+
+def test_an_observable_of_several_fields_has_no_single_value():
+    message = decode(TWO_TEMPERATURES, "0A140000")
+
+    assert Observable.TEMPERATURE not in message.values
+
+
+def test_an_observable_of_one_field_has_its_value_in_both():
+    message = decode(profile(temperature("T1", 0)), "0A000000")
+
+    assert message.values[Observable.TEMPERATURE].value == pytest.approx(10.0)
+    assert message.field_values == {"T1": message.values[Observable.TEMPERATURE]}
 
 
 def test_a_value_outside_the_valid_range_is_left_out():
@@ -100,6 +114,7 @@ def test_a5_13_01_keeps_the_sun_intensity_of_each_direction():
         "SNS": pytest.approx(20000.0),
         "SNE": pytest.approx(10000.0),
     }
+    assert Observable.ILLUMINATION not in message.values
 
 
 @pytest.mark.parametrize(
@@ -123,3 +138,26 @@ async def test_scalar_observer_reads_its_field(field_id: str, value: float | Non
     else:
         assert [o.entity for o in observations] == ["t"]
         assert observations[0].values[Observable.TEMPERATURE] == pytest.approx(value)
+
+
+def test_a_field_of_the_telegram_takes_precedence_over_a_resolver():
+    """values and field_values agree: the resolver of an observable that a field carries is skipped."""
+    spec = SimpleProfileSpecification(
+        eep=EEP("A5-02-05"),
+        name="test",
+        datafields=[temperature("T1", 0)],
+        semantic_resolvers={
+            Observable.TEMPERATURE: lambda _raw, _decoded, _config: ValueWithContext(
+                name="resolved", value=99.0, unit="°C"
+            ),
+            Observable.HUMIDITY: lambda _raw, _decoded, _config: ValueWithContext(
+                name="resolved", value=50.0, unit="%"
+            ),
+        },
+    )
+
+    message = decode(spec, "0A000000")
+
+    assert message.values[Observable.TEMPERATURE].value == pytest.approx(10.0)
+    assert message.field_values == {"T1": message.values[Observable.TEMPERATURE]}
+    assert message.values[Observable.HUMIDITY].value == pytest.approx(50.0)
