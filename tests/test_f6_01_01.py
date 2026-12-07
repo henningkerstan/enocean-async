@@ -206,3 +206,35 @@ async def test_fnsn55eb_takes_the_hold_threshold_of_its_config(gateway, module):
     await settle()
 
     assert events == [("button", "pressed"), ("button", "held"), ("button", "released")]
+
+
+# --- Eltako F1T55E ------------------------------------------------------------------------
+
+# The telegrams below were captured from an F1T55E-wg. It sends one telegram on press and one
+# on release, both with status 0x20, and nothing while the rocker is held.
+
+
+async def test_captured_short_press_of_an_f1t55e_is_a_click(gateway, module):
+    events = button_events(gateway)
+    gateway.add_device(SENDER, DEVICE_TYPES["ELTAKO/F1T55E"])
+
+    module.receive(telegram(0x10, 0x20))
+    await settle()
+    module.receive(telegram(0x00, 0x20))
+    await settle()
+
+    assert events == [("button", "pressed"), ("button", "clicked")]
+
+
+async def test_captured_long_press_of_an_f1t55e_is_held_and_released(gateway, module):
+    events = button_events(gateway)
+    gateway.add_device(
+        SENDER, DEVICE_TYPES["ELTAKO/F1T55E"], config={"hold_threshold": 0.1}
+    )
+
+    module.receive(telegram(0x10, 0x20))
+    await asyncio.sleep(0.2)
+    module.receive(telegram(0x00, 0x20))
+    await settle()
+
+    assert events == [("button", "pressed"), ("button", "held"), ("button", "released")]
