@@ -27,6 +27,9 @@ class Instructable(StrEnum):
     # Fan control (D2-20-02)
     SET_FAN_SPEED = "set_fan_speed"
 
+    # Valve actuators (A5-20-01)
+    SET_VALVE_POSITION = "set_valve_position"
+
     # Electronic switches and dimmers (D2-01)
     SET_SWITCH_OUTPUT = "set_switch_output"
     QUERY_ACTUATOR_STATUS = "query_actuator_status"

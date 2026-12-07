@@ -382,6 +382,8 @@ The types referenced by `EEPSpecification` that belong conceptually to the seman
 
 `uses_addressed_sending: bool` (default `True`) distinguishes destination-addressed devices (VLD / D2 family, use BaseID+0 + destination field) from sender-addressed devices (4BS actuators, learn the gateway's sender at teach-in time and filter by it). The gateway uses this flag at teach-in time to decide whether to allocate a dedicated sender slot from the pool.
 
+`answers_on_receipt: bool` (default `False`) marks a device that listens only right after it has sent, such as a battery powered valve actuator (A5-20-01). `send_command()` then sends nothing at once: the gateway keeps the command (in memory only) and, as soon as a telegram of the device's own RORG arrives, encodes it with the device's sender at that time and sends it addressed to the device, scheduled before the telegram is decoded, and again after each later one. A new command replaces the kept one; removing the device or changing its EEP drops it. In learning mode, a 4BS teach-in query of any registered device with the same EEP is answered too, so that a device added before (e.g. from a configuration) learns the sender the gateway uses for it. A device without a sender gets one then; no callback reports it, so a consumer that stores `sender_slot` reads it from the device's config afterwards.
+
 ### 3. Semantics Layer
 
 **Files:** `semantics/`

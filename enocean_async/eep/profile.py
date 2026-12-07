@@ -150,7 +150,10 @@ class EEPSpecification:
     """Bit offset of the telegram's extended command/message identifier within the EEP; either measured from left (if ecid_offset is non-negative) or from right (if ecid_offset is negative)."""
 
     telegrams: dict[int, EEPTelegram] = field(default_factory=dict)
-    """Dictionary of telegrams defined for this EEP, keyed by their command/message identifier, each with its own structure and data fields."""
+    """Dictionary of telegrams defined for this EEP, keyed by their command/message identifier, each with its own structure and data fields.
+
+    Without a command field (``cmd_size`` 0) a telegram is always decoded with key 0; a further key
+    can then hold a layout that is only sent, e.g. the command of A5-20-01 (key 1)."""
 
     semantic_resolvers: dict[Observable, SemanticResolver] = field(default_factory=dict)
     """Dict mapping Observable → resolver function. Each resolver receives (raw_values: dict[str, int],
@@ -191,6 +194,12 @@ class EEPSpecification:
     other and passed to the semantic resolvers; a telegram with a RORG that is neither the EEP's
     own nor listed here is decoded as before."""
 
+    answers_on_receipt: bool = False
+    """If True, the device listens only right after it has sent a telegram, as a battery powered
+    valve actuator (A5-20-01) does. ``Gateway.send_command()`` then sends nothing at once but keeps
+    the command as the device's answer, and the gateway sends it, addressed to the device, as soon
+    as the device's next telegram arrives, and again after every telegram after that."""
+
 
 @dataclass
 class SimpleProfileSpecification(EEPSpecification):
@@ -208,6 +217,7 @@ class SimpleProfileSpecification(EEPSpecification):
         uses_addressed_sending: bool = True,
         learn_telegram_payload: bytes | None = None,
         other_rorg_telegrams: dict[int, EEPTelegram] | None = None,
+        answers_on_receipt: bool = False,
     ):
         """Initialize a single-telegram EEP.
 
@@ -222,6 +232,7 @@ class SimpleProfileSpecification(EEPSpecification):
             uses_addressed_sending: See EEPSpecification.uses_addressed_sending.
             learn_telegram_payload: See EEPSpecification.learn_telegram_payload.
             other_rorg_telegrams: See EEPSpecification.other_rorg_telegrams.
+            answers_on_receipt: See EEPSpecification.answers_on_receipt.
         """
 
         super().__init__(
@@ -237,4 +248,5 @@ class SimpleProfileSpecification(EEPSpecification):
             uses_addressed_sending=uses_addressed_sending,
             learn_telegram_payload=learn_telegram_payload,
             other_rorg_telegrams=other_rorg_telegrams or {},
+            answers_on_receipt=answers_on_receipt,
         )
