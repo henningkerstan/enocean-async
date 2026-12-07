@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.3-dev0] — 2026-12-07
+## [0.20.3] — 2026-12-07
 
 ### New features
 - **New profile `A5-13-01` (weather station)**: it reads the weather telegram (dawn, outdoor temperature, wind speed, day/night, rain) and the sun intensity telegram of A5-13-02, which a device with A5-13-01 also sends; the telegrams of A5-13-03 to -06 are ignored. The entities `dawn`, `sun_west`, `sun_south` and `sun_east` report `illumination` in lx; `temperature`, `day_night` and the new observables `wind_speed` (m/s) and `rain` (True = rain) have their own entities. In the southern hemisphere the sensor facing north is still reported as `sun_south`. New variant `A5-13-01.ELTAKO` for the Eltako FWS61, which reports no day/night (its day/night bit is always 0) and scales the dawn sensor to 1000 lx; its teach-in selects the variant. Device catalog: Eltako FWS61. Contributed by eltakoal (#24).
