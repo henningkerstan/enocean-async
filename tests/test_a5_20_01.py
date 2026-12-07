@@ -9,6 +9,7 @@ from enocean_async import (
     BaseAddress,
     Gateway,
     SetValvePosition,
+    SetValveService,
     SetValveSetpoint,
 )
 from enocean_async.eep import EEP_SPECIFICATIONS
@@ -129,6 +130,93 @@ def test_wrong_set_point_or_room_temperature_is_refused(
 ):
     with pytest.raises(ValueError, match=reason):
         setpoint(setpoint_c, room_c)
+
+
+def encoded(instruction) -> str:
+    message = SPEC.encoders[instruction.action](instruction, {})
+    message.sender = SENDER
+    return HANDLER.encode(message).telegram_data.hex()
+
+
+@pytest.mark.parametrize(
+    ("instruction", "data"),
+    [
+        # sent to an FKS-SV in the capture: inverted 60 % went to 40 %; summer mode was taken;
+        # service with mounting position, close and initialisation as in its part 10
+        pytest.param(
+            SetValvePosition(position=60, inverted=True), "3c000208", id="inverted"
+        ),
+        pytest.param(
+            SetValvePosition(position=100, summer_mode=True), "64000808", id="summer"
+        ),
+        pytest.param(
+            SetValveService(position=50, mounting_position=True),
+            "32002108",
+            id="mounting",
+        ),
+        pytest.param(SetValveService(position=100, close=True), "64001108", id="close"),
+        pytest.param(
+            SetValveService(position=50, run_init=True), "32008108", id="run_init"
+        ),
+        # from the bits of the EEP and Eltako's sheet only, not sent to a device
+        pytest.param(
+            SetValveSetpoint(
+                setpoint=30, room_temperature=35, summer_mode=True, inverted=True
+            ),
+            "bf200e08",
+            id="set_point_summer_inverted",
+        ),
+        pytest.param(
+            SetValveService(position=40), "28000108", id="service_position_40"
+        ),
+    ],
+)
+def test_options_and_service_are_encoded(instruction, data: str):
+    assert encoded(instruction) == data
+
+
+@pytest.mark.parametrize(
+    ("instruction", "reason"),
+    [
+        (
+            SetValvePosition(position=50, summer_mode=1),
+            "summer_mode must be True or False",
+        ),
+        (
+            SetValvePosition(position=50, inverted="yes"),
+            "inverted must be True or False",
+        ),
+        (SetValveService(position=50, close=None), "close must be True or False"),
+        (
+            SetValveService(position=50, mounting_position=0),
+            "mounting_position must be True or False",
+        ),
+        (SetValveService(position=50, run_init="no"), "run_init must be True or False"),
+        (
+            SetValveSetpoint(setpoint=21, room_temperature=20, summer_mode=1),
+            "summer_mode must be True or False",
+        ),
+        (
+            SetValveSetpoint(setpoint=21, room_temperature=20, inverted=0),
+            "inverted must be True or False",
+        ),
+        (SetValveService(position=101), "outside 0 to 100"),
+        (SetValveService(position=12.5), "whole number"),
+    ],
+)
+def test_wrong_option_or_service_is_refused(instruction, reason: str):
+    with pytest.raises(ValueError, match=reason):
+        encoded(instruction)
+
+
+def test_service_entity_is_a_trigger():
+    entities = {e.id: e for e in SPEC.entities}
+
+    assert entities["valve_service"].entity_type == EntityType.TRIGGER
+    assert entities["valve_service"].actions == frozenset(
+        {Instructable.SET_VALVE_SERVICE}
+    )
+    assert INSTRUCTION_FOR[Instructable.SET_VALVE_SERVICE] is SetValveService
 
 
 def test_climate_entity_takes_the_set_point():
