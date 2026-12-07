@@ -15,6 +15,7 @@ These entries represent known physical products.
 | Eltako | F4T55E | F6-02-01 | Wireless 4-way pushbutton in E-Design55 (also F4T55EOR, without frame) | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | F4T55EB | F6-02-01 | Wireless 4-way pushbutton with battery in E-Design55 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | F4USM61B | F6-02-01 | Wireless 4-way universal transmitter module (factory setting); inputs E1 to E4 are buttons b0, b1, a0 and a1, opening a contact releases it | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | F6T55EB | F6-02-01 | Wireless 6-way pushbutton without wire; two rockers on one sender ID and the third on a second sender ID, to be added as two devices | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FABH130 | F6-02-01.ELTAKO.FABH130 | Wireless outdoor motion/brightness sensor; reports motion as set on the device (brightness threshold, follow-up time), not the brightness | `motion` | — |
 | Eltako | FABH65S | A5-08-01.ELTAKO | Wireless outdoor motion/brightness sensor | `supply_voltage`, `illumination`, `motion` | — |
 | Eltako | FAH65S | A5-06-01.ELTAKO | Wireless outdoor brightness sensor | `illumination` | — |

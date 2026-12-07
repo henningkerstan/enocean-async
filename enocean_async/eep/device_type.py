@@ -352,6 +352,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless 4-way pushbutton with battery in E-Design55",
     ),
     _Eltako(
+        "F6T55EB",
+        EEP("F6-02-01"),
+        "Wireless 6-way pushbutton without wire; two rockers on one sender ID and the third on a second sender ID, to be added as two devices",
+    ),
+    _Eltako(
         "FT4F", EEP("F6-02-01"), "Wireless flat pushbutton without battery or wire"
     ),
     _Eltako(
