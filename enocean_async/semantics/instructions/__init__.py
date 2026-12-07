@@ -13,7 +13,7 @@ from .fan import SetFanSpeed
 from .learn_telegram import LearnTelegram
 from .learning import LearningToggle
 from .switch import QueryActuatorMeasurement, QueryActuatorStatus, SetSwitchOutput
-from .valve import SetValvePosition
+from .valve import SetValvePosition, SetValveSetpoint
 
 _INSTRUCTIONS: list[type[Instruction]] = [
     CoverClose,
@@ -30,6 +30,7 @@ _INSTRUCTIONS: list[type[Instruction]] = [
     QueryActuatorStatus,
     SetSwitchOutput,
     SetValvePosition,
+    SetValveSetpoint,
     LearnTelegram,
     LearningToggle,
 ]
@@ -62,6 +63,7 @@ __all__ = [
     "QueryActuatorStatus",
     "SetSwitchOutput",
     "SetValvePosition",
+    "SetValveSetpoint",
     "LearnTelegram",
     "LearningToggle",
 ]

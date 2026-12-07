@@ -3,7 +3,14 @@
 from fake_esp3 import FakeESP3Module, install, settle
 import pytest
 
-from enocean_async import EEP, EURID, BaseAddress, Gateway, SetValvePosition
+from enocean_async import (
+    EEP,
+    EURID,
+    BaseAddress,
+    Gateway,
+    SetValvePosition,
+    SetValveSetpoint,
+)
 from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.eep.device_type import DeviceType
 from enocean_async.eep.handler import EEPHandler
@@ -77,6 +84,62 @@ def test_wrong_valve_position_is_refused(position, reason: str):
         command(position)
 
 
+def setpoint(setpoint: float, room: float) -> bytes:
+    message = SPEC.encoders[Instructable.SET_VALVE_SETPOINT](
+        SetValveSetpoint(setpoint=setpoint, room_temperature=room), {}
+    )
+    message.sender = SENDER
+    return HANDLER.encode(message).telegram_data
+
+
+@pytest.mark.parametrize(
+    ("setpoint_c", "room_c", "data"),
+    [
+        # the commands of the experiment with an FKS-SV (set point 30 °C): it closed, opened, closed
+        pytest.param(30, 40, "bf000408", id="room_40_closes"),
+        pytest.param(30, 15, "bf9f0408", id="room_15_opens"),
+        pytest.param(30, 35, "bf200408", id="room_35_closes"),
+        pytest.param(0, 0, "00ff0408", id="lowest"),
+        pytest.param(40, 40, "ff000408", id="highest"),
+        pytest.param(21.5, 20.3, "897e0408", id="fractions"),
+    ],
+)
+def test_set_point_is_encoded_with_the_inverted_room_temperature(
+    setpoint_c: float, room_c: float, data: str
+):
+    assert setpoint(setpoint_c, room_c).hex() == data
+
+
+@pytest.mark.parametrize(
+    ("setpoint_c", "room_c", "reason"),
+    [
+        (40.1, 20, "Set point 40.1 is outside 0 to 40"),
+        (-1, 20, "Set point -1 is outside"),
+        (21, 41, "Room temperature 41 is outside"),
+        (21, -0.5, "Room temperature -0.5 is outside"),
+        (float("nan"), 20, "Set point must be a number"),
+        (float("inf"), 20, "Set point must be a number"),
+        (21, float("-inf"), "Room temperature must be a number"),
+        (21, None, "Room temperature must be a number"),
+        (True, 20, "Set point must be a number"),
+    ],
+)
+def test_wrong_set_point_or_room_temperature_is_refused(
+    setpoint_c, room_c, reason: str
+):
+    with pytest.raises(ValueError, match=reason):
+        setpoint(setpoint_c, room_c)
+
+
+def test_climate_entity_takes_the_set_point():
+    entities = {e.id: e for e in SPEC.entities}
+
+    assert entities["climate"].entity_type == EntityType.CLIMATE
+    assert entities["climate"].actions == frozenset({Instructable.SET_VALVE_SETPOINT})
+    assert entities["climate"].observables == frozenset()
+    assert INSTRUCTION_FOR[Instructable.SET_VALVE_SETPOINT] is SetValveSetpoint
+
+
 def test_valve_position_entity_is_a_valve():
     entities = {e.id: e for e in SPEC.entities}
 
@@ -146,6 +209,28 @@ async def test_command_is_kept_and_sent_as_the_answer_to_each_status(gateway, mo
 
 async def test_a_new_command_replaces_the_kept_one(gateway, module):
     await gateway.send_command(VALVE, SetValvePosition(position=50))
+    await gateway.send_command(VALVE, SetValvePosition(position=100))
+
+    await receive(module, AT_50)
+
+    assert sent(module) == [(str(SENDER), str(VALVE), "64000008")]
+
+
+async def test_set_point_is_kept_and_replaces_a_valve_position(gateway, module):
+    await gateway.send_command(VALVE, SetValvePosition(position=50))
+    await gateway.send_command(
+        VALVE, SetValveSetpoint(setpoint=30, room_temperature=15)
+    )
+
+    await receive(module, AT_100)
+
+    assert sent(module) == [(str(SENDER), str(VALVE), "bf9f0408")]
+
+
+async def test_valve_position_replaces_a_kept_set_point(gateway, module):
+    await gateway.send_command(
+        VALVE, SetValveSetpoint(setpoint=30, room_temperature=15)
+    )
     await gateway.send_command(VALVE, SetValvePosition(position=100))
 
     await receive(module, AT_50)
