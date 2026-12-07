@@ -1,4 +1,4 @@
-"""Tests for the Eltako variants of A5-38-08: the relays and the RPS confirmations of relays and dimmers."""
+"""Tests for the Eltako variants of A5-38-08: the relays, the RPS confirmations of relays and dimmers, and the twilight switch of the FHD60SB."""
 
 import asyncio
 
@@ -9,6 +9,7 @@ from enocean_async import EEP, EURID, Gateway, LearnTelegram, Observable, Observ
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
+from enocean_async.protocol.erp1.fourbs import FourBSTeachInTelegram
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 from enocean_async.semantics.instructable import Instructable
@@ -17,6 +18,7 @@ from enocean_async.semantics.instructions.central_command import CentralSwitch
 SENDER = EURID("01:02:03:04")
 RELAY = EEP("A5-38-08.ELTAKO.FSR")
 DIMMER = EEP("A5-38-08.ELTAKO")
+TWILIGHT_SWITCH = EEP("A5-38-08.ELTAKO.TF")
 
 # the RPS confirmation of the Eltako telegram list: 0x70 on, 0x50 off
 ON = 0x70
@@ -130,6 +132,51 @@ def test_relay_is_listed(model: str):
 
     assert device_type.manufacturer == Manufacturer.ELTAKO
     assert device_type.eep == RELAY
+
+
+# --- twilight switch of the FHD60SB -------------------------------------------------------
+
+# An FHD60SB sent its twilight switch from a sender ID of its own: 01 00 00 09 when it got
+# dark, 01 00 00 08 when it got bright, after the learn telegram E0 40 0D 80.
+
+
+def fourbs(data: str) -> ERP1Telegram:
+    return ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
+
+
+@pytest.mark.parametrize(
+    ("data", "on"),
+    [
+        pytest.param("01000009", True, id="dark"),
+        pytest.param("01000008", False, id="bright"),
+    ],
+)
+async def test_captured_twilight_switch_of_an_fhd60sb(data: str, on: bool):
+    assert await observe(TWILIGHT_SWITCH, fourbs(data)) == {"twilight_switch": on}
+
+
+def test_twilight_switch_ignores_the_unlock_telegram():
+    # Eltako telegram list, page T-11: DB0 0x28 unlocks, it is not a switching state
+    assert values(TWILIGHT_SWITCH, fourbs("01000028")) == {}
+
+
+def test_twilight_switch_ignores_a_dimming_telegram():
+    assert values(TWILIGHT_SWITCH, fourbs("02320009")) == {}
+
+
+def test_twilight_switch_is_a_binary_sensor():
+    (entity,) = EEP_SPECIFICATIONS[TWILIGHT_SWITCH].entities
+
+    assert entity.id == "twilight_switch"
+    assert entity.entity_type.value == "binary"
+
+
+def test_captured_teach_in_of_the_twilight_switch_names_a5_38_08():
+    # the same learn telegram as the Eltako dimmers and relays: learning mode takes it for the
+    # dimmer, so the catalog entry ELTAKO/FHD60SB/A5-38-08 is chosen by hand
+    teach_in = FourBSTeachInTelegram.from_erp1(fourbs("E0400D80"))
+
+    assert teach_in.eep == EEP("A5-38-08", Manufacturer.ELTAKO)
 
 
 # --- at the gateway -----------------------------------------------------------------------

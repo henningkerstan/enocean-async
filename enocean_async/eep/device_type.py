@@ -30,6 +30,8 @@ class DeviceType:
 
     A product whose operating modes send different EEPs has one entry per mode: the
     entry for its factory setting has ``mode=None``, each other entry names its mode.
+    A product that sends a second EEP from a sender ID of its own has an entry for it
+    too, named after that EEP.
     """
 
     manufacturer: Manufacturer | None
@@ -38,7 +40,8 @@ class DeviceType:
     description: str = ""
     mode: str | None = None
     """Short name of the operating mode this entry describes, e.g. the EEP the product is
-    switched to; ``None`` for the factory setting. Part of :attr:`id` when set."""
+    switched to, or the EEP the product sends from a second sender ID; ``None`` for the
+    factory setting. Part of :attr:`id` when set."""
 
     @property
     def id(self) -> str:
@@ -136,7 +139,13 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FHD60SB",
         EEP("A5-06-01", Manufacturer.ELTAKO),
-        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery (operating mode FAH)",
+        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, brightness (FAH mode); its twilight switch (TF mode) is sent at the same time from a second sender ID",
+    ),
+    _Eltako(
+        "FHD60SB",
+        EEP("A5-38-08.ELTAKO.TF"),
+        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, twilight switch (TF mode, on when dark), sent at the same time as the brightness from a second sender ID",
+        mode="A5-38-08",
     ),
     _Eltako(
         "FABH65S",

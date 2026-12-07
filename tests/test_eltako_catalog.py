@@ -193,6 +193,9 @@ A5_04_SENSORS = ("FFT55EB", "FFT60SB", "FTFB", "FTFSB")
         # the four manuals: A5-04-02 as delivered, A5-04-03 by jumper or slide switch
         *((f"ELTAKO/{model}", "A5-04-02") for model in A5_04_SENSORS),
         *((f"ELTAKO/{model}/A5-04-03", "A5-04-03") for model in A5_04_SENSORS),
+        # telegram list, page T-11: brightness (FAH) and twilight switch (TF) from two IDs
+        ("ELTAKO/FHD60SB", "A5-06-01.ELTAKO"),
+        ("ELTAKO/FHD60SB/A5-38-08", "A5-38-08.ELTAKO.TF"),
         # F4USM61B manual: mode 1 (factory setting), rocker codes from one ID
         ("ELTAKO/F4USM61B", "F6-02-01"),
     ],
