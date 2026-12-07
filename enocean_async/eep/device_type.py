@@ -449,6 +449,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-01-01"),
         "Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed",
     ),
+    # --- energy meters (A5-12-01)
+    _Eltako(
+        "FASWZ-16A",
+        EEP("A5-12-01"),
+        "Wireless outdoor socket energy meter; reports consumption and power, not yet its reading of delivered energy (sent as tariff 1)",
+    ),
     # --- water
     _Eltako(
         "FSM60B",
