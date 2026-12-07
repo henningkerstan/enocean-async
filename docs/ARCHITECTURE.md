@@ -283,6 +283,7 @@ EEPMessage
   .raw      {field_id → int}                ← EEP spec vocabulary raw bits: "TMP", "ILL1", "R1"
   .decoded  {field_id → ValueWithContext}   ← EEP spec vocabulary decoded: "TMP", "ILL1", "R1"
   .values   {observable → ValueWithContext} ← semantic vocabulary: TEMPERATURE, ILLUMINATION
+  .field_values {field_id → ValueWithContext} ← the same values by field: "SNW", "SNS", "SNE"
     │ Observer.decode()  (one call per observer in device.observers)
     ├── ScalarObserver(observable=TEMPERATURE) → reads values[TEMPERATURE]
     ├── ScalarObserver(observable=ILLUMINATION) → reads values[ILLUMINATION]
@@ -305,8 +306,8 @@ The `EEPHandler` runs four passes during decode:
 |------|---------|
 | **1 — Raw extraction** | Read every field's raw int from the telegram bitstring into a scratch dict. Done first so interdependent scale functions have full context. |
 | **2 — Value decoding** | Apply enum lookup or linear scaling per field → `EEPMessage.decoded[field.id]` as `ValueWithContext(value, unit, name)`. |
-| **3 — Observable propagation** | For each field with `observable` set: copy `decoded[field.id]` → `values[observable]` as `ValueWithContext`. Translates spec vocabulary to semantic vocabulary. |
-| **4 — Semantic resolvers** | Run `SemanticResolver` callables that synthesise a single observable from multiple fields (e.g., A5-06: pick ILL1 or ILL2 based on range-select bit). |
+| **3 — Observable propagation** | For each field with `observable` set: copy `decoded[field.id]` → `values[observable]` as `ValueWithContext`. Translates spec vocabulary to semantic vocabulary. The same value goes to `field_values[field.id]`. An observable that several fields of the telegram carry (e.g. the sun west, south and east of A5-13-02) has no single value: it is left out of `values`, and only `field_values` holds the value of each field. |
+| **4 — Semantic resolvers** | Run `SemanticResolver` callables that synthesise a single observable from multiple fields (e.g., A5-06: pick ILL1 or ILL2 based on range-select bit). A resolver is skipped for an observable that a field of the telegram carries: the field takes precedence. |
 
 Note: `EEPMessage.decoded` holds per-field `ValueWithContext` objects (decoded value + unit + name) keyed by EEP field ID. `EEPMessage.values` holds the same type keyed by `Observable` — the semantic vocabulary used by observers. Raw integer field values are in `EEPMessage.raw`.
 
@@ -398,7 +399,7 @@ Key semantic types:
 
 Each `Observer` subclass interprets a decoded `EEPMessage` for one specific entity and emits `Observation` objects.
 
-- **`ScalarObserver`** (`observers/scalar.py`): Generic, parameterised by `observable` and `entity_id`. Reads `message.entities[observable]` and emits an `Observation`. Covers all plain scalar observables (temperature, illumination, motion, voltage, window state, …).
+- **`ScalarObserver`** (`observers/scalar.py`): Generic, parameterised by `observable` and `entity_id`. Reads `message.entities[observable]`, or with `field_id` `message.field_values[field_id]`, and emits an `Observation`. Covers all plain scalar observables (temperature, illumination, motion, voltage, window state, …).
 - **`CoverObserver`** (`observers/cover.py`): Stateful: takes the received position and angle values, infers `cover_state` from successive position deltas, and schedules a `loop.call_later()` timer handle to emit `stopped` after 1.5 s of radio silence. `stop()` cancels the timer. Emits one `Observation` with `entity_id="cover"` and `values={POSITION: …, ANGLE: …, COVER_STATE: …}`.
 - **`ButtonObserver` / `F6_02_01_02_ButtonObserver` / `F6_01_01_ButtonObserver`** (`observers/button.py`): Stateful: decodes the telegrams of rocker switches and push buttons into button events using `loop.call_later()` hold and release-timeout timer handles. `stop()` cancels all pending handles. Each button emits an `Observation` with its own `entity_id` (`"a0"`, `"b0"`, …; the one push button of F6-01-01 is `"button"`). Event semantics: `pressed` fires immediately on press; `clicked` fires on release if the hold timer has not fired yet; `held` fires when the hold threshold elapses while still pressed; `released` fires only after a hold — it is not emitted for short presses. This makes the event pairs semantically distinct: `pressed`/`clicked` bracket a tap, (`pressed`/)`held`/`released` bracket a hold. The hold threshold and the release timeout come from the device's config entities `hold_threshold` (default 0.4 s) and `release_timeout` (default 10 s; 0 for no timeout, for a switch or contact that stays closed): the gateway hands the device config to every observer with `Observer.apply_config()`, once the device is set up and whenever a config value changes.
 - **`MetaDataObserver`** (`observers/metadata.py`): Emits RSSI, last-seen timestamp, and telegram count as separate `Observation` objects. Always prepended to a device's observer list by the gateway.
