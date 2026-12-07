@@ -396,6 +396,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     ),
     # --- switches and transmitter modules that send the rocker codes (F6-02-01)
     _Eltako(
+        "FS55E",
+        EEP("F6-02-01"),
+        "Wireless switch without battery or wire in E-Design55; top is button b0, bottom button b1, with no release telegram",
+    ),
+    _Eltako(
         "FSM61",
         EEP("F6-02-01"),
         "Wireless 2-fold transmitter module; input A1 is button b0, input A3 button b1, opening the contact releases it",

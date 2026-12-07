@@ -114,3 +114,30 @@ def test_captured_presence_telegram_of_an_f6t55eb():
     # the telegram carries none, so only the presence is reported
     assert message.decoded["SVC"].value == pytest.approx(3.24)
     assert {o: v.value for o, v in message.values.items()} == {Observable.MOTION: True}
+
+
+# --- Eltako FS55E, captured from a device --------------------------------------------------
+
+# An FS55E-wg sends 0x76 when switched to the top and 0x56 to the bottom, status 0x30, from
+# its own ID, and never a release telegram (26 switchings).
+FS55E = EURID("00:3D:79:07")
+
+
+def test_fs55e_is_listed_with_f6_02_01():
+    device_type = DEVICE_TYPES["ELTAKO/FS55E"]
+
+    assert device_type.manufacturer == Manufacturer.ELTAKO
+    assert device_type.eep == EEP("F6-02-01")
+
+
+@pytest.mark.parametrize(
+    ("data", "button"), [(0x76, "b0"), (0x56, "b1")], ids=["top", "bottom"]
+)
+def test_captured_switching_of_an_fs55e(data: int, button: str):
+    handler = EEPHandler(EEP_SPECIFICATIONS[DEVICE_TYPES["ELTAKO/FS55E"].eep])
+
+    message = handler.decode(ERP1Telegram(RORG.RORG_RPS, bytes([data]), FS55E, 0x30))
+
+    assert message.decoded["R1"].value == button
+    assert message.decoded["EB"].value == "pressed"
+    assert message.decoded["SA"].value == "No 2nd action"

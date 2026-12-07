@@ -56,6 +56,7 @@ These entries represent known physical products.
 | Eltako | FPE-1 | F6-01-01 | Wireless position switch without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FR62 | A5-38-08.ELTAKO.FSR | Wireless relay actuator, 1 contact 10A | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FR62NP | A5-38-08.ELTAKO.FSR | Wireless relay actuator, 1 NO/NC contact 10A | `switch`, `learn_telegram` | `central_switch` |
+| Eltako | FS55E | F6-02-01 | Wireless switch without battery or wire in E-Design55; top is button b0, bottom button b1, with no release telegram | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FSB61 | A5-3F-7F.ELTAKO.FSB | Wireless actuator without N-connection for shading elements and roller shutters | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
 | Eltako | FSB61NP | A5-3F-7F.ELTAKO.FSB | Wireless actuator for shading elements and roller shutters | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
 | Eltako | FSB71 | A5-3F-7F.ELTAKO.FSB | Wireless actuator for shading elements and roller shutters, 230V | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
