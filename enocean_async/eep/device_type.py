@@ -434,6 +434,24 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-02-01"),
         "Wireless 4-way universal transmitter module (factory setting); inputs E1 to E4 are buttons b0, b1, a0 and a1, opening a contact releases it",
     ),
+    _Eltako(
+        "F4USM61B",
+        EEP("A5-08-01", Manufacturer.ELTAKO),
+        "Wireless 4-way universal transmitter module, jumper 2 (mode 3): motion detector contacts on E1 and E3, each sent from its own sender ID and added as a device; the brightness is always 0",
+        mode="A5-08-01",
+    ),
+    _Eltako(
+        "F4USM61B",
+        EEP("D5-00-01"),
+        "Wireless 4-way universal transmitter module, jumper 3 (mode 4): window/door contacts on E1 and E3, each sent from its own sender ID and added as a device",
+        mode="D5-00-01",
+    ),
+    _Eltako(
+        "F4USM61B",
+        EEP("A5-07-01"),
+        "Wireless 4-way universal transmitter module, jumpers 1, 2 and 3 (mode 8): motion detector contacts on E1 and E3, each sent from its own sender ID and added as a device; motion every 60 s while a contact is closed, but no telegram for the end of a motion, so it is not reported as cleared; the battery voltage it sends is marked as not valid and not shown",
+        mode="A5-07-01",
+    ),
     # --- pushbuttons and sensors without rocker (F6-01-01)
     _Eltako("F1T55E", EEP("F6-01-01"), "Wireless 1-way pushbutton in E-Design55"),
     _Eltako(
