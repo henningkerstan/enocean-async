@@ -1,6 +1,6 @@
 import asyncio
 from collections.abc import Coroutine, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import logging
 import time
 from typing import Any, Callable, cast
@@ -16,6 +16,7 @@ from .eep.device_type import DeviceType
 from .eep.handler import EEPHandler
 from .eep.id import EEP
 from .eep.message import EEPMessage
+from .eep.profile import EEPSpecification
 from .protocol.erp1.fourbs import (
     FourBSLearnStatus,
     FourBSLearnType,
@@ -180,10 +181,12 @@ class SendResult:
     """Result of sending a packet to the EnOcean module."""
 
     response: ResponseTelegram | None
-    """Response of the module; ``None`` if it did not answer within 500 ms, or if nothing was sent."""
+    """Response of the module; ``None`` if it did not answer within 500 ms, or if nothing was sent
+    (also when a command is kept as a device's answer, see ``EEPSpecification.answers_on_receipt``)."""
 
     duration_ms: float | None
-    """Time from sending to the response (or to the timeout) in ms; ``None`` if nothing was sent because the gateway is not connected."""
+    """Time from sending to the response (or to the timeout) in ms; ``None`` if nothing was sent:
+    because the gateway is not connected, or because a command is kept as a device's answer."""
 
 
 def _config_value_error(entity: Entity, value: Any) -> str | None:
@@ -303,6 +306,11 @@ class Gateway:
         # senders promised in a UTE teach-in response that the module has not sent yet, by device:
         # the device is registered only once the response is out, and its slot is not given away meanwhile
         self.__pending_ute_senders: dict[DeviceAddress, SenderAddress] = {}
+        # commands kept as the answer for devices that listen only right after they have sent
+        # (answers_on_receipt), with the sender given to send_command(), if any
+        self.__answers: dict[
+            DeviceAddress, tuple[Instruction, SenderAddress | None]
+        ] = {}
         self.__observation_callbacks: list[ObservationCallback] = []
 
         # callbacks
@@ -854,7 +862,12 @@ class Gateway:
                     or falls back to the gateway's base ID.
 
         Returns:
-            SendResult with the response and duration.
+            SendResult with the response and duration. For a device that listens only right after
+            it has sent (``EEPSpecification.answers_on_receipt``), nothing is sent at once: the
+            command is kept and sent as the answer to each of the device's telegrams; the result
+            then has neither a response nor a duration. The command is kept in memory only: after
+            a restart of the gateway it has to be sent again. A sender given here stays with the
+            kept command, also if the device is taught another sender later.
 
         Raises:
             ValueError: If the device is unknown, or the command is not supported by its EEP.
@@ -864,6 +877,7 @@ class Gateway:
         device = self.__devices.get(destination)
         if device is None:
             raise ValueError(f"Unknown device {destination}: call add_device() first")
+        explicit_sender = sender
 
         eep_id = device.eep
 
@@ -949,11 +963,22 @@ class Gateway:
 
         message: EEPMessage = spec.encoders[command.action](command, device.config)
         message.sender = sender
-        # Only set a device-specific destination for addressed EEPs (e.g. VLD/D2).
-        if spec.uses_addressed_sending:
+        # Only set a device-specific destination for addressed EEPs (e.g. VLD/D2), and for an
+        # answer, which goes to the one device that has just sent.
+        if spec.uses_addressed_sending or spec.answers_on_receipt:
             message.destination = destination
 
         erp1 = self.__eep_handlers[eep_id].encode(message)
+        if spec.answers_on_receipt:
+            # Encoded above to refuse a wrong command now; encoded again for each answer, with
+            # the device's sender at that time.
+            # a copy, so that a later change to the caller's command does not change the kept one
+            self.__answers[destination] = (replace(command), explicit_sender)
+            self._logger.info(
+                f"Kept {command.action} for {destination}; it is sent as the answer to the "
+                "device's next telegram."
+            )
+            return SendResult(response=None, duration_ms=None)
         return await self.send_esp3_packet(erp1.to_esp3())
 
     def connection_made(self) -> None:
@@ -1150,6 +1175,7 @@ class Gateway:
         for observer in device.capabilities:
             observer.stop()
         del self.__devices[device.address]
+        self.__answers.pop(device.address, None)
 
         self.add_device(
             device.address,
@@ -1422,6 +1448,7 @@ class Gateway:
             for observer in self.__devices[address].capabilities:
                 observer.stop()
             del self.__devices[address]
+            self.__answers.pop(address, None)
             self.__known_senders.pop(address, None)
             self._logger.info(f"Removed device with address {address}")
         else:
@@ -1961,6 +1988,14 @@ class Gateway:
         eep_id = sender_device.eep
         device_config = sender_device.config
 
+        # Answer first: the device listens only for a moment after it has sent. The answer is
+        # scheduled before the telegram is decoded, so a telegram that cannot be decoded is
+        # answered too.
+        if erp1.sender in self.__answers and erp1.rorg == RORG(eep_id.rorg):
+            answer = self.__encode_answer(sender_device, *self.__answers[erp1.sender])
+            if answer is not None:
+                self.__create_tracked_task(self.__send_answer(answer))
+
         if eep_id not in self.__eep_handlers:
             self._logger.debug(
                 f"Failed to decode ERP1 telegram to EEP message: No EEP handler for {eep_id}."
@@ -2069,6 +2104,50 @@ class Gateway:
         finally:
             if device_address is not None:
                 self.__pending_ute_senders.pop(device_address, None)
+
+    def __encode_answer(
+        self, device: Device, command: Instruction, sender: SenderAddress | None
+    ) -> ERP1Telegram | None:
+        """Encode a kept command as the answer to a device, from its sender at this time."""
+        sender = sender or device.sender or self.__resolve_default_sender()
+        if sender is None:
+            self._logger.warning(
+                f"No sender for the answer to {device.address}; not answered."
+            )
+            return None
+        try:
+            message = EEP_SPECIFICATIONS[device.eep].encoders[command.action](
+                command, device.config
+            )
+            message.sender = sender
+            message.destination = device.address
+            return self.__eep_handlers[device.eep].encode(message)
+        except (KeyError, ValueError) as e:
+            self._logger.warning(
+                f"Failed to encode the answer to {device.address}: {e}"
+            )
+            return None
+
+    async def __send_answer(self, answer: ERP1Telegram) -> None:
+        """Send the answer kept for a device that has just sent a telegram."""
+        try:
+            send_result = await self.send_esp3_packet(answer.to_esp3())
+        except Exception as e:
+            self._logger.warning(
+                f"Failed to send the answer to {answer.destination}: {e}"
+            )
+            return
+        if (
+            send_result.response is None
+            or send_result.response.return_code != ResponseCode.OK
+        ):
+            self._logger.warning(
+                f"Failed to send the answer to {answer.destination}. Send result: {send_result}"
+            )
+            return
+        self._logger.debug(
+            f"Sent the answer {answer.telegram_data.hex()} to {answer.destination}."
+        )
 
     async def __send_4bs_teach_in_response(
         self, response: FourBSTeachInTelegram
@@ -2367,6 +2446,19 @@ class Gateway:
             )
         return BaseAddress(int(self.__base_id) + offset)
 
+    def __teach_in_sender(
+        self, spec: EEPSpecification | None, address: DeviceAddress
+    ) -> SenderAddress:
+        """Return the sender a device learns at its teach-in: a slot of its own if it is sender-addressed."""
+        if spec is not None and not spec.uses_addressed_sending:
+            try:
+                return self.__next_available_sender()
+            except RuntimeError:
+                self._logger.warning(
+                    f"4BS teach-in from {address}: no sender slots available; falling back to base ID."
+                )
+        return self.__learning_sender
+
     def __handle_4bs_teach_in_telegram(self, erp1: ERP1Telegram) -> None:
         if not self.__is_learning:
             self._logger.debug(
@@ -2417,6 +2509,16 @@ class Gateway:
                 f"4BS re-teach-in from {erp1.sender}: device already registered; checking if EEP matches."
             )
             if eep is not None and self.__teach_in_matches(existing.eep, eep):
+                # a device added before (e.g. from a configuration) without a sender of its own gets
+                # one now, so that it learns the sender the gateway uses for it
+                if existing.sender is None:
+                    existing.sender = self.__teach_in_sender(
+                        EEP_SPECIFICATIONS.get(existing.eep), erp1.sender
+                    )
+                    if self.__base_id is not None:
+                        existing.config["sender_slot"] = _sender_to_slot_string(
+                            existing.sender, self.__base_id
+                        )
                 self._logger.info(
                     f"4BS re-teach-in from {erp1.sender}: received EEP {teach_in_telegram.eep} matches existing registration ({existing.eep}); registration unchanged."
                 )
@@ -2464,17 +2566,7 @@ class Gateway:
 
         # unlike UTE, a 4BS teach-in query does not say whether the device waits for the response
         # (a sensor sends the same query and never listens), so the device is registered at once
-        sender: SenderAddress
-        if not spec.uses_addressed_sending:
-            try:
-                sender = self.__next_available_sender()
-            except RuntimeError:
-                self._logger.warning(
-                    f"4BS teach-in from {erp1.sender}: no sender slots available; falling back to base ID."
-                )
-                sender = self.__learning_sender
-        else:
-            sender = self.__learning_sender
+        sender = self.__teach_in_sender(spec, erp1.sender)
         self.add_device(
             address=erp1.sender, device_type=DeviceType.generic(eep), sender=sender
         )
