@@ -26,6 +26,7 @@ These entries represent known physical products.
 | Eltako | FD62NPN | A5-38-08.ELTAKO | Wireless universal dimming actuator | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FFG7B | A5-14-09 | Wireless window handle sensor (factory setting) | `supply_voltage`, `window_state` | — |
 | Eltako | FFG7B | F6-10-00.ELTAKO | Wireless window handle sensor, switched with the magnet to window handle telegrams (F6-10-00), with or without cyclic sending | `window_state` | — |
+| Eltako | FFKB | D5-00-01.ELTAKO | Wireless window/door contact | `contact_state`, `battery_voltage`, `energy_storage_voltage` | — |
 | Eltako | FFT55EB | A5-04-02 | Wireless humidity temperature sensor in E-Design55 (factory setting) | `humidity`, `temperature` | — |
 | Eltako | FFT55EB | A5-04-03 | Wireless humidity temperature sensor in E-Design55, jumper on both pins (A5-04-03) | `humidity`, `temperature` | — |
 | Eltako | FFT60SB | A5-04-02 | Wireless humidity temperature sensor indoors and outdoors with solar cell and battery (factory setting) | `humidity`, `temperature` | — |
@@ -73,6 +74,7 @@ These entries represent known physical products.
 | Eltako | FTFSB | A5-04-02 | Wireless temperature+humidity sensor with solar cell and battery (factory setting) | `humidity`, `temperature` | — |
 | Eltako | FTFSB | A5-04-03 | Wireless temperature+humidity sensor with solar cell and battery, slide switch set to A5-04-03 | `humidity`, `temperature` | — |
 | Eltako | FTK | D5-00-01 | Wireless window/door contact with solar cell | `contact_state` | — |
+| Eltako | FTKB | D5-00-01.ELTAKO | Wireless window/door contact with solar cell and battery | `contact_state`, `battery_voltage`, `energy_storage_voltage` | — |
 | Eltako | FTKE | F6-10-00.ELTAKO | Wireless window/door contact with energy generator | `window_state` | — |
 | Eltako | FTR55EHB | A5-10-06.ELTAKO | Wireless temperature controller 55x55mm with hand wheel and battery in E-Design55 (operating mode FHK) | `temperature_setpoint`, `temperature` | — |
 | Eltako | FTR55ESB | A5-10-06.ELTAKO | Wireless temperature controller in E-Design55 (operating mode FHK) | `temperature_setpoint`, `temperature` | — |
@@ -225,6 +227,7 @@ These entries cover any device implementing the given EEP.
 | D2-05-02 | Blinds control for position and angle – Type 0x02 – 1 channel, reduced command set | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle` |
 | D2-20-02 | Fan control, type 0x02 | `fan` | `set_fan_speed` |
 | D5-00-01 | Single Input Contact | `contact_state` | — |
+| D5-00-01.ELTAKO | Single input contact (Eltako FFKB, FTKB) | `contact_state`, `battery_voltage`, `energy_storage_voltage` | — |
 | F6-01-01 | Push button | `button`, `hold_threshold`, `release_timeout` | — |
 | F6-02-01 | Light and blind control – application style 1 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | F6-02-01.ELTAKO.FABH130 | Motion sensor (Eltako FABH130) | `motion` | — |
