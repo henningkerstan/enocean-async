@@ -18,7 +18,7 @@ Steps:
 2. **Check the merge into today's main.**
    - `git fetch origin` and `git fetch origin pull/N/head:refs/pr-check/N --force`.
    - Merge in a temporary worktree outside the repository: `git worktree add --detach <tmp> origin/main`, then `git merge --no-edit refs/pr-check/N`.
-   - On a clean merge run `pytest -q`, `ruff check .` and `ruff format --check enocean_async`, as CI does.
+   - On a clean merge run `python -m pytest -q`, `ruff check .` and `ruff format --check enocean_async`, as CI does. Use `python -m pytest`, not `pytest`: the `pytest` command imports `enocean_async` from the editable install, i.e. the maintainer's checkout, and so would not test the merge.
    - On a conflict, name the files and show the conflict.
    - Remove the worktree and the `refs/pr-check/N` ref afterwards.
 
