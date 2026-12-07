@@ -495,6 +495,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         mode="A5-30-01",
     ),
     _Eltako(
+        "FSM60B",
+        EEP("F6-02-01.ELTAKO.FSM60B"),
+        "Transmitter module with batteries; for the water probe FWS60, jumper on position 1 or 2 (pushbutton telegrams): water is reported at once, dry only when the module sends again; a press of its LRN button is first reported as water",
+        mode="F6-02-01",
+    ),
+    _Eltako(
         "FWS81",
         EEP("F6-05-01", Manufacturer.ELTAKO),
         "Wireless water sensor with swelling discs",

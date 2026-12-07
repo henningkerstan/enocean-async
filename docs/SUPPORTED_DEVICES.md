@@ -68,6 +68,7 @@ These entries represent known physical products.
 | Eltako | FSG71 | A5-38-08.ELTAKO | Wireless actuator dimmer switch controller; 1-10V | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FSM60B | A5-30-03.ELTAKO.FSM60B | Transmitter module with batteries; for the water probe FWS60 (factory setting) | `water_detected` | — |
 | Eltako | FSM60B | A5-30-01.ELTAKO.FSM60B | Transmitter module with batteries; for the water probe FWS60, jumper on position 4 (reports the battery) | `battery_low`, `water_detected` | — |
+| Eltako | FSM60B | F6-02-01.ELTAKO.FSM60B | Transmitter module with batteries; for the water probe FWS60, jumper on position 1 or 2 (pushbutton telegrams): water is reported at once, dry only when the module sends again; a press of its LRN button is first reported as water | `water_detected` | — |
 | Eltako | FSM61 | F6-02-01 | Wireless 2-fold transmitter module; input A1 is button b0, input A3 button b1, opening the contact releases it | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FSMTB | F6-02-01 | Wireless transmitter module for key switches and industrial pushbuttons, with battery; key right is button b0, key left button b1, the centre position releases it | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FSR61 | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
@@ -240,6 +241,7 @@ These entries cover any device implementing the given EEP.
 | F6-01-01 | Push button | `button`, `hold_threshold`, `release_timeout` | — |
 | F6-02-01 | Light and blind control – application style 1 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | F6-02-01.ELTAKO.FABH130 | Motion sensor (Eltako FABH130) | `motion` | — |
+| F6-02-01.ELTAKO.FSM60B | Water sensor (Eltako FSM60B) | `water_detected` | — |
 | F6-02-02 | Light and blind control – application style 2 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | F6-05-01 | Liquid leakage sensor (mechanic harvester) | `water_detected` | — |
 | F6-05-01.ELTAKO | Liquid leakage sensor (Eltako FWS81) | `water_detected` | — |
