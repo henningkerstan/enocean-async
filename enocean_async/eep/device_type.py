@@ -156,6 +156,17 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako("FB65B", EEP("A5-07-01"), "Wireless motion sensor"),
     _Eltako("FB55EB", EEP("A5-07-01"), "Wireless motion sensor in E-Design55"),
     _Eltako(
+        "FBHT55ESB",
+        EEP("A5-08-01.ELTAKO.FBHT55ESB"),
+        "Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery (protocol A5-08-01 FBH, the factory setting, or A5-08-01 EnOcean); after changing the protocol in its menu, add it again with the matching entry",
+    ),
+    _Eltako(
+        "FBHT55ESB",
+        EEP("A5-07-01"),
+        "Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery, protocol A5-07-01 TF set in its menu (motion only)",
+        mode="A5-07-01",
+    ),
+    _Eltako(
         "FABH130",
         EEP("F6-02-01.ELTAKO.FABH130"),
         "Wireless outdoor motion/brightness sensor; reports motion as set on the device (brightness threshold, follow-up time), not the brightness",
