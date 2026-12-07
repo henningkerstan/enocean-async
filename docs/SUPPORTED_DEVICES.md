@@ -184,7 +184,7 @@ These entries cover any device implementing the given EEP.
 | A5-12-03 | Automated meter reading (AMR), water | `water_volume`, `water_flow` | — |
 | A5-14-09 | Window/door sensor with states open/closed/tilt, supply voltage monitor | `supply_voltage`, `window_state` | — |
 | A5-14-0A | Window/door sensor with states open/closed/tilt, supply voltage monitor and vibration detection | `supply_voltage`, `window_state`, `vibration` | — |
-| A5-20-01 | HVAC component – battery powered actuator (BI-DIR) | `valve_position`, `temperature` | `set_valve_position` |
+| A5-20-01 | HVAC component – battery powered actuator (BI-DIR) | `valve_position`, `temperature`, `climate` | `set_valve_position`, `set_valve_setpoint` |
 | A5-30-01 | Single input contact, battery monitor | `battery_low`, `contact_state` | — |
 | A5-30-01.ELTAKO.FSM60B | Water sensor, battery monitor (Eltako FSM60B with FWS60, jumper set to A5-30-01) | `battery_low`, `water_detected` | — |
 | A5-30-03 | 4 digital inputs, wake and temperature | `temperature` | — |

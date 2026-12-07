@@ -29,6 +29,7 @@ class Instructable(StrEnum):
 
     # Valve actuators (A5-20-01)
     SET_VALVE_POSITION = "set_valve_position"
+    SET_VALVE_SETPOINT = "set_valve_setpoint"
 
     # Electronic switches and dimmers (D2-01)
     SET_SWITCH_OUTPUT = "set_switch_output"

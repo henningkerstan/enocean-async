@@ -2,15 +2,20 @@
 
 The actuator reports its status (telegram 0) and takes a command (telegram 1) only right after
 it has sent: the gateway answers each status telegram with the command it keeps for the device
-(see ``EEPSpecification.answers_on_receipt``). Of the command, the valve position is supported;
-the set point, the room temperature and the service bits are sent as 0.
+(see ``EEPSpecification.answers_on_receipt``). The command sets either a valve position (set
+point selection 0: the controller regulates) or a temperature set point together with the room
+temperature (set point selection 1: the actuator regulates itself). The summer bit, the inverted
+set point and the service bits are sent as 0.
 
 Reference: EnOcean Equipment Profiles 2.6.8, A5-20-01. Eltako FKS-SV: Eltako, "FKS-SV EnOcean
-EEP" (the bits as the valve uses them).
+EEP" (the bits as the valve uses them). The room temperature in DB2 is inverted (0 = 40 °C): an
+FKS-SV with a set point of 30 °C closed with DB2 = 0, opened with 15 °C and closed with 35 °C.
 """
 
+import math
+
 from ...semantics.instructable import Instructable
-from ...semantics.instructions.valve import SetValvePosition
+from ...semantics.instructions.valve import SetValvePosition, SetValveSetpoint
 from ...semantics.observable import Observable
 from ...semantics.observers.scalar import scalar_factory
 from ..id import EEP
@@ -20,6 +25,7 @@ from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
 _STATUS = 0
 _COMMAND = 1
 _MAX_POSITION = 100
+_MAX_TEMPERATURE = 40.0
 
 _STATUS_FIELDS = [
     # DB3: current valve position 0–100 %
@@ -121,21 +127,10 @@ def _bit(field_id: str, name: str, offset: int) -> EEPDataField:
 
 
 _COMMAND_FIELDS = [
-    # DB3: valve position 0–100 % (with SPS = 0)
-    EEPDataField(
-        id="SP",
-        name="Valve position",
-        offset=0,
-        size=8,
-        range_min=0,
-        range_max=100,
-        scale_min_fn=lambda _: 0.0,
-        scale_max_fn=lambda _: 100.0,
-        unit_fn=lambda _: "%",
-    ),
-    # DB2: room temperature from the controller, inverted (0–255 = 40–0 °C; 0 is 40 °C, as an
-    # FKS-SV showed in set point mode); the valve does not regulate in position mode (SPS = 0)
-    # and is sent 0 then
+    # DB3: valve position 0–100 % (SPS = 0) or set point 0–255 = 0–40 °C (SPS = 1)
+    EEPDataField(id="SP", name="Valve position or set point", offset=0, size=8),
+    # DB2: room temperature from the controller, inverted: 0–255 = 40–0 °C; the valve does not
+    # regulate in position mode (SPS = 0) and is sent 0 then
     EEPDataField(id="TMP", name="Temperature from the controller", offset=8, size=8),
     # DB1: run init sequence, lift set, valve open, valve close, summer bit,
     # set point selection, set point inverse, select function
@@ -166,13 +161,44 @@ def _encode_set_valve_position(
         raise ValueError(f"Valve position must be a whole number, not {position!r}")
     if not 0 <= position <= _MAX_POSITION:
         raise ValueError(f"Valve position {position} is outside 0 to {_MAX_POSITION} %")
+    # set point selection 0: the value in DB3 is a valve position
+    return _command(position, room=0, setpoint_selection=0)
+
+
+def _encode_set_valve_setpoint(
+    action: SetValveSetpoint, _config: dict
+) -> RawEEPMessage:
+    setpoint = _temperature("Set point", action.setpoint)
+    room = _temperature("Room temperature", action.room_temperature)
+    # set point selection 1: DB3 is a set point; DB2 the room temperature, inverted
+    return _command(
+        round(setpoint / _MAX_TEMPERATURE * 255),
+        room=255 - round(room / _MAX_TEMPERATURE * 255),
+        setpoint_selection=1,
+    )
+
+
+def _temperature(name: str, value: float) -> float:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+    ):
+        raise ValueError(f"{name} must be a number, not {value!r}")
+    if not 0 <= value <= _MAX_TEMPERATURE:
+        raise ValueError(f"{name} {value} is outside 0 to {_MAX_TEMPERATURE:g} °C")
+    return value
+
+
+def _command(sp: int, room: int, setpoint_selection: int) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None, message_type=EEPMessageType(id=_COMMAND, description="Command")
     )
-    msg.raw["SP"] = position
-    # set point selection 0: the value in DB3 is a valve position
-    for field_id in ("TMP", "RIN", "LFS", "VO", "VC", "SB", "SPS", "SPN", "RCU"):
+    msg.raw["SP"] = sp
+    msg.raw["TMP"] = room
+    for field_id in ("RIN", "LFS", "VO", "VC", "SB", "SPN", "RCU"):
         msg.raw[field_id] = 0
+    msg.raw["SPS"] = setpoint_selection
     msg.raw["LRNB"] = 1
     return msg
 
@@ -188,7 +214,10 @@ EEP_A5_20_01 = EEPSpecification(
         scalar_factory(Observable.VALVE_POSITION),
         scalar_factory(Observable.TEMPERATURE),
     ],
-    encoders={Instructable.SET_VALVE_POSITION: _encode_set_valve_position},
+    encoders={
+        Instructable.SET_VALVE_POSITION: _encode_set_valve_position,
+        Instructable.SET_VALVE_SETPOINT: _encode_set_valve_setpoint,
+    },
     entities=[
         Entity(
             id="valve_position",
@@ -196,6 +225,9 @@ EEP_A5_20_01 = EEPSpecification(
             actions=frozenset({Instructable.SET_VALVE_POSITION}),
         ),
         Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
+        # the actuator regulates the room itself against the room temperature it is sent;
+        # "temperature" is the actuator's own sensor, near the radiator
+        Entity(id="climate", actions=frozenset({Instructable.SET_VALVE_SETPOINT})),
     ],
     uses_addressed_sending=False,
     answers_on_receipt=True,
