@@ -145,14 +145,15 @@ def fourbs(data: str) -> ERP1Telegram:
 
 
 @pytest.mark.parametrize(
-    ("data", "on"),
+    ("data", "day"),
     [
-        pytest.param("01000009", True, id="dark"),
-        pytest.param("01000008", False, id="bright"),
+        pytest.param("01000009", False, id="dark"),
+        pytest.param("01000008", True, id="bright"),
     ],
 )
-async def test_captured_twilight_switch_of_an_fhd60sb(data: str, on: bool):
-    assert await observe(TWILIGHT_SWITCH, fourbs(data)) == {"twilight_switch": on}
+async def test_captured_twilight_switch_of_an_fhd60sb(data: str, day: bool):
+    # the switch is on when it is dark
+    assert await observe(TWILIGHT_SWITCH, fourbs(data)) == {"day_night": day}
 
 
 def test_twilight_switch_ignores_the_unlock_telegram():
@@ -167,7 +168,7 @@ def test_twilight_switch_ignores_a_dimming_telegram():
 def test_twilight_switch_is_a_binary_sensor():
     (entity,) = EEP_SPECIFICATIONS[TWILIGHT_SWITCH].entities
 
-    assert entity.id == "twilight_switch"
+    assert entity.id == "day_night"
     assert entity.entity_type.value == "binary"
 
 

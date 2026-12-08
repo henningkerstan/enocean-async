@@ -123,8 +123,8 @@ def test_no_two_state_field_reports_a_text():
     assert without == []
 
 
-def test_switch_state_is_the_only_two_state_value_from_a_resolver():
-    """A resolver could report a text too; the switch state is the only one that uses one."""
+def test_two_state_values_from_a_resolver_are_known():
+    """A resolver could report a text too; these return a bool, which their profiles' tests check."""
     resolved = {
         observable
         for spec in EEP_SPECIFICATIONS.values()
@@ -132,4 +132,4 @@ def test_switch_state_is_the_only_two_state_value_from_a_resolver():
         if observable.kind == ValueKind.BINARY
     }
 
-    assert resolved == {Observable.SWITCH_STATE}
+    assert resolved == {Observable.SWITCH_STATE, Observable.DAY_NIGHT}

@@ -139,12 +139,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FHD60SB",
         EEP("A5-06-01", Manufacturer.ELTAKO),
-        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, brightness (FAH mode); its twilight switch (TF mode) is sent at the same time from a second sender ID",
+        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, brightness; its twilight switch is sent at the same time from a second sender ID",
     ),
     _Eltako(
         "FHD60SB",
         EEP("A5-38-08.ELTAKO.TF"),
-        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, twilight switch (TF mode, on when dark), sent at the same time as the brightness from a second sender ID",
+        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, twilight switch (on when dark), sent at the same time as the brightness from a second sender ID",
         mode="A5-38-08",
     ),
     _Eltako(
@@ -449,7 +449,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "F4USM61B",
         EEP("A5-07-01"),
-        "Wireless 4-way universal transmitter module, jumpers 1, 2 and 3 (mode 8): motion detector contacts on E1 and E3, each sent from its own sender ID and added as a device; motion every 60 s while a contact is closed, but no telegram for the end of a motion, so it is not reported as cleared; the battery voltage it sends is marked as not valid and not shown",
+        "Wireless 4-way universal transmitter module, jumpers 1, 2 and 3 (mode 8): motion detector contacts on E1 and E3, each sent from its own sender ID and added as a device; motion every 60 s while a contact is closed, no telegram for the end of a motion",
         mode="A5-07-01",
     ),
     # --- pushbuttons and sensors without rocker (F6-01-01)
@@ -480,7 +480,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FASWZ-16A",
         EEP("A5-12-01"),
-        "Wireless outdoor socket energy meter; reports consumption and power, not yet its reading of delivered energy (sent as tariff 1)",
+        "Wireless outdoor socket energy meter with consumption and power",
     ),
     # --- water
     _Eltako(
@@ -497,7 +497,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FSM60B",
         EEP("F6-02-01.ELTAKO.FSM60B"),
-        "Transmitter module with batteries; for the water probe FWS60, jumper on position 1 or 2 (pushbutton telegrams): water is reported at once, dry only when the module sends again; a press of its LRN button is first reported as water",
+        "Transmitter module with batteries; for the water probe FWS60, jumper on position 1 or 2 (pushbutton telegrams): water is sent at once, dry only with the module's next telegram; its LRN button also sends the water code",
         mode="F6-02-01",
     ),
     _Eltako(
