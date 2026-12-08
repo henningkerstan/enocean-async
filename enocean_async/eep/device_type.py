@@ -517,6 +517,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-05-01", Manufacturer.ELTAKO),
         "Wireless water sensor with swelling discs",
     ),
+    # --- signal generators
+    _Eltako(
+        "FSSG",
+        EEP("F6-02-01.ELTAKO.FSSG"),
+        "Wireless socket signal generator; reports its alarm readiness and relay once its confirmation telegrams are switched on with a taught-in rocker (7 times plus once long); relay on is taken from the manual",
+    ),
     # --- weather
     _Eltako(
         "FWS61",
