@@ -83,7 +83,7 @@ These entries represent known physical products.
 | Eltako | FTFB | A5-04-02 | Wireless temperature+humidity sensor (factory setting) | `humidity`, `temperature` | — |
 | Eltako | FTFB | A5-04-03 | Wireless temperature+humidity sensor, jumper on both pins (A5-04-03) | `humidity`, `temperature` | — |
 | Eltako | FTFSB | A5-04-02 | Wireless temperature+humidity sensor with solar cell and battery (factory setting) | `humidity`, `temperature` | — |
-| Eltako | FTFSB | A5-04-03 | Wireless temperature+humidity sensor with solar cell and battery, slide switch set to A5-04-03 | `humidity`, `temperature` | — |
+| Eltako | FTFSB | A5-04-03 | Wireless temperature+humidity sensor with solar cell and battery, set to A5-04-03 with the slide switch, or in the menu on devices from production week 14/25 | `humidity`, `temperature` | — |
 | Eltako | FTK | D5-00-01 | Wireless window/door contact with solar cell | `contact_state` | — |
 | Eltako | FTKB | D5-00-01.ELTAKO | Wireless window/door contact with solar cell and battery | `contact_state`, `battery_voltage`, `energy_storage_voltage` | — |
 | Eltako | FTKE | F6-10-00.ELTAKO | Wireless window/door contact with energy generator | `window_state` | — |

@@ -294,7 +294,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FTFSB",
         EEP("A5-04-03"),
-        "Wireless temperature+humidity sensor with solar cell and battery, slide switch set to A5-04-03",
+        "Wireless temperature+humidity sensor with solar cell and battery, set to A5-04-03 with the slide switch, or in the menu on devices from production week 14/25",
         mode="A5-04-03",
     ),
     _Eltako(
