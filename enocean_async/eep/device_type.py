@@ -521,7 +521,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FSSG",
         EEP("F6-02-01.ELTAKO.FSSG"),
-        "Wireless socket signal generator; reports its alarm readiness and relay once its confirmation telegrams are switched on with a taught-in rocker (7 times plus once long); relay on is taken from the manual",
+        "Wireless socket signal generator; sends its alarm readiness and relay state once its confirmation telegrams are switched on with a taught-in rocker (7 times plus once long)",
     ),
     # --- weather
     _Eltako(
