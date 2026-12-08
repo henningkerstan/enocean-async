@@ -54,6 +54,14 @@ class Observable(str, Enum):
     TVOC_MASS = ("tvoc_mass", "µg/m³", _S)  # total volatile organic compounds by mass
     VOC_INDEX = ("voc_index", None, _S)  # an index of the VOC level, without unit
     ILLUMINATION = ("illumination", "lx", _S)
+    # along one axis; the entity names the axis (e.g. acceleration_x)
+    ACCELERATION = ("acceleration", "g", _S)
+    ACCELERATION_STATUS = (
+        "acceleration_status",
+        None,
+        _E,
+        ["periodic_update", "threshold_1", "threshold_2"],
+    )
     MOTION = ("motion", None, _B)
     VOLTAGE = ("voltage", "V", _S)
     WIND_SPEED = ("wind_speed", "m/s", _S)

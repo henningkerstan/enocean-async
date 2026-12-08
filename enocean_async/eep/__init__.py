@@ -128,6 +128,7 @@ from .d2 import (
     EEP_D2_05_00,
     EEP_D2_05_01,
     EEP_D2_05_02,
+    EEP_D2_14_41,
     EEP_D2_20_02,
 )
 from .d5 import EEP_D5_00_01, EEP_D5_00_01_ELTAKO
@@ -276,6 +277,7 @@ EEP_SPECIFICATIONS: dict[EEP, EEPSpecification] = {
     EEP_D2_05_00.eep: EEP_D2_05_00,
     EEP_D2_05_01.eep: EEP_D2_05_01,
     EEP_D2_05_02.eep: EEP_D2_05_02,
+    EEP_D2_14_41.eep: EEP_D2_14_41,
     EEP_D2_20_02.eep: EEP_D2_20_02,
     EEP_D5_00_01.eep: EEP_D5_00_01,
     EEP_D5_00_01_ELTAKO.eep: EEP_D5_00_01_ELTAKO,
