@@ -316,7 +316,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FFG7B",
         EEP("F6-10-00", Manufacturer.ELTAKO),
-        "Wireless window handle sensor, switched with the magnet to window handle telegrams (F6-10-00), with or without cyclic sending",
+        "Wireless window handle sensor, set to window handle telegrams (F6-10-00), with or without cyclic sending: with the magnet, or with the button on devices from production week 14/25",
         mode="F6-10-00",
     ),
     _Eltako("FTK", EEP("D5-00-01"), "Wireless window/door contact with solar cell"),

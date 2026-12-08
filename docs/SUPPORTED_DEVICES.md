@@ -32,7 +32,7 @@ These entries represent known physical products.
 | Eltako | FD62NP | A5-38-08.ELTAKO | Wireless universal dimming actuator without N terminal | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FD62NPN | A5-38-08.ELTAKO | Wireless universal dimming actuator | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FFG7B | A5-14-09 | Wireless window handle sensor (factory setting) | `supply_voltage`, `window_state` | — |
-| Eltako | FFG7B | F6-10-00.ELTAKO | Wireless window handle sensor, switched with the magnet to window handle telegrams (F6-10-00), with or without cyclic sending | `window_state` | — |
+| Eltako | FFG7B | F6-10-00.ELTAKO | Wireless window handle sensor, set to window handle telegrams (F6-10-00), with or without cyclic sending: with the magnet, or with the button on devices from production week 14/25 | `window_state` | — |
 | Eltako | FFKB | D5-00-01.ELTAKO | Wireless window/door contact | `contact_state`, `battery_voltage`, `energy_storage_voltage` | — |
 | Eltako | FFT55EB | A5-04-02 | Wireless humidity temperature sensor in E-Design55 (factory setting) | `humidity`, `temperature` | — |
 | Eltako | FFT55EB | A5-04-03 | Wireless humidity temperature sensor in E-Design55, jumper on both pins (A5-04-03) | `humidity`, `temperature` | — |
