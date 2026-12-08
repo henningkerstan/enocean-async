@@ -123,7 +123,7 @@ range_enum={
 
 **Fields in the status byte**: some RPS profiles tell their telegrams apart by the T21 and NU bits of the status byte. Declare such a field with `in_status=True`; its `offset` then counts from bit 7 of the status byte, as in the "Statusfield" table of the EEP specification (T21 at offset 2, NU at offset 3). It is decoded only and never written by `EEPHandler.encode()`. Example: `F6-05-01.ELTAKO` in `eep/f6/f6_05_01.py`.
 
-**Telegrams of another RORG**: a device that also sends telegrams of another RORG than its EEP's (e.g. an Eltako actuator confirming with RPS) declares them in `other_rorg_telegrams={RORG.RORG_RPS: EEPTelegram(...)}`. A telegram of any other RORG gives an empty `EEPMessage` without a message type. Example: `A5-3F-7F.ELTAKO.FSB` in `eep/a5/a5_3f_7f.py`.
+**Telegrams of another RORG**: a device that also sends telegrams of another RORG than its EEP's (e.g. an Eltako actuator confirming with RPS) declares them in `other_rorg_telegrams={RORG.RORG_RPS: EEPTelegram(...)}`. A telegram of any other RORG gives an empty `EEPMessage` without a message type. Examples: `A5-3F-7F.ELTAKO.FSB` in `eep/a5/a5_3f_7f.py` (RPS confirmations), `D5-00-01.ELTAKO` in `eep/d5/d5_00.py` (a 4BS voltage telegram beside a 1BS contact).
 
 **Last field** in each `EEPTelegram.datafields` must extend to the last meaningful bit; `EEPHandler.encode()` uses `max(f.offset + f.size)` to size the output buffer.
 
@@ -219,6 +219,8 @@ A raw value that `range_enum` does not list, or that lies outside `range_min`…
 
 For an observable of kind `BINARY` (motion, contact, button, day/night), also give the field `true_values`: the raw values that mean `True`, e.g. `true_values=frozenset({1})`. The handler then reports a `bool`. Without it the observable would get the text of `range_enum`, and a text counts as true whatever it says. A test in `tests/test_two_state_values.py` fails for a `BINARY` field without `true_values`.
 
+**Several fields of the same observable in one telegram** (e.g. the sun intensity west, south and east of A5-13-02): `EEPMessage.values` leaves that observable out, as it has no single value, and `EEPMessage.field_values` holds the value of each field by field ID. Give each field its own observer and entity, e.g. `scalar_factory(Observable.ILLUMINATION, entity_id="sun_west", field_id="SNW")`. Example: `eep/a5/a5_13.py`.
+
 ---
 
 ## 8. Semantic resolvers
@@ -246,6 +248,8 @@ EEPSpecification(
 ```
 
 `config` contains the device's per-device config (see §10). Return `None` to suppress the observable for this telegram.
+
+A field takes precedence over a resolver: the handler skips the resolver of an observable that a field of the received telegram carries, so that `EEPMessage.values` and `EEPMessage.field_values` never disagree. A profile may therefore take an observable from a field in one telegram and from a resolver in another (e.g. the switch state of A5-38-08.ELTAKO: the `CONF` field of the RPS confirmation, a resolver of the 4BS status). Leave the observable off the fields a resolver reads (`EEPDataField.observable=None`).
 
 ---
 
@@ -299,7 +303,7 @@ Observers consume decoded `EEPMessage` data and emit `Observation` objects. They
 
 Available built-in factories (from `semantics/observers/`):
 
-- **`scalar_factory(observable, entity_id=...)`** — covers all plain scalar observables (temperature, illumination, output value, …).
+- **`scalar_factory(observable, entity_id=...)`** — covers all plain scalar observables (temperature, illumination, output value, …). With `field_id=...` it reads one of several fields of the same observable (see §7).
 - **`cover_factory(message_type_id=4)`** — stateful; infers cover state from successive position deltas.
 - **`f6_button_factory()`** — stateful; decodes rocker-switch bit patterns (F6-02-01/02).
 - **`f6_01_01_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.

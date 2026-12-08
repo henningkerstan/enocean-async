@@ -87,6 +87,14 @@ class EEPMessage(RawEEPMessage):
     semantic resolvers. These are the values that observers and integrations consume.
     """
 
+    field_values: dict[str, ValueWithContext] = field(default_factory=dict)
+    """The values of ``values`` from ``EEPDataField.observable`` annotations, keyed by EEP field ID.
+
+    For a telegram with several fields of the same observable (e.g. the sun intensity west,
+    south and east of A5-13-02): ``values`` leaves such an observable out, as it has no single
+    value, and only ``field_values`` holds the value of each field.
+    """
+
     def __repr__(self) -> str:
         msg = f"EEPMessage(sender={str(self.sender)}, eep={self.eep}, message_type={self.message_type if self.message_type else 'default'}"
         if self.destination is not None and not self.destination.is_broadcast:

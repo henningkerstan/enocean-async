@@ -1,6 +1,13 @@
 # Changelog
 
-## [0.20.2-dev0] — 2026-12-01
+## [0.20.3] — 2026-12-07
+
+### New features
+- **New profile `A5-13-01` (weather station)**: it reads the weather telegram (dawn, outdoor temperature, wind speed, day/night, rain) and the sun intensity telegram of A5-13-02, which a device with A5-13-01 also sends; the telegrams of A5-13-03 to -06 are ignored. The entities `dawn`, `sun_west`, `sun_south` and `sun_east` report `illumination` in lx; `temperature`, `day_night` and the new observables `wind_speed` (m/s) and `rain` (True = rain) have their own entities. In the southern hemisphere the sensor facing north is still reported as `sun_south`. New variant `A5-13-01.ELTAKO` for the Eltako FWS61, which reports no day/night (its day/night bit is always 0) and scales the dawn sensor to 1000 lx; its teach-in selects the variant. Device catalog: Eltako FWS61. Contributed by eltakoal (#24).
+- **Several fields of the same observable in one telegram**: `EEPMessage.field_values` holds the value of each field that carries an observable, by field ID, after the same checks as `values`; `scalar_factory(field_id=...)` reports one such field as its own entity. An observable that several fields of a telegram carry (e.g. the sun west, south and east) is left out of `EEPMessage.values`, as it has no single value. A semantic resolver is no longer applied to an observable that a field of the telegram carries, so that `values` and `field_values` never disagree; no existing profile is affected. Contributed by eltakoal (#24).
+- **Eltako FFKB and FTKB voltages**: new variant `D5-00-01.ELTAKO`, which reads the contact as D5-00-01 does and also the 4BS telegram these window/door contacts send from the same ID, with the entities `energy_storage_voltage` and `battery_voltage` (0 to 5 V). Device catalog: Eltako FFKB and FTKB; the FTK stays on D5-00-01. Contributed by eltakoal (#36).
+
+## [0.20.2] — 2026-12-06
 
 ### New features
 - **New profile `F6-01-01` (push button)**: a switch with one button and no rockers. It reports button events (`pressed`, `clicked`, `held`, `released`) on the entity `button`, with the same config entities `hold_threshold` and `release_timeout` as the F6-02 rockers. Only the data bytes 0x10 (pressed) and 0x00 (released) are decoded; any other, such as a rocker's, is ignored. Device catalog: Eltako FNSN55EB, a proximity sensor that sends "pressed" when a hand approaches and "released" when it is removed. Contributed by eltakoal (#23).
@@ -9,12 +16,16 @@
 - **Eltako FSUD dimmer**: new variant `A5-38-08.ELTAKO.FSUD`, the Eltako dimmer variant with the FSUD's own learn telegram (`02 00 00 00` instead of `E0 40 0D 80`), so that teaching it in sends the right telegram; device catalog: Eltako FSUD. Contributed by eltakoal (#32).
 - **Eltako FABH130 motion sensor**: new variant `F6-02-01.ELTAKO.FABH130`, which reports the rocker codes the FABH130 sends (0x70 on motion, 0x00 when motion ends) as a `motion` entity instead of button events; device catalog: Eltako FABH130. Contributed by eltakoal (#30).
 - **40 Eltako devices added to the device catalog** that work with existing profiles: roller shutter actuators (FSB61NP, FSB71, FJ62, FJ62NP), dimmers (FUD61NP, FUD71, FUD71L/1200W, FD62NP, FD62NPN, FSG71), relays (FL62, FL62NP, FR62, FR62NP), window/door contacts (FTK, FTKE, FFTE), the FB55EB, FHD60SB and FTR55EHB, and pushbuttons, hand-held transmitters and transmitter modules on F6-02-01 and F6-01-01. The descriptions of the Eltako entries now follow Eltako's own wording; catalog IDs are unchanged. Contributed by eltakoal (#27).
+- **Operating modes in the device catalog**: a product that sends a different EEP depending on a setting (a jumper, a slide switch or a magnet) now has one entry per mode, so that it can be picked by name in each of them. The new optional `DeviceType.mode` is `None` for the factory setting, whose ID stays as it is; another mode is part of the ID after the model, e.g. `ELTAKO/FFG7B/F6-10-00`. Device catalog: the Eltako FFG7B in window-handle mode (F6-10-00), the FSM60B on jumper position 4 (A5-30-01), the FFT55EB, FFT60SB, FTFB and FTFSB in A5-04-02 and A5-04-03, and the F4USM61B. Contributed by eltakoal (#33).
+- **New profiles `A5-09-05` and `A5-09-0C` (VOC sensors)**: they report the total VOC as the new observables `tvoc` (ppb) and, for A5-09-0C in µg/m³, `tvoc_mass`; A5-09-05 also reports the VOC index as the new observable `voc_index`. Specific gases are decoded but not reported. Device catalog: Eltako FLGTF55E, whose temperature and humidity come from a second sender ID (A5-04-02) and are added as a second device. Contributed by eltakoal (#29).
 
 ### Improvements
 - **Eltako variant profiles are named alike**, as "<function> (Eltako <models or family>)", e.g. "Dimmer (Eltako FUD and others)". Only the display names change; EEP IDs and behaviour stay the same. Contributed by eltakoal (#26).
+- **A `release_timeout` of 0 means no timeout**: the button stays pressed until its release telegram comes. This suits a switch or contact that stays closed, such as the key card in an Eltako FKF65 or a contact on an FSM61, which before was reported released after at most 300 s; its real release was then ignored. The smallest timeout other than 0 is no longer 5 s.
 
 ### Bug fixes
 - **A telegram of a RORG the profile does not declare is ignored** instead of being read with the profile's own fields. For example, the 4BS supply-voltage telegram of the Eltako FFKB set its D5-00-01 window contact to open or closed at random. Such a telegram now gives an empty message, which still counts for RSSI, last seen and telegram count; a profile that should read it declares it in `other_rorg_telegrams`. Contributed by eltakoal (#28).
+- **High CPU load with an idle FTDI-based module on Linux**: serialx opens a serial port in low-latency mode unless told otherwise, and the FTDI driver then lowers the module's latency timer from 16 ms to 1 ms, so that an idle module is polled 1000 times per second. The gateway and `detect_serial_protocol()` now open the port without low latency; a received telegram may reach the gateway up to 16 ms later, which no response wait comes close to. Other systems and network ports are unaffected (#37). Contributed by pulse-mind (#38).
 
 ## [0.20.1] — 2026-11-30
 

@@ -124,7 +124,7 @@ def test_relay_ignores_a_dimmer_status_telegram():
     assert values(RELAY, status) == {}
 
 
-@pytest.mark.parametrize("model", ["FSR61", "FSR61NP", "FSR61LN", "FSR61/8", "FLC61NP"])
+@pytest.mark.parametrize("model", ["FSR61", "FSR61NP", "FSR61LN", "FSR61-8", "FLC61NP"])
 def test_relay_is_listed(model: str):
     device_type = DEVICE_TYPES[f"ELTAKO/{model}"]
 

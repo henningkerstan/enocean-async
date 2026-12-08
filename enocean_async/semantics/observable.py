@@ -50,6 +50,9 @@ class Observable(str, Enum):
     TEMPERATURE = ("temperature", "°C", _S)
     HUMIDITY = ("humidity", "%", _S)
     CO2 = ("co2", "ppm", _S)
+    TVOC = ("tvoc", "ppb", _S)  # total volatile organic compounds
+    TVOC_MASS = ("tvoc_mass", "µg/m³", _S)  # total volatile organic compounds by mass
+    VOC_INDEX = ("voc_index", None, _S)  # an index of the VOC level, without unit
     ILLUMINATION = ("illumination", "lx", _S)
     ACCELERATION_X = ("acceleration_x", "g", _S)
     ACCELERATION_Y = ("acceleration_y", "g", _S)
@@ -62,6 +65,7 @@ class Observable(str, Enum):
     )
     MOTION = ("motion", None, _B)
     VOLTAGE = ("voltage", "V", _S)
+    WIND_SPEED = ("wind_speed", "m/s", _S)
 
     # Cover / blind control
     POSITION = ("position", "%", _S)
@@ -102,6 +106,7 @@ class Observable(str, Enum):
     # Detectors
     WATER_DETECTED = ("water_detected", None, _B)  # True = water / leakage
     VIBRATION = ("vibration", None, _B)  # True = vibration detected
+    RAIN = ("rain", None, _B)  # True = rain
 
     # Power supply of the device
     BATTERY_LOW = ("battery_low", None, _B)  # True = battery low
