@@ -10,11 +10,11 @@ _OBSERVABLES = (
     Observable.HUMIDITY,
     Observable.ILLUMINATION,
     Observable.ACCELERATION_STATUS,
-    Observable.ACCELERATION_X,
-    Observable.ACCELERATION_Y,
-    Observable.ACCELERATION_Z,
     Observable.CONTACT_STATE,
 )
+
+# the three axes share one observable: each entity reads its own field
+_AXES = {"ACX": "acceleration_x", "ACY": "acceleration_y", "ACZ": "acceleration_z"}
 
 EEP_D2_14_41 = SimpleProfileSpecification(
     eep=EEP("D2-14-41"),
@@ -81,7 +81,7 @@ EEP_D2_14_41 = SimpleProfileSpecification(
             scale_min_fn=lambda _: -2.5,
             scale_max_fn=lambda _: 2.5,
             unit_fn=lambda _: "g",
-            observable=Observable.ACCELERATION_X,
+            observable=Observable.ACCELERATION,
         ),
         EEPDataField(
             id="ACY",
@@ -93,7 +93,7 @@ EEP_D2_14_41 = SimpleProfileSpecification(
             scale_min_fn=lambda _: -2.5,
             scale_max_fn=lambda _: 2.5,
             unit_fn=lambda _: "g",
-            observable=Observable.ACCELERATION_Y,
+            observable=Observable.ACCELERATION,
         ),
         EEPDataField(
             id="ACZ",
@@ -105,7 +105,7 @@ EEP_D2_14_41 = SimpleProfileSpecification(
             scale_min_fn=lambda _: -2.5,
             scale_max_fn=lambda _: 2.5,
             unit_fn=lambda _: "g",
-            observable=Observable.ACCELERATION_Z,
+            observable=Observable.ACCELERATION,
         ),
         EEPDataField(
             id="CO",
@@ -117,10 +117,22 @@ EEP_D2_14_41 = SimpleProfileSpecification(
             true_values=frozenset({0}),
         ),
     ],
-    observers=[scalar_factory(observable) for observable in _OBSERVABLES],
+    observers=[
+        *(scalar_factory(observable) for observable in _OBSERVABLES),
+        *(
+            scalar_factory(Observable.ACCELERATION, entity_id=e, field_id=f)
+            for f, e in _AXES.items()
+        ),
+    ],
     entities=[
-        Entity(id=observable.value, observables=frozenset({observable}))
-        for observable in _OBSERVABLES
+        *(
+            Entity(id=observable.value, observables=frozenset({observable}))
+            for observable in _OBSERVABLES
+        ),
+        *(
+            Entity(id=e, observables=frozenset({Observable.ACCELERATION}))
+            for e in _AXES.values()
+        ),
     ],
 )
 

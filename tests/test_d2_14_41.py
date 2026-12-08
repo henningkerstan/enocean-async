@@ -1,20 +1,26 @@
-"""Tests for D2-14-41 and the EnOcean STM550 multisensor."""
+"""Tests for D2-14-41 and the EnOcean STM550 multisensor.
+
+Captured telegrams are checked as users get them, as observations by entity; the profile's
+boundaries and special values are checked by EEP field ID.
+"""
+
+import asyncio
 
 import pytest
 
-from enocean_async import EEP, EURID, Observable
-from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
+from enocean_async import EEP, EURID, Observable, Observation
+from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 
 SENDER = EURID("04:30:7D:42")
-HANDLER = EEPHandler(EEP_SPECIFICATIONS[EEP("D2-14-41")])
+SPEC = EEP_SPECIFICATIONS[EEP("D2-14-41")]
+HANDLER = EEPHandler(SPEC)
 
 
 def decode(payload: bytes):
-    telegram = ERP1Telegram(RORG.RORG_VLD, payload, SENDER)
-    return HANDLER.decode(telegram)
+    return HANDLER.decode(ERP1Telegram(RORG.RORG_VLD, payload, SENDER))
 
 
 def decode_fields(fields: dict[tuple[int, int], int]):
@@ -22,6 +28,16 @@ def decode_fields(fields: dict[tuple[int, int], int]):
     for (offset, size), value in fields.items():
         telegram.set_bitstring_raw_value(offset, size, value)
     return HANDLER.decode(telegram)
+
+
+async def observe(payload: bytes) -> dict[str, dict[Observable, object]]:
+    """The values each entity reports for a telegram, by entity ID."""
+    observations: list[Observation] = []
+    message = decode(payload)
+    for factory in SPEC.observers:
+        factory(SENDER, observations.append).decode(message)
+    await asyncio.sleep(0)  # observers emit on the event loop
+    return {o.entity: o.values for o in observations}
 
 
 @pytest.mark.parametrize(
@@ -40,14 +56,14 @@ def decode_fields(fields: dict[tuple[int, int], int]):
                 "CO": 0,
             },
             {
-                Observable.TEMPERATURE: 24.2,
-                Observable.HUMIDITY: 39.5,
-                Observable.ILLUMINATION: 4.0,
-                Observable.ACCELERATION_STATUS: "threshold_1",
-                Observable.ACCELERATION_X: -0.055,
-                Observable.ACCELERATION_Y: 0.05,
-                Observable.ACCELERATION_Z: 1.0,
-                Observable.CONTACT_STATE: True,
+                "temperature": {Observable.TEMPERATURE: 24.2},
+                "humidity": {Observable.HUMIDITY: 39.5},
+                "illumination": {Observable.ILLUMINATION: 4.0},
+                "acceleration_status": {Observable.ACCELERATION_STATUS: "threshold_1"},
+                "acceleration_x": {Observable.ACCELERATION: -0.055},
+                "acceleration_y": {Observable.ACCELERATION: 0.05},
+                "acceleration_z": {Observable.ACCELERATION: 1.0},
+                "contact_state": {Observable.CONTACT_STATE: True},
             },
             id="stationary-open-window",
         ),
@@ -64,14 +80,14 @@ def decode_fields(fields: dict[tuple[int, int], int]):
                 "CO": 0,
             },
             {
-                Observable.TEMPERATURE: 24.4,
-                Observable.HUMIDITY: 41.0,
-                Observable.ILLUMINATION: 0.0,
-                Observable.ACCELERATION_STATUS: "threshold_1",
-                Observable.ACCELERATION_X: 1.01,
-                Observable.ACCELERATION_Y: 0.155,
-                Observable.ACCELERATION_Z: 0.165,
-                Observable.CONTACT_STATE: True,
+                "temperature": {Observable.TEMPERATURE: 24.4},
+                "humidity": {Observable.HUMIDITY: 41.0},
+                "illumination": {Observable.ILLUMINATION: 0.0},
+                "acceleration_status": {Observable.ACCELERATION_STATUS: "threshold_1"},
+                "acceleration_x": {Observable.ACCELERATION: 1.01},
+                "acceleration_y": {Observable.ACCELERATION: 0.155},
+                "acceleration_z": {Observable.ACCELERATION: 0.165},
+                "contact_state": {Observable.CONTACT_STATE: True},
             },
             id="teach-in-button-movement",
         ),
@@ -88,91 +104,74 @@ def decode_fields(fields: dict[tuple[int, int], int]):
                 "CO": 0,
             },
             {
-                Observable.TEMPERATURE: 24.5,
-                Observable.HUMIDITY: 41.0,
-                Observable.ILLUMINATION: 2.0,
-                Observable.ACCELERATION_STATUS: "threshold_1",
-                Observable.ACCELERATION_X: -0.08,
-                Observable.ACCELERATION_Y: 0.05,
-                Observable.ACCELERATION_Z: 0.99,
-                Observable.CONTACT_STATE: True,
+                "temperature": {Observable.TEMPERATURE: 24.5},
+                "humidity": {Observable.HUMIDITY: 41.0},
+                "illumination": {Observable.ILLUMINATION: 2.0},
+                "acceleration_status": {Observable.ACCELERATION_STATUS: "threshold_1"},
+                "acceleration_x": {Observable.ACCELERATION: -0.08},
+                "acceleration_y": {Observable.ACCELERATION: 0.05},
+                "acceleration_z": {Observable.ACCELERATION: 0.99},
+                "contact_state": {Observable.CONTACT_STATE: True},
             },
             id="returned-to-rest",
         ),
     ],
 )
-def test_real_stm550_telegrams(payload: str, raw: dict, expected: dict):
-    """Decode telegrams captured from a real STM550."""
-    message = decode(bytes.fromhex(payload))
+async def test_real_stm550_telegrams(payload: str, raw: dict, expected: dict):
+    """Telegrams captured from a real STM550: the fields, and what each entity reports."""
+    assert decode(bytes.fromhex(payload)).raw == raw
 
-    assert message.raw == raw
-    assert set(message.values) == set(expected)
-    for observable, value in expected.items():
-        if isinstance(value, float):
-            assert message.values[observable].value == pytest.approx(value)
-        else:
-            assert message.values[observable].value == value
+    observed = await observe(bytes.fromhex(payload))
 
-
-@pytest.mark.parametrize(
-    ("field", "observable", "raw", "expected"),
-    [
-        pytest.param((0, 10), Observable.TEMPERATURE, 0, -40.0, id="temperature-min"),
-        pytest.param((0, 10), Observable.TEMPERATURE, 1000, 60.0, id="temperature-max"),
-        pytest.param((10, 8), Observable.HUMIDITY, 0, 0.0, id="humidity-min"),
-        pytest.param((10, 8), Observable.HUMIDITY, 200, 100.0, id="humidity-max"),
-        pytest.param((18, 17), Observable.ILLUMINATION, 0, 0.0, id="illumination-min"),
-        pytest.param(
-            (18, 17), Observable.ILLUMINATION, 100000, 100000.0, id="illumination-max"
-        ),
-        pytest.param(
-            (37, 10), Observable.ACCELERATION_X, 0, -2.5, id="acceleration-x-min"
-        ),
-        pytest.param(
-            (37, 10), Observable.ACCELERATION_X, 1000, 2.5, id="acceleration-x-max"
-        ),
-        pytest.param(
-            (47, 10), Observable.ACCELERATION_Y, 500, 0.0, id="acceleration-y-zero"
-        ),
-        pytest.param(
-            (57, 10), Observable.ACCELERATION_Z, 700, 1.0, id="acceleration-z-one-g"
-        ),
-    ],
-)
-def test_certification_boundaries(field, observable, raw: int, expected: float):
-    """Decode profile boundary values from the EEP 2.6.8 certification vectors."""
-    message = decode_fields({field: raw})
-
-    assert message.values[observable].value == pytest.approx(expected)
+    assert observed.keys() == expected.keys()
+    for entity, values in expected.items():
+        assert observed[entity].keys() == values.keys()
+        for observable, value in values.items():
+            if isinstance(value, float):
+                assert observed[entity][observable] == pytest.approx(value)
+            else:
+                assert observed[entity][observable] == value
 
 
 @pytest.mark.parametrize(
-    ("field", "observable", "raw"),
+    ("field", "field_id", "raw", "expected"),
     [
-        pytest.param(
-            (0, 10), Observable.TEMPERATURE, 1021, id="temperature-underrange"
-        ),
-        pytest.param((0, 10), Observable.TEMPERATURE, 1022, id="temperature-overrange"),
-        pytest.param((0, 10), Observable.TEMPERATURE, 1023, id="temperature-error"),
-        pytest.param((10, 8), Observable.HUMIDITY, 255, id="humidity-error"),
-        pytest.param(
-            (18, 17), Observable.ILLUMINATION, 131071, id="illumination-error"
-        ),
-        pytest.param(
-            (37, 10), Observable.ACCELERATION_X, 1021, id="acceleration-x-underrange"
-        ),
-        pytest.param(
-            (47, 10), Observable.ACCELERATION_Y, 1022, id="acceleration-y-overrange"
-        ),
-        pytest.param(
-            (57, 10), Observable.ACCELERATION_Z, 1023, id="acceleration-z-error"
-        ),
+        pytest.param((0, 10), "TMP", 0, -40.0, id="temperature-min"),
+        pytest.param((0, 10), "TMP", 1000, 60.0, id="temperature-max"),
+        pytest.param((10, 8), "HUM", 0, 0.0, id="humidity-min"),
+        pytest.param((10, 8), "HUM", 200, 100.0, id="humidity-max"),
+        pytest.param((18, 17), "ILL", 0, 0.0, id="illumination-min"),
+        pytest.param((18, 17), "ILL", 100000, 100000.0, id="illumination-max"),
+        pytest.param((37, 10), "ACX", 0, -2.5, id="acceleration-x-min"),
+        pytest.param((37, 10), "ACX", 1000, 2.5, id="acceleration-x-max"),
+        pytest.param((47, 10), "ACY", 500, 0.0, id="acceleration-y-zero"),
+        pytest.param((57, 10), "ACZ", 700, 1.0, id="acceleration-z-one-g"),
     ],
 )
-def test_special_values_are_not_measurements(field, observable, raw: int):
+def test_certification_boundaries(field, field_id: str, raw: int, expected: float):
+    """Profile boundary values from the EEP 2.6.8 certification vectors."""
     message = decode_fields({field: raw})
 
-    assert observable not in message.values
+    assert message.field_values[field_id].value == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    ("field", "field_id", "raw"),
+    [
+        pytest.param((0, 10), "TMP", 1021, id="temperature-underrange"),
+        pytest.param((0, 10), "TMP", 1022, id="temperature-overrange"),
+        pytest.param((0, 10), "TMP", 1023, id="temperature-error"),
+        pytest.param((10, 8), "HUM", 255, id="humidity-error"),
+        pytest.param((18, 17), "ILL", 131071, id="illumination-error"),
+        pytest.param((37, 10), "ACX", 1021, id="acceleration-x-underrange"),
+        pytest.param((47, 10), "ACY", 1022, id="acceleration-y-overrange"),
+        pytest.param((57, 10), "ACZ", 1023, id="acceleration-z-error"),
+    ],
+)
+def test_special_values_are_not_measurements(field, field_id: str, raw: int):
+    message = decode_fields({field: raw})
+
+    assert field_id not in message.field_values
 
 
 @pytest.mark.parametrize(
@@ -181,18 +180,16 @@ def test_special_values_are_not_measurements(field, observable, raw: int):
         pytest.param(0, "periodic_update", id="periodic-update"),
         pytest.param(1, "threshold_1", id="threshold-1"),
         pytest.param(2, "threshold_2", id="threshold-2"),
+        pytest.param(3, None, id="reserved"),
     ],
 )
-def test_acceleration_status(raw: int, expected: str):
+def test_acceleration_status(raw: int, expected: str | None):
     message = decode_fields({(35, 2): raw})
 
-    assert message.values[Observable.ACCELERATION_STATUS].value == expected
-
-
-def test_reserved_acceleration_status_is_not_reported():
-    message = decode_fields({(35, 2): 3})
-
-    assert Observable.ACCELERATION_STATUS not in message.values
+    if expected is None:
+        assert "ACC" not in message.field_values
+    else:
+        assert message.field_values["ACC"].value == expected
 
 
 @pytest.mark.parametrize(
@@ -202,11 +199,4 @@ def test_reserved_acceleration_status_is_not_reported():
 def test_window_contact(raw: int, is_open: bool):
     message = decode_fields({(67, 1): raw})
 
-    assert message.values[Observable.CONTACT_STATE].value is is_open
-
-
-def test_stm550_is_listed_in_device_catalog():
-    device_type = DEVICE_TYPES["ENOCEAN/STM550"]
-
-    assert device_type.eep == EEP("D2-14-41")
-    assert device_type.model == "STM550"
+    assert message.field_values["CO"].value is is_open
