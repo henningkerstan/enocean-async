@@ -99,12 +99,6 @@ _EnOcean = partial(DeviceType, Manufacturer.ENOCEAN)
 _NodOn = partial(DeviceType, Manufacturer.NODON)
 
 _MANUFACTURER_TYPES: list[DeviceType] = [
-    # EnOcean
-    _EnOcean(
-        "STM550",
-        EEP("D2-14-41"),
-        "Indoor multisensor with temperature, humidity, illumination, XYZ acceleration and window contact",
-    ),
     # Eltako: models without colour or voltage suffix, descriptions in Eltako's wording, and
     # each device checked against Eltako's telegram list "Inhalte der Eltako-Funktelegramme",
     # its main catalogue or the device's manual and/or actual device hardware
@@ -463,6 +457,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FWS61",
         EEP("A5-13-01", Manufacturer.ELTAKO),
         "Wireless weather data transmitter module",
+    ),
+    # EnOcean
+    _EnOcean(
+        "STM550",
+        EEP("D2-14-41"),
+        "Indoor multisensor with temperature, humidity, illumination, XYZ acceleration and window contact",
     ),
     # Hoppe
     DeviceType(
