@@ -10,11 +10,15 @@ The catalog is assembled in :mod:`enocean_async.eep` as :data:`DEVICE_TYPES`
 (a ``dict[str, DeviceType]`` keyed by :attr:`DeviceType.id`) and is exported
 from the top-level ``enocean_async`` package.  Integrations (e.g. Home
 Assistant) use it to let users choose a device by name rather than entering an
-EEP code directly.
+EEP code directly.  An entry of a product can also carry config values that
+differ from the defaults of its EEP; the gateway applies them when the device
+is added.
 """
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from functools import partial
+from typing import Any
 
 from .id import EEP
 from .manufacturer import Manufacturer
@@ -42,6 +46,10 @@ class DeviceType:
     """Short name of the operating mode this entry describes, e.g. the EEP the product is
     switched to, or the EEP the product sends from a second sender ID; ``None`` for the
     factory setting. Part of :attr:`id` when set."""
+    config: Mapping[str, Any] = field(default_factory=dict, hash=False)
+    """Config values of this product that differ from the defaults of its EEP, by the ID of
+    the config entity: e.g. ``{"release_timeout": 0}`` for a contact that stays closed. They
+    apply when the device is added, unless ``add_device()`` is given other values."""
 
     @property
     def id(self) -> str:
@@ -101,6 +109,10 @@ _Eltako = partial(DeviceType, Manufacturer.ELTAKO)
 _EnOcean = partial(DeviceType, Manufacturer.ENOCEAN)
 _NodOn = partial(DeviceType, Manufacturer.NODON)
 
+# A contact, key card or key switch can stay closed for long, so its button is not counted as
+# released when the release timeout of its EEP has passed without a release telegram.
+_STAYS_PRESSED: Mapping[str, Any] = {"release_timeout": 0}
+
 _MANUFACTURER_TYPES: list[DeviceType] = [
     # Eltako: models without colour or voltage suffix, descriptions in Eltako's wording, and
     # each device checked against Eltako's telegram list "Inhalte der Eltako-Funktelegramme",
@@ -155,6 +167,17 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     ),
     _Eltako("FB65B", EEP("A5-07-01"), "Wireless motion sensor"),
     _Eltako("FB55EB", EEP("A5-07-01"), "Wireless motion sensor in E-Design55"),
+    _Eltako(
+        "FBHT55ESB",
+        EEP("A5-08-01.ELTAKO.FBHT55ESB"),
+        "Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery (protocol A5-08-01 FBH, the factory setting, or A5-08-01 EnOcean); after changing the protocol in its menu, add it again with the matching entry",
+    ),
+    _Eltako(
+        "FBHT55ESB",
+        EEP("A5-07-01"),
+        "Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery, protocol A5-07-01 TF set in its menu (motion only)",
+        mode="A5-07-01",
+    ),
     _Eltako(
         "FABH130",
         EEP("F6-02-01.ELTAKO.FABH130"),
@@ -283,7 +306,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FTFSB",
         EEP("A5-04-03"),
-        "Wireless temperature+humidity sensor with solar cell and battery, slide switch set to A5-04-03",
+        "Wireless temperature+humidity sensor with solar cell and battery, set to A5-04-03 with the slide switch, or in the menu on devices from production week 14/25",
         mode="A5-04-03",
     ),
     _Eltako(
@@ -305,7 +328,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FFG7B",
         EEP("F6-10-00", Manufacturer.ELTAKO),
-        "Wireless window handle sensor, switched with the magnet to window handle telegrams (F6-10-00), with or without cyclic sending",
+        "Wireless window handle sensor, set to window handle telegrams (F6-10-00), with or without cyclic sending: with the magnet, or with the button on devices from production week 14/25",
         mode="F6-10-00",
     ),
     _Eltako("FTK", EEP("D5-00-01"), "Wireless window/door contact with solar cell"),
@@ -414,16 +437,19 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FSM61",
         EEP("F6-02-01"),
         "Wireless 2-fold transmitter module; input A1 is button b0, input A3 button b1, opening the contact releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FASM60",
         EEP("F6-02-01"),
         "Wireless outdoor transmitter module 2 channels; input A1 is button b0, input A3 button b1, opening the contact releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FSMTB",
         EEP("F6-02-01"),
         "Wireless transmitter module for key switches and industrial pushbuttons, with battery; key right is button b0, key left button b1, the centre position releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FZS65",
@@ -434,6 +460,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "F4USM61B",
         EEP("F6-02-01"),
         "Wireless 4-way universal transmitter module (factory setting); inputs E1 to E4 are buttons b0, b1, a0 and a1, opening a contact releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "F4USM61B",
@@ -465,12 +492,16 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless mini handheld transmitter, waterproof, without battery or wire",
     ),
     _Eltako(
-        "FPE-1", EEP("F6-01-01"), "Wireless position switch without battery or wire"
+        "FPE-1",
+        EEP("F6-01-01"),
+        "Wireless position switch without battery or wire",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FKF65",
         EEP("F6-01-01"),
         "Key card switch in E-Design65; inserting a card presses the push button, removing it releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FNSN55EB",
@@ -505,6 +536,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FWS81",
         EEP("F6-05-01", Manufacturer.ELTAKO),
         "Wireless water sensor with swelling discs",
+    ),
+    # --- signal generators
+    _Eltako(
+        "FSSG",
+        EEP("F6-02-01.ELTAKO.FSSG"),
+        "Wireless socket signal generator; sends its alarm readiness and relay state once its confirmation telegrams are switched on with a taught-in rocker (7 times plus once long)",
     ),
     # --- weather
     _Eltako(

@@ -142,3 +142,35 @@ async def test_gateway_takes_a_4bs_telegram_without_the_lrn_bit_as_teach_in(
 ):
     # DB0 bit 3 (LRN) = 0 marks a 4BS teach-in, which the gateway does not decode as data
     assert await receive_as_ffkb(monkeypatch, (RORG.RORG_4BS, "C8800000")) == {}
+
+
+# --- Eltako FFKB, captured from a device on 2026-12-08 -------------------------------------
+
+# An FFKB sent, status 0x00 on all: the learn telegram 1BS 0x00 when its inner button was pressed
+# and the voltage telegram on release; 0x09 closed, 0x08 open, each slow change twice, about 3.1 s
+# apart; once a voltage telegram without a button press, in the same rhythm.
+
+
+async def test_captured_telegrams_of_an_ffkb_through_the_gateway(monkeypatch):
+    observed = await receive_as_ffkb(
+        monkeypatch, (RORG.RORG_4BS, "A8A80008"), (RORG.RORG_1BS, "08")
+    )
+
+    assert observed == {
+        "contact_state": True,
+        "energy_storage_voltage": pytest.approx(3.29, abs=0.005),
+        "battery_voltage": pytest.approx(3.29, abs=0.005),
+    }
+
+
+async def test_captured_voltage_telegram_of_an_ffkb_without_a_button_press(monkeypatch):
+    observed = await receive_as_ffkb(monkeypatch, (RORG.RORG_4BS, "9F9F0008"))
+
+    assert observed == {
+        "energy_storage_voltage": pytest.approx(3.12, abs=0.005),
+        "battery_voltage": pytest.approx(3.12, abs=0.005),
+    }
+
+
+async def test_captured_learn_telegram_of_an_ffkb_reports_nothing(monkeypatch):
+    assert await receive_as_ffkb(monkeypatch, (RORG.RORG_1BS, "00")) == {}

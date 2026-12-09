@@ -26,11 +26,13 @@ These entries represent known physical products.
 | Eltako | FASWZ-16A | A5-12-01 | Wireless outdoor socket energy meter with consumption and power | `energy`, `power` | — |
 | Eltako | FB55EB | A5-07-01 | Wireless motion sensor in E-Design55 | `supply_voltage`, `motion` | — |
 | Eltako | FB65B | A5-07-01 | Wireless motion sensor | `supply_voltage`, `motion` | — |
+| Eltako | FBHT55ESB | A5-08-01.ELTAKO.FBHT55ESB | Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery (protocol A5-08-01 FBH, the factory setting, or A5-08-01 EnOcean); after changing the protocol in its menu, add it again with the matching entry | `supply_voltage`, `illumination`, `temperature`, `motion` | — |
+| Eltako | FBHT55ESB | A5-07-01 | Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery, protocol A5-07-01 TF set in its menu (motion only) | `supply_voltage`, `motion` | — |
 | Eltako | FCO2TS | A5-09-04 | Wireless CO2 table sensor with temperature and humidity | `co2`, `humidity`, `temperature` | — |
 | Eltako | FD62NP | A5-38-08.ELTAKO | Wireless universal dimming actuator without N terminal | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FD62NPN | A5-38-08.ELTAKO | Wireless universal dimming actuator | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FFG7B | A5-14-09 | Wireless window handle sensor (factory setting) | `supply_voltage`, `window_state` | — |
-| Eltako | FFG7B | F6-10-00.ELTAKO | Wireless window handle sensor, switched with the magnet to window handle telegrams (F6-10-00), with or without cyclic sending | `window_state` | — |
+| Eltako | FFG7B | F6-10-00.ELTAKO | Wireless window handle sensor, set to window handle telegrams (F6-10-00), with or without cyclic sending: with the magnet, or with the button on devices from production week 14/25 | `window_state` | — |
 | Eltako | FFKB | D5-00-01.ELTAKO | Wireless window/door contact | `contact_state`, `battery_voltage`, `energy_storage_voltage` | — |
 | Eltako | FFT55EB | A5-04-02 | Wireless humidity temperature sensor in E-Design55 (factory setting) | `humidity`, `temperature` | — |
 | Eltako | FFT55EB | A5-04-03 | Wireless humidity temperature sensor in E-Design55, jumper on both pins (A5-04-03) | `humidity`, `temperature` | — |
@@ -75,13 +77,14 @@ These entries represent known physical products.
 | Eltako | FSR61/8 | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FSR61LN | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FSR61NP | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
+| Eltako | FSSG | F6-02-01.ELTAKO.FSSG | Wireless socket signal generator; sends its alarm readiness and relay state once its confirmation telegrams are switched on with a taught-in rocker (7 times plus once long) | `alarm_armed`, `relay` | — |
 | Eltako | FSUD | A5-38-08.ELTAKO.FSUD | Wireless actuator socket universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FT4F | F6-02-01 | Wireless flat pushbutton without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FT55 | F6-02-01 | Wireless pushbutton 55x55mm without battery and wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FTFB | A5-04-02 | Wireless temperature+humidity sensor (factory setting) | `humidity`, `temperature` | — |
 | Eltako | FTFB | A5-04-03 | Wireless temperature+humidity sensor, jumper on both pins (A5-04-03) | `humidity`, `temperature` | — |
 | Eltako | FTFSB | A5-04-02 | Wireless temperature+humidity sensor with solar cell and battery (factory setting) | `humidity`, `temperature` | — |
-| Eltako | FTFSB | A5-04-03 | Wireless temperature+humidity sensor with solar cell and battery, slide switch set to A5-04-03 | `humidity`, `temperature` | — |
+| Eltako | FTFSB | A5-04-03 | Wireless temperature+humidity sensor with solar cell and battery, set to A5-04-03 with the slide switch, or in the menu on devices from production week 14/25 | `humidity`, `temperature` | — |
 | Eltako | FTK | D5-00-01 | Wireless window/door contact with solar cell | `contact_state` | — |
 | Eltako | FTKB | D5-00-01.ELTAKO | Wireless window/door contact with solar cell and battery | `contact_state`, `battery_voltage`, `energy_storage_voltage` | — |
 | Eltako | FTKE | F6-10-00.ELTAKO | Wireless window/door contact with energy generator | `window_state` | — |
@@ -152,6 +155,7 @@ These entries cover any device implementing the given EEP.
 | A5-07-03 | Occupancy with supply voltage monitor and 10-bit illumination measurement | `supply_voltage`, `illumination`, `motion` | — |
 | A5-08-01 | Light, temperature and occupancy sensor, range 0lx to 510lx, 0.0°C to 51.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-08-01.ELTAKO | Light and occupancy sensor, range 0lx to 510lx (Eltako FABH65S and others) | `supply_voltage`, `illumination`, `motion` | — |
+| A5-08-01.ELTAKO.FBHT55ESB | Motion, brightness and temperature sensor (Eltako FBHT55ESB) | `supply_voltage`, `illumination`, `temperature`, `motion` | — |
 | A5-08-02 | Light, temperature and occupancy sensor, range 0lx to 1020lx, 0.0°C to 51.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-08-03 | Light, temperature and occupancy sensor, range 0lx to 1530lx, -30.0°C to 50.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-09-04 | CO2 sensor with humidity and temperature | `co2`, `humidity`, `temperature` | — |
@@ -244,6 +248,7 @@ These entries cover any device implementing the given EEP.
 | F6-02-01 | Light and blind control – application style 1 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | F6-02-01.ELTAKO.FABH130 | Motion sensor (Eltako FABH130) | `motion` | — |
 | F6-02-01.ELTAKO.FSM60B | Water sensor (Eltako FSM60B) | `water_detected` | — |
+| F6-02-01.ELTAKO.FSSG | Signal generator (Eltako FSSG-230V) | `alarm_armed`, `relay` | — |
 | F6-02-02 | Light and blind control – application style 2 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | F6-05-01 | Liquid leakage sensor (mechanic harvester) | `water_detected` | — |
 | F6-05-01.ELTAKO | Liquid leakage sensor (Eltako FWS81) | `water_detected` | — |

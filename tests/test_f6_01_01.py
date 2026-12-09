@@ -238,3 +238,63 @@ async def test_captured_long_press_of_an_f1t55e_is_held_and_released(gateway, mo
     await settle()
 
     assert events == [("button", "pressed"), ("button", "held"), ("button", "released")]
+
+
+# --- Eltako FNSN55EB, captured from a device on 2026-12-08 --------------------------------
+
+# An FNSN55EB-wg sends 0x10 with status 0x30 when a hand comes within reach and 0x00 with status
+# 0x20 when it goes, and nothing while it stays (holds of 2.9 to 3.9 s). Four times a press was
+# followed by another press with no release on either of two receivers in between.
+
+
+async def test_captured_hand_in_front_of_an_fnsn55eb_is_a_click(gateway, module):
+    events = button_events(gateway)
+    gateway.add_device(SENDER, DEVICE_TYPES["ELTAKO/FNSN55EB"])
+
+    module.receive(telegram(0x10, 0x30))
+    await settle()
+    module.receive(telegram(0x00, 0x20))
+    await settle()
+
+    assert events == [("button", "pressed"), ("button", "clicked")]
+
+
+async def test_captured_press_after_a_press_of_an_fnsn55eb_releases_it_first(
+    gateway, module
+):
+    """Without a timeout, the second press ends the first, as for a lost release."""
+    events = button_events(gateway)
+    gateway.add_device(
+        SENDER,
+        DEVICE_TYPES["ELTAKO/FNSN55EB"],
+        config={"hold_threshold": 0.1, "release_timeout": 0},
+    )
+
+    module.receive(telegram(0x10, 0x30))
+    await asyncio.sleep(0.2)
+    module.receive(telegram(0x10, 0x30))
+    await settle()
+
+    assert events == [
+        ("button", "pressed"),
+        ("button", "held"),
+        ("button", "released"),
+        ("button", "pressed"),
+    ]
+
+
+async def test_a_missed_release_of_an_fnsn55eb_is_ended_by_the_release_timeout(
+    gateway, module
+):
+    events = button_events(gateway)
+    gateway.add_device(
+        SENDER,
+        DEVICE_TYPES["ELTAKO/FNSN55EB"],
+        config={"hold_threshold": 0.1, "release_timeout": 0.3},
+    )
+
+    module.receive(telegram(0x10, 0x30))
+    await asyncio.sleep(0.5)
+    await settle()
+
+    assert events == [("button", "pressed"), ("button", "held"), ("button", "released")]
