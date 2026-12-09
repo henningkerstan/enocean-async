@@ -7,6 +7,7 @@ Profiles in this module:
 - F6-02-01: Light and blind control – application style 1
 - F6-02-02: Light and blind control – application style 2
 - F6-02-01.ELTAKO.FABH130: Motion sensor (Eltako FABH130), which sends rocker codes for motion
+- F6-02-01.ELTAKO.FSM60B: Water sensor (Eltako FSM60B), which sends rocker codes for water
 """
 
 from ...semantics.observable import Observable
@@ -124,4 +125,62 @@ EEP_F6_02_01_ELTAKO_FABH130 = EEPSpecification(
     },
     observers=[scalar_factory(Observable.MOTION)],
     entities=[Entity(id="motion", observables=frozenset({Observable.MOTION}))],
+)
+
+
+# ---------------------------------------------------------------------------
+# Eltako FSM60B with the water probe FWS60, jumper on position 1 or 2: rocker codes instead of
+# A5-30-03 (Eltako manual FSM60B, 30 000 459 - 1: position 1 "Doppelwippe unten links
+# drücken", position 2 "Doppelwippe oben rechts und unten rechts drücken"). Captured from a
+# device: position 1 sends 0x10 when the probe gets wet and the release 0x00 for dry, position
+# 2 sends 0x70 for wet and 0x50 for dry. Water was sent at once; dry, in most cases, only when
+# the module sent again. A press of its LRN button sends the water code too, so it is reported
+# as water for a moment: 00, 10, 00 was seen in position 1, 70, 50 in position 2. The codes of
+# the two positions differ, so one variant reads both.
+# ---------------------------------------------------------------------------
+
+_WATER_POSITION_1 = 0x10
+_DRY_POSITION_1 = 0x00
+_WATER_POSITION_2 = 0x70
+_DRY_POSITION_2 = 0x50
+
+_WATER_FIELD = EEPDataField(
+    id="WAT",
+    name="Water",
+    offset=0,
+    size=8,
+    range_enum={
+        _WATER_POSITION_1: "Water",
+        _DRY_POSITION_1: "Dry",
+        _WATER_POSITION_2: "Water",
+        _DRY_POSITION_2: "Dry",
+    },
+    observable=Observable.WATER_DETECTED,
+    true_values=frozenset({_WATER_POSITION_1, _WATER_POSITION_2}),
+)
+
+# The data byte selects the telegram, so that any other rocker code is ignored.
+EEP_F6_02_01_ELTAKO_FSM60B = EEPSpecification(
+    eep=EEP("F6-02-01.ELTAKO.FSM60B"),
+    name="Water sensor (Eltako FSM60B)",
+    cmd_offset=0,
+    cmd_size=8,
+    telegrams={
+        code: EEPTelegram(
+            "Water" if code in _WATER_FIELD.true_values else "Dry", [_WATER_FIELD]
+        )
+        for code in (
+            _WATER_POSITION_1,
+            _DRY_POSITION_1,
+            _WATER_POSITION_2,
+            _DRY_POSITION_2,
+        )
+    },
+    observers=[scalar_factory(Observable.WATER_DETECTED)],
+    entities=[
+        Entity(
+            id=Observable.WATER_DETECTED.value,
+            observables=frozenset({Observable.WATER_DETECTED}),
+        )
+    ],
 )

@@ -3,7 +3,7 @@
 from fake_esp3 import FakeESP3Module, install, settle
 import pytest
 
-from enocean_async import EEP, EURID, Gateway, Observable, Observation
+from enocean_async import EEP, EURID, BaseAddress, Gateway, Observable, Observation
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
@@ -24,6 +24,10 @@ def decode(eep: EEP, data: str) -> dict:
     return {o: (v.value, v.unit) for o, v in message.values.items()}
 
 
+def decode_values(eep: EEP, data: str) -> dict:
+    return EEPHandler(EEP_SPECIFICATIONS[eep]).decode(telegram(data)).values
+
+
 # --- the Eltako examples of the telegram list ---------------------------------------------
 
 
@@ -42,6 +46,44 @@ def test_flgtf55e_is_listed_with_a5_09_0c():
 def test_flt58_voc_index():
     # A5-09-05: DB3+DB2 = 0..500, DB1 = 0x1B (VOC ID 27, the VOC index), DB0 = 0x0A
     assert decode(A5_09_05, "00641B0A") == {Observable.VOC_INDEX: (100.0, None)}
+
+
+# --- the Eltako FLT58, captured from a device ---------------------------------------------
+
+# An FLT58-am sends from two IDs in the base ID range: A5-09-05 with the VOC index from the
+# first, A5-04-02 with temperature and humidity from the next.
+FLT58_VOC = BaseAddress("FF:C4:39:00")
+FLT58_CLIMATE = BaseAddress("FF:C4:39:01")
+
+
+def test_flt58_is_listed_with_a5_09_05():
+    device_type = DEVICE_TYPES["ELTAKO/FLT58"]
+
+    assert device_type.manufacturer == Manufacturer.ELTAKO
+    assert device_type.eep == A5_09_05
+
+
+@pytest.mark.parametrize(
+    ("data", "index"),
+    [("00611B0A", 97.0), ("00631B0A", 99.0)],
+)
+def test_captured_voc_index_of_an_flt58(data: str, index: float):
+    assert decode(A5_09_05, data) == {Observable.VOC_INDEX: (index, None)}
+
+
+@pytest.mark.parametrize(
+    ("data", "humidity", "temperature"),
+    [("006F7D0F", 44.4, 20.0), ("00707E0F", 44.8, 20.32), ("006E7E0F", 44.0, 20.32)],
+)
+def test_captured_climate_telegram_of_an_flt58(
+    data: str, humidity: float, temperature: float
+):
+    values = {o: v.value for o, v in decode_values(EEP("A5-04-02"), data).items()}
+
+    assert values == {
+        Observable.HUMIDITY: pytest.approx(humidity),
+        Observable.TEMPERATURE: pytest.approx(temperature),
+    }
 
 
 # --- the profiles -------------------------------------------------------------------------
@@ -167,3 +209,18 @@ async def test_eltako_teach_in_selects_the_generic_profile(
     await settle()
 
     assert taught_in == [(SENDER, eep)]
+
+
+async def test_captured_teach_ins_of_an_flt58_from_its_two_ids(gateway, module):
+    taught_in: list[tuple[EURID | BaseAddress, EEP]] = []
+    gateway.add_device_taught_in_callback(
+        lambda address, taught: taught_in.append((address, taught))
+    )
+
+    module.receive(ERP1Telegram(RORG.RORG_4BS, bytes.fromhex("24280D80"), FLT58_VOC))
+    module.receive(
+        ERP1Telegram(RORG.RORG_4BS, bytes.fromhex("10100D87"), FLT58_CLIMATE)
+    )
+    await settle()
+
+    assert taught_in == [(FLT58_VOC, A5_09_05), (FLT58_CLIMATE, EEP("A5-04-02"))]

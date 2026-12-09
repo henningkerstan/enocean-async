@@ -67,6 +67,16 @@ def _resolve_eltako_switch_state(
     return ValueWithContext(name="Dimmer on/off", value=bool(sw), unit=None)
 
 
+def _resolve_twilight_day_night(
+    raw: dict, _scaled: dict, _config: dict
+) -> ValueWithContext | None:
+    # the twilight switch is on when it is dark: day is the switch off
+    sw = raw.get("SW")
+    if sw is None or raw.get("UNL"):
+        return None
+    return ValueWithContext(name="Day / Night", value=not sw, unit=None)
+
+
 def _resolve_eltako_dimmer_output(
     raw: dict, _scaled: dict, _config: dict
 ) -> ValueWithContext | None:
@@ -820,4 +830,36 @@ EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
     uses_addressed_sending=False,
     learn_telegram_payload=bytes([0xE0, 0x40, 0x0D, 0x80]),
     other_rorg_telegrams={RORG.RORG_RPS: _confirmation("Relay on", "Relay off")},
+)
+
+
+# Eltako FHD60SB, twilight switch: it sends the switching command of A5-38-08 (DB3 0x01, DB0
+# 0x09 on, 0x08 off), on when it is dark, and DB0 0x28 to unlock, which is not a switching
+# state and is not reported; learn telegram E0 40 0D 80 (Eltako telegram list, page T-11). It
+# sends this from a sender ID of its own, at the same time as its brightness (A5-06-01) from
+# another (captured from a device on 2026-12-07; 0x28 was not in the capture). The switch
+# tells dark from bright against the device's threshold, so it is reported as day or night.
+EEP_A5_38_08_ELTAKO_TF = EEPSpecification(
+    eep=EEP("A5-38-08.ELTAKO.TF"),
+    name="Twilight switch (Eltako FHD60SB)",
+    cmd_size=EEP_A5_38_08.cmd_size,
+    cmd_offset=EEP_A5_38_08.cmd_offset,
+    telegrams={
+        1: replace(
+            EEP_A5_38_08.telegrams[1],
+            datafields=[
+                *EEP_A5_38_08.telegrams[1].datafields,
+                EEPDataField(
+                    id="UNL",
+                    name="Unlock",
+                    offset=26,
+                    size=1,
+                    range_enum={0: "-", 1: "Unlock"},
+                ),
+            ],
+        )
+    },
+    entities=[Entity(id="day_night", observables=frozenset({Observable.DAY_NIGHT}))],
+    observers=[scalar_factory(Observable.DAY_NIGHT)],
+    semantic_resolvers={Observable.DAY_NIGHT: _resolve_twilight_day_night},
 )

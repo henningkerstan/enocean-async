@@ -6,6 +6,7 @@ from enocean_async import EEP, EURID, Observable
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
+from enocean_async.protocol.erp1.fourbs import FourBSTeachInTelegram
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 
@@ -193,8 +194,14 @@ A5_04_SENSORS = ("FFT55EB", "FFT60SB", "FTFB", "FTFSB")
         # the four manuals: A5-04-02 as delivered, A5-04-03 by jumper or slide switch
         *((f"ELTAKO/{model}", "A5-04-02") for model in A5_04_SENSORS),
         *((f"ELTAKO/{model}/A5-04-03", "A5-04-03") for model in A5_04_SENSORS),
-        # F4USM61B manual: mode 1 (factory setting), rocker codes from one ID
+        # telegram list, page T-11: brightness (FAH) and twilight switch (TF) from two IDs
+        ("ELTAKO/FHD60SB", "A5-06-01.ELTAKO"),
+        ("ELTAKO/FHD60SB/A5-38-08", "A5-38-08.ELTAKO.TF"),
+        # F4USM61B manual: mode 1 (factory setting), rocker codes from one ID; modes 3, 4 and 8
         ("ELTAKO/F4USM61B", "F6-02-01"),
+        ("ELTAKO/F4USM61B/A5-08-01", "A5-08-01.ELTAKO"),
+        ("ELTAKO/F4USM61B/D5-00-01", "D5-00-01"),
+        ("ELTAKO/F4USM61B/A5-07-01", "A5-07-01"),
     ],
 )
 def test_operating_mode_entry(device_type_id: str, eep: str):
@@ -231,3 +238,78 @@ def test_ffg7b_window_handle_mode(data: int, state: str):
 )
 def test_f4usm61b_inputs(data: int, button: str):
     assert decode_rps("F4USM61B", data, PRESSED)["R1"] == button
+
+
+# --- F4USM61B, captured from a device on 2026-12-07 ---------------------------------------
+
+# Mode 1 sent from base ID + 1, modes 3, 4 and 8 E1 from base ID + 1 and E3 from base ID + 2;
+# the battery teach-in came from the module's chip ID. All with status 0x00, except the
+# rocker codes of mode 1.
+
+
+def f4usm61b_values(mode: str, rorg: RORG, data: str) -> dict:
+    spec = EEP_SPECIFICATIONS[DEVICE_TYPES[f"ELTAKO/F4USM61B/{mode}"].eep]
+    telegram = ERP1Telegram(rorg, bytes.fromhex(data), SENDER)
+    message = EEPHandler(spec).decode(telegram)
+    return {observable: value.value for observable, value in message.values.items()}
+
+
+def test_captured_release_of_an_f4usm61b():
+    # mode 1: opening a contact sent 0x00 with status 0x20; the presses are tested above
+    assert decode_rps("F4USM61B", 0x00, RELEASED)["EB"] == "released"
+
+
+@pytest.mark.parametrize(
+    ("data", "voltage", "motion"),
+    [
+        pytest.param("9500000D", 2.98, True, id="closed_motion"),
+        pytest.param("9600000F", 3.0, False, id="open_no_motion"),
+    ],
+)
+def test_captured_mode_3_of_an_f4usm61b(data: str, voltage: float, motion: bool):
+    decoded = f4usm61b_values("A5-08-01", RORG.RORG_4BS, data)
+
+    assert decoded[Observable.VOLTAGE] == pytest.approx(voltage)
+    assert decoded[Observable.ILLUMINATION] == 0
+    assert decoded[Observable.MOTION] is motion
+
+
+@pytest.mark.parametrize(
+    ("data", "is_open"),
+    [pytest.param("09", False, id="closed"), pytest.param("08", True, id="open")],
+)
+def test_captured_mode_4_of_an_f4usm61b(data: str, is_open: bool):
+    decoded = f4usm61b_values("D5-00-01", RORG.RORG_1BS, data)
+
+    assert decoded == {Observable.CONTACT_STATE: is_open}
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param("9600FF08", id="E1_captured"),
+        pytest.param("9500FF08", id="E1_captured_lower_voltage"),
+        # E2 and E4 send 0xC8 (semi-automatic) by the manual; not captured
+        pytest.param("9600C808", id="E2_manual"),
+    ],
+)
+def test_captured_mode_8_of_an_f4usm61b_is_motion_only(data: str):
+    # data byte 0 0x08: the voltage in data byte 3 is not marked as valid, so not reported
+    assert f4usm61b_values("A5-07-01", RORG.RORG_4BS, data) == {Observable.MOTION: True}
+
+
+def test_captured_mode_4_teach_in_of_an_f4usm61b_is_a_learn_telegram():
+    assert ERP1Telegram(RORG.RORG_1BS, bytes.fromhex("00"), SENDER).is_learning_telegram
+
+
+@pytest.mark.parametrize(
+    ("data", "eep"),
+    [
+        pytest.param("20080D85", EEP("A5-08-01", Manufacturer.ELTAKO), id="mode_3"),
+        pytest.param("1C080D80", EEP("A5-07-01", Manufacturer.ELTAKO), id="battery"),
+    ],
+)
+def test_captured_teach_in_of_an_f4usm61b(data: str, eep: EEP):
+    telegram = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
+
+    assert FourBSTeachInTelegram.from_erp1(telegram).eep == eep

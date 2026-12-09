@@ -3,8 +3,10 @@
 import pytest
 
 from enocean_async import EEP, EURID, Observable
-from enocean_async.eep import EEP_SPECIFICATIONS
+from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
+from enocean_async.eep.manufacturer import Manufacturer
+from enocean_async.protocol.erp1.fourbs import FourBSTeachInTelegram
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 
@@ -147,3 +149,47 @@ def test_current_value_is_reported_while_another_tariff_is_active(
     eep: str, expected: dict
 ):
     assert decode(eep, "0000641C") == expected
+
+
+# --- Eltako FASWZ-16A, captured from a device ----------------------------------------------
+
+# An FASWZ-16A sends its consumption reading (DB0 0x09), its reading of delivered energy
+# (0x19, as its manual names it; the tariff bit marks the direction) and its power (0x0C).
+
+
+def test_faswz_is_listed_with_a5_12_01():
+    device_type = DEVICE_TYPES["ELTAKO/FASWZ-16A"]
+
+    assert device_type.manufacturer == Manufacturer.ELTAKO
+    assert device_type.eep == EEP("A5-12-01")
+
+
+@pytest.mark.parametrize(
+    ("data", "values"),
+    [
+        pytest.param(
+            "00000109", {Observable.ENERGY: (100.0, "Wh")}, id="consumption_0.1_kwh"
+        ),
+        pytest.param(
+            "00000209", {Observable.ENERGY: (200.0, "Wh")}, id="consumption_0.2_kwh"
+        ),
+        pytest.param("0004E50C", {Observable.POWER: (1253.0, "W")}, id="power_1253_w"),
+        pytest.param("0000000C", {Observable.POWER: (0.0, "W")}, id="power_0_w"),
+        # the reading of delivered energy is not reported yet
+        pytest.param("00000019", {}, id="delivery"),
+    ],
+)
+def test_captured_telegrams_of_a_faswz(data: str, values: dict):
+    profile = str(DEVICE_TYPES["ELTAKO/FASWZ-16A"].eep)
+
+    assert decode(profile, data) == values
+
+
+def test_captured_teach_in_of_a_faswz_names_a5_12_01_of_eltako():
+    telegram = ERP1Telegram(
+        RORG.RORG_4BS, bytes.fromhex("48080D80"), EURID("05:A1:19:FC")
+    )
+
+    assert FourBSTeachInTelegram.from_erp1(telegram).eep == EEP(
+        "A5-12-01", Manufacturer.ELTAKO
+    )

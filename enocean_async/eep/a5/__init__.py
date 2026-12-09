@@ -92,6 +92,7 @@ from .a5_38_08 import (
     EEP_A5_38_08_ELTAKO,
     EEP_A5_38_08_ELTAKO_FSR,
     EEP_A5_38_08_ELTAKO_FSUD,
+    EEP_A5_38_08_ELTAKO_TF,
 )
 
 __all__ = [
@@ -189,5 +190,6 @@ __all__ = [
     "EEP_A5_38_08_ELTAKO",
     "EEP_A5_38_08_ELTAKO_FSR",
     "EEP_A5_38_08_ELTAKO_FSUD",
+    "EEP_A5_38_08_ELTAKO_TF",
     "EEP_A5_3F_7F_ELTAKO_FSB",
 ]

@@ -30,6 +30,8 @@ class DeviceType:
 
     A product whose operating modes send different EEPs has one entry per mode: the
     entry for its factory setting has ``mode=None``, each other entry names its mode.
+    A product that sends a second EEP from a sender ID of its own has an entry for it
+    too, named after that EEP.
     """
 
     manufacturer: Manufacturer | None
@@ -38,7 +40,8 @@ class DeviceType:
     description: str = ""
     mode: str | None = None
     """Short name of the operating mode this entry describes, e.g. the EEP the product is
-    switched to; ``None`` for the factory setting. Part of :attr:`id` when set."""
+    switched to, or the EEP the product sends from a second sender ID; ``None`` for the
+    factory setting. Part of :attr:`id` when set."""
 
     @property
     def id(self) -> str:
@@ -137,7 +140,13 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FHD60SB",
         EEP("A5-06-01", Manufacturer.ELTAKO),
-        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery (operating mode FAH)",
+        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, brightness; its twilight switch is sent at the same time from a second sender ID",
+    ),
+    _Eltako(
+        "FHD60SB",
+        EEP("A5-38-08.ELTAKO.TF"),
+        "Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, twilight switch (on when dark), sent at the same time as the brightness from a second sender ID",
+        mode="A5-38-08",
     ),
     _Eltako(
         "FABH65S",
@@ -227,6 +236,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FLGTF55E",
         EEP("A5-09-0C"),
         "Wireless air quality+temperature+humidity sensor in E-Design55; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device",
+    ),
+    _Eltako(
+        "FLT58",
+        EEP("A5-09-05"),
+        "Wireless air quality desktop sensor + temperature and humidity; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device",
     ),
     _Eltako(
         "FFT55EB",
@@ -348,6 +362,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless 4-way pushbutton with battery in E-Design55",
     ),
     _Eltako(
+        "F6T55EB",
+        EEP("F6-02-01"),
+        "Wireless 6-way pushbutton without wire; two rockers on one sender ID and the third on a second sender ID, to be added as two devices",
+    ),
+    _Eltako(
         "FT4F", EEP("F6-02-01"), "Wireless flat pushbutton without battery or wire"
     ),
     _Eltako(
@@ -387,6 +406,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     ),
     # --- switches and transmitter modules that send the rocker codes (F6-02-01)
     _Eltako(
+        "FS55E",
+        EEP("F6-02-01"),
+        "Wireless switch without battery or wire in E-Design55; top is button b0, bottom button b1, with no release telegram",
+    ),
+    _Eltako(
         "FSM61",
         EEP("F6-02-01"),
         "Wireless 2-fold transmitter module; input A1 is button b0, input A3 button b1, opening the contact releases it",
@@ -410,6 +434,24 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "F4USM61B",
         EEP("F6-02-01"),
         "Wireless 4-way universal transmitter module (factory setting); inputs E1 to E4 are buttons b0, b1, a0 and a1, opening a contact releases it",
+    ),
+    _Eltako(
+        "F4USM61B",
+        EEP("A5-08-01", Manufacturer.ELTAKO),
+        "Wireless 4-way universal transmitter module, jumper 2 (mode 3): motion detector contacts on E1 and E3, each sent from its own sender ID and added as a device; the brightness is always 0",
+        mode="A5-08-01",
+    ),
+    _Eltako(
+        "F4USM61B",
+        EEP("D5-00-01"),
+        "Wireless 4-way universal transmitter module, jumper 3 (mode 4): window/door contacts on E1 and E3, each sent from its own sender ID and added as a device",
+        mode="D5-00-01",
+    ),
+    _Eltako(
+        "F4USM61B",
+        EEP("A5-07-01"),
+        "Wireless 4-way universal transmitter module, jumpers 1, 2 and 3 (mode 8): motion detector contacts on E1 and E3, each sent from its own sender ID and added as a device; motion every 60 s while a contact is closed, no telegram for the end of a motion",
+        mode="A5-07-01",
     ),
     # --- pushbuttons and sensors without rocker (F6-01-01)
     _Eltako("F1T55E", EEP("F6-01-01"), "Wireless 1-way pushbutton in E-Design55"),
@@ -435,6 +477,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-01-01"),
         "Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed",
     ),
+    # --- energy meters (A5-12-01)
+    _Eltako(
+        "FASWZ-16A",
+        EEP("A5-12-01"),
+        "Wireless outdoor socket energy meter with consumption and power",
+    ),
     # --- water
     _Eltako(
         "FSM60B",
@@ -446,6 +494,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("A5-30-01.ELTAKO.FSM60B"),
         "Transmitter module with batteries; for the water probe FWS60, jumper on position 4 (reports the battery)",
         mode="A5-30-01",
+    ),
+    _Eltako(
+        "FSM60B",
+        EEP("F6-02-01.ELTAKO.FSM60B"),
+        "Transmitter module with batteries; for the water probe FWS60, jumper on position 1 or 2 (pushbutton telegrams): water is sent at once, dry only with the module's next telegram; its LRN button also sends the water code",
+        mode="F6-02-01",
     ),
     _Eltako(
         "FWS81",
