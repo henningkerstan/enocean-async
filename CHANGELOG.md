@@ -8,6 +8,9 @@
 - **Eltako FSM60B with the water probe FWS60 in pushbutton mode**: new variant `F6-02-01.ELTAKO.FSM60B`, which reads the rocker codes of jumper positions 1 (0x10 water, 0x00 dry) and 2 (0x70 water, 0x50 dry) as `water_detected`; any other rocker code is ignored. Device catalog: `ELTAKO/FSM60B/F6-02-01`. Contributed by eltakoal (#40).
 - **More Eltako devices in the device catalog** that work with existing profiles: FLT58 (A5-09-05), F6T55EB and FS55E (F6-02-01), FASWZ-16A (A5-12-01), and the F4USM61B in modes 3 (A5-08-01.ELTAKO), 4 (D5-00-01) and 8 (A5-07-01). Decoders are now tested against telegrams captured from these and other Eltako devices. Contributed by eltakoal (#40).
 
+### Bug fixes
+- **`Gateway.stop()` stops the observers of its devices**: before, only `remove_device()` did, so a button that was pressed when the gateway stopped still reported `held` and, after its release timeout, `released`, and a host that creates a new gateway on reload got these events from the old one. No button or cover timer reports after `stop()` any more; a button that is held when the gateway stops gets no `released`. A gateway that is started again forgets the buttons pressed before the stop, so that a later release telegram is not reported for them, and a cover reports `stopped` again, which it never did after a stop and start before. Contributed by eltakoal (#43).
+
 ## [0.20.3] — 2026-12-07
 
 ### New features
