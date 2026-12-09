@@ -285,3 +285,30 @@ class TestCoverCapabilityWatchdogAtAnEndPosition:
             cap.decode(_make_msg(device_address, position=position))
         await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["closing", "stopped"]
+
+
+class TestCoverCapabilityStop:
+    """An observer is stopped with its device or its gateway; a gateway can start again."""
+
+    async def test_no_stopped_after_stop(self, device_address):
+        received = []
+        cap = _make_cap(device_address, received)
+        for position in (50, 80):
+            cap.decode(_make_msg(device_address, position=position))
+        cap.stop()
+        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        assert _values_for(received, Observable.COVER_STATE) == ["closing"]
+
+    async def test_movement_after_stop_is_watched_again(self, device_address):
+        received = []
+        cap = _make_cap(device_address, received)
+        for position in (50, 80):
+            cap.decode(_make_msg(device_address, position=position))
+        cap.stop()
+        cap.decode(_make_msg(device_address, position=60))
+        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        assert _values_for(received, Observable.COVER_STATE) == [
+            "closing",
+            "opening",
+            "stopped",
+        ]
