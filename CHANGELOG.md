@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.4-dev0] — 2026-12-08
+## [0.20.4] — 2026-12-09
 
 ### New features
 - **New profile `D2-14-41` (indoor multisensor with window contact)**: it reports `temperature`, `humidity`, `illumination`, the window contact as `contact_state`, the acceleration along each axis on the entities `acceleration_x`, `acceleration_y` and `acceleration_z` (new observable `acceleration`, in g), and why the telegram was sent as the new observable `acceleration_status` (`periodic_update`, `threshold_1`, `threshold_2`). Values the profile reserves for errors or out of range are not reported. Device catalog: EnOcean STM550. Contributed by lolplusultra (#34).
