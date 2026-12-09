@@ -4,6 +4,9 @@
 
 ### New features
 - **New profile `D2-14-41` (indoor multisensor with window contact)**: it reports `temperature`, `humidity`, `illumination`, the window contact as `contact_state`, the acceleration along each axis on the entities `acceleration_x`, `acceleration_y` and `acceleration_z` (new observable `acceleration`, in g), and why the telegram was sent as the new observable `acceleration_status` (`periodic_update`, `threshold_1`, `threshold_2`). Values the profile reserves for errors or out of range are not reported. Device catalog: EnOcean STM550. Contributed by lolplusultra (#34).
+- **Eltako FHD60SB twilight switch**: new variant `A5-38-08.ELTAKO.TF` for the switching telegram the FHD60SB sends from a second sender ID, at the same time as its brightness (A5-06-01.ELTAKO). It is reported as `day_night` on the entity `day_night` (the switch is on when dark, i.e. night); its unlock telegram is not reported. Device catalog: `ELTAKO/FHD60SB/A5-38-08`. Contributed by eltakoal (#40).
+- **Eltako FSM60B with the water probe FWS60 in pushbutton mode**: new variant `F6-02-01.ELTAKO.FSM60B`, which reads the rocker codes of jumper positions 1 (0x10 water, 0x00 dry) and 2 (0x70 water, 0x50 dry) as `water_detected`; any other rocker code is ignored. Device catalog: `ELTAKO/FSM60B/F6-02-01`. Contributed by eltakoal (#40).
+- **More Eltako devices in the device catalog** that work with existing profiles: FLT58 (A5-09-05), F6T55EB and FS55E (F6-02-01), FASWZ-16A (A5-12-01), and the F4USM61B in modes 3 (A5-08-01.ELTAKO), 4 (D5-00-01) and 8 (A5-07-01). Decoders are now tested against telegrams captured from these and other Eltako devices. Contributed by eltakoal (#40).
 
 ## [0.20.3] — 2026-12-07
 
