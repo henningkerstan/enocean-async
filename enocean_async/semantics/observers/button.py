@@ -245,13 +245,19 @@ class ButtonObserver(Observer):
             del self._button_was_held[button_id]
 
     def stop(self) -> None:
-        """Cancel all pending hold and release timers."""
+        """Cancel all pending hold and release timers and forget the buttons that are pressed.
+
+        The timers would have ended a press. Without them a press must not stay open: a later
+        release telegram would be reported for it.
+        """
         for handle in self._hold_timers.values():
             handle.cancel()
         self._hold_timers.clear()
         for handle in self._release_timers.values():
             handle.cancel()
         self._release_timers.clear()
+        self._last_pressed_timestamps.clear()
+        self._button_was_held.clear()
 
     def _decode_impl(self, message: EEPMessage) -> None:
         """Decode button messages into semantic state changes with timing."""

@@ -128,6 +128,51 @@ async def test_release_while_the_loop_was_busy_is_a_click(rocker):
     assert rocker.events == ["pressed", "clicked"]
 
 
+# --- stop ---------------------------------------------------------------------------------
+
+
+async def test_stop_ends_the_timers(rocker):
+    """Neither the hold timer nor the release timeout reports after stop()."""
+    await rocker.press()
+    await asyncio.sleep(2 * HOLD)
+    rocker.observer.stop()
+    await asyncio.sleep(TIMEOUT + HOLD)
+
+    assert rocker.events == ["pressed", "held"]
+
+
+async def test_stop_cancels_the_pending_timers(rocker):
+    await rocker.press()
+    timers = [
+        *rocker.observer._hold_timers.values(),
+        *rocker.observer._release_timers.values(),
+    ]
+
+    rocker.observer.stop()
+
+    assert len(timers) == 2
+    assert all(timer.cancelled() for timer in timers)
+
+
+async def test_stop_forgets_a_pressed_button(rocker):
+    """After stop() the observer starts anew: the release of an earlier press is no click."""
+    await rocker.press()
+    rocker.observer.stop()
+    await rocker.release()
+
+    assert rocker.events == ["pressed"]
+
+
+async def test_stop_forgets_a_held_button(rocker):
+    """After stop() the next press does not release what was held before."""
+    await rocker.press()
+    await asyncio.sleep(2 * HOLD)
+    rocker.observer.stop()
+    await rocker.press()
+
+    assert rocker.events == ["pressed", "held", "pressed"]
+
+
 # --- thresholds from the device config ----------------------------------------------------
 
 
@@ -171,8 +216,8 @@ async def gateway(module: FakeESP3Module):
     await gateway.stop()
 
 
-async def long_press(gateway: Gateway, module: FakeESP3Module, seconds: float) -> list:
-    """Press a0 of the rocker for some seconds; return its button events."""
+def button_events(gateway: Gateway) -> list[str]:
+    """Return the list the button events of the rocker are added to from now on."""
     events: list[str] = []
     gateway.add_observation_callback(
         lambda o: (
@@ -181,6 +226,12 @@ async def long_press(gateway: Gateway, module: FakeESP3Module, seconds: float) -
             else None
         )
     )
+    return events
+
+
+async def long_press(gateway: Gateway, module: FakeESP3Module, seconds: float) -> list:
+    """Press a0 of the rocker for some seconds; return its button events."""
+    events = button_events(gateway)
     module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x30]), SENDER, 0x30))
     await asyncio.sleep(seconds)
     module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x00]), SENDER, 0x20))
@@ -208,5 +259,88 @@ async def test_gateway_applies_a_changed_hold_threshold(gateway, module):
     gateway.add_device(SENDER, DeviceType.generic(EEP("F6-02-01")))
 
     gateway.set_device_config(SENDER, "hold_threshold", 0.1)
+
+    assert await long_press(gateway, module, 0.2) == ["pressed", "held", "released"]
+
+
+# --- the gateway stops and starts again ---------------------------------------------------
+
+
+async def test_stopped_gateway_reports_nothing_for_a_pressed_button(gateway, module):
+    """The timers of a button that is pressed end with the gateway."""
+    gateway.add_device(
+        SENDER, DeviceType.generic(EEP("F6-02-01")), config={"hold_threshold": 0.1}
+    )
+    events = button_events(gateway)
+    module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x30]), SENDER, 0x30))
+    await settle()
+
+    await gateway.stop()
+    await asyncio.sleep(0.2)
+
+    assert events == ["pressed"]
+
+
+async def test_pressed_button_reports_nothing_while_the_gateway_stops(
+    gateway, module, monkeypatch
+):
+    """The timers end when stop() begins, not only when the port is released."""
+    gateway.add_device(
+        SENDER, DeviceType.generic(EEP("F6-02-01")), config={"hold_threshold": 0.1}
+    )
+    events = button_events(gateway)
+    module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x30]), SENDER, 0x30))
+    await settle()
+
+    async def wait_closed() -> None:
+        await asyncio.sleep(0.3)
+
+    monkeypatch.setattr(module, "wait_closed", wait_closed)
+    stopping = asyncio.create_task(gateway.stop())
+    await asyncio.sleep(0.2)
+
+    assert events == ["pressed"]
+    await stopping
+
+
+async def test_press_while_the_gateway_stops_reports_no_hold(gateway, module):
+    """A telegram that is handled while stop() waits for the port starts no timer that outlives it."""
+    gateway.add_device(
+        SENDER, DeviceType.generic(EEP("F6-02-01")), config={"hold_threshold": 0.1}
+    )
+    events = button_events(gateway)
+    press = ERP1Telegram(RORG.RORG_RPS, bytes([0x30]), SENDER, 0x30)
+    asyncio.get_running_loop().call_soon(module.receive, press)
+
+    await gateway.stop()
+    await asyncio.sleep(0.2)
+
+    assert events == ["pressed"]
+
+
+async def test_button_pressed_before_a_restart_is_forgotten(gateway, module):
+    """a0 is pressed when the gateway stops; after the restart a tap on b0 is only that."""
+    gateway.add_device(SENDER, DeviceType.generic(EEP("F6-02-01")))
+    events = button_events(gateway)
+    module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x30]), SENDER, 0x30))
+    await settle()
+
+    await gateway.stop()
+    await gateway.start(auto_reconnect=False)
+    module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x70]), SENDER, 0x30))
+    await settle()
+    module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x00]), SENDER, 0x20))
+    await settle()
+
+    assert events == ["pressed", "pressed", "clicked"]
+
+
+async def test_gateway_reports_button_events_again_after_a_restart(gateway, module):
+    gateway.add_device(
+        SENDER, DeviceType.generic(EEP("F6-02-01")), config={"hold_threshold": 0.1}
+    )
+
+    await gateway.stop()
+    await gateway.start(auto_reconnect=False)
 
     assert await long_press(gateway, module, 0.2) == ["pressed", "held", "released"]

@@ -543,9 +543,10 @@ class Gateway:
         )
 
     async def stop(self) -> None:
-        """Stop the gateway. This closes the serial connection to the EnOcean module, waits until the serial port is released and stops all background tasks."""
+        """Stop the gateway. This closes the serial connection to the EnOcean module, waits until the serial port is released and stops all background tasks and the observers of the devices, so that none of their timers reports afterwards. The devices stay registered: the gateway can be started again."""
         self.__stopped = True
         self.stop_learning()
+        self.__stop_observers()
 
         # if a reconnect task is running, cancel it and wait for it to finish to avoid racing with the cleanup logic below
         if self.__reconnect_task is not None:
@@ -570,6 +571,15 @@ class Gateway:
             self.__send_future.cancel()
 
         await self.__disconnect_and_wait()
+
+        # again, for the timers a telegram started while the port was still open
+        self.__stop_observers()
+
+    def __stop_observers(self) -> None:
+        """Stop the observers of all devices: their timers end and report nothing any more."""
+        for device in self.__devices.values():
+            for observer in device.capabilities:
+                observer.stop()
 
     def is_valid_sender(self, sender: SenderAddress) -> bool:
         """Return ``True`` if *sender* is a valid sender for this gateway.

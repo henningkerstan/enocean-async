@@ -48,8 +48,11 @@ class Observer(ABC):
     def stop(self) -> None:
         """Release any resources held by this observer (e.g. asyncio tasks).
 
-        Called by the gateway when the owning device is removed.  The default
-        implementation is a no-op; stateful observers (e.g. CoverObserver) override it.
+        Called by the gateway when the owning device is removed or gets another device type,
+        and when the gateway stops.
+        A stopped gateway can be started again, so an observer has to work again with the
+        next telegram it gets.  The default implementation is a no-op; stateful observers
+        (e.g. CoverObserver) override it.
         """
 
     def _emit(self, observation: Observation) -> None:
