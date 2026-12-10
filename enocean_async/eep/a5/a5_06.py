@@ -39,6 +39,14 @@ _ILL_FACTORY = [scalar_factory(Observable.ILLUMINATION)]
 _ILL_ENTITY = [
     Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION}))
 ]
+_SVC_ILL_FACTORY = [
+    scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+    *_ILL_FACTORY,
+]
+_SVC_ILL_ENTITY = [
+    Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
+    *_ILL_ENTITY,
+]
 
 
 class _EEP_A5_06(SimpleProfileSpecification):
@@ -62,6 +70,7 @@ class _EEP_A5_06(SimpleProfileSpecification):
                     scale_min_fn=lambda _: 0.0,
                     scale_max_fn=lambda _: 5.1,
                     unit_fn=lambda _: "V",
+                    observable=Observable.VOLTAGE,
                 ),
                 EEPDataField(
                     id="ILL2",
@@ -93,8 +102,8 @@ class _EEP_A5_06(SimpleProfileSpecification):
                 ),
             ],
             semantic_resolvers={Observable.ILLUMINATION: _a5_06_illumination_resolver},
-            observers=_ILL_FACTORY,
-            entities=_ILL_ENTITY,
+            observers=_SVC_ILL_FACTORY,
+            entities=_SVC_ILL_ENTITY,
         )
 
 
@@ -121,6 +130,7 @@ EEP_A5_06_03 = SimpleProfileSpecification(
             scale_min_fn=lambda _: 0.0,
             scale_max_fn=lambda _: 5.0,
             unit_fn=lambda _: "V",
+            observable=Observable.VOLTAGE,
         ),
         EEPDataField(
             id="ILL",
@@ -133,8 +143,8 @@ EEP_A5_06_03 = SimpleProfileSpecification(
             observable=Observable.ILLUMINATION,
         ),
     ],
-    observers=_ILL_FACTORY,
-    entities=_ILL_ENTITY,
+    observers=_SVC_ILL_FACTORY,
+    entities=_SVC_ILL_ENTITY,
 )
 
 EEP_A5_06_04 = SimpleProfileSpecification(
