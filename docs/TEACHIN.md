@@ -58,8 +58,9 @@ Device presses teach button → sends UTE query (TEACH_IN)
     ├─ device already registered? (re-teach-in)
     │   ├─ reuse previously allocated sender address
     │   ├─ same EEP, or the base EEP of a registered variant → registration unchanged
-    │   └─ another EEP → register again with the new EEP (name, sender and the config
-    │                    values the new EEP also has are kept), fire DeviceTaughtInCallback
+    │   └─ another EEP → register again with the new EEP (name, sender, the config
+    │                    values the new EEP also has and the entities for what the device
+    │                    reported in SIGNAL telegrams are kept), fire DeviceTaughtInCallback
     ├─ addressed device (VLD)?
     │   └─ no sender slot needed — BaseID+0 is shared
     └─ sender-addressed?

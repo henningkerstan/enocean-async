@@ -14,9 +14,9 @@ Commands to the module and its answers use the same frame; the nine bytes after 
 the command or answer data instead of data bytes, ID and status.
 
 ESP2 has no ORG for telegram types such as VLD and UTE. A module can still pass a received
-telegram of such a type: the Eltako FAM-USB hands over a VLD or UTE telegram with the RORG of
-the telegram in place of the ORG, all its data bytes, and a LENGTH that counts them, e.g. 16
-for the 9 data bytes of
+telegram of such a type: the Eltako FAM-USB hands over a VLD, UTE or SIGNAL telegram with the
+RORG of the telegram in place of the ORG, all its data bytes, and a LENGTH that counts them,
+e.g. 16 for the 9 data bytes of
 
     A5 5A | 10 | D2 | 9F 95 00 2B CC 2B 12 70 60 | 01 23 45 67 | 80 | 6A
 
@@ -151,7 +151,9 @@ _ORG_TO_RORG: dict[int, RORG] = {
 
 _RORG_TO_ORG: dict[int, ESP2ORG] = {rorg: org for org, rorg in _ORG_TO_RORG.items()}
 
-_PASSED_RORGS: frozenset[int] = frozenset({RORG.RORG_VLD, RORG.RORG_UTE})
+_PASSED_RORGS: frozenset[int] = frozenset(
+    {RORG.RORG_VLD, RORG.RORG_UTE, RORG.RORG_SIGNAL}
+)
 """Telegram types ESP2 has no ORG for and which a module was seen to pass (the Eltako FAM-USB),
 with the RORG in place of the ORG."""
 

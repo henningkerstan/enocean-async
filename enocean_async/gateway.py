@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Iterable
 from dataclasses import dataclass
 import logging
 import time
@@ -21,6 +22,7 @@ from .protocol.erp1.fourbs import (
     FourBSTeachInResult,
     FourBSTeachInTelegram,
 )
+from .protocol.erp1.signal import SignalMessage
 from .protocol.erp1.telegram import RORG, ERP1Telegram, RepeaterCount
 from .protocol.erp1.ute import (
     EEPTeachInResponseMessageExpectation,
@@ -42,6 +44,7 @@ from .semantics.instruction import Instruction
 from .semantics.observable import Observable
 from .semantics.observation import Observation, ObservationCallback, ObservationSource
 from .semantics.observers.metadata import MetaDataObserver
+from .semantics.signal import SIGNAL_ENTITIES, signal_reading
 
 type RSSI = int
 
@@ -221,6 +224,7 @@ type ESP3Callback = Callable[[ESP3Packet], None]
 type ERP1Callback = Callable[[ERP1Telegram], None]
 type EEPMessageCallback = Callable[[EEPMessage], None]
 type UTECallback = Callable[[UTEMessage], None]
+type SignalCallback = Callable[[SignalMessage], None]
 type ResponseCallback = Callable[[ResponseTelegram], None]
 type NewDeviceCallback = Callable[[DeviceAddress], None]
 type ParsingFailedCallback = Callable[[str], None]
@@ -228,6 +232,7 @@ type TeachInCallback = Callable[[FourBSTeachInTelegram], None]
 
 
 type DeviceTaughtInCallback = Callable[[DeviceAddress, EEP], None]
+type DeviceEntityAddedCallback = Callable[[DeviceAddress, Entity, Observation], None]
 
 
 @dataclass
@@ -301,11 +306,13 @@ class Gateway:
         self.__esp3_receive_callbacks: list[ESP3Callback] = []
         self.__erp1_receive_callbacks: list[ERP1CallbackWithFilter] = []
         self.__ute_receive_callbacks: list[UTECallback] = []
+        self.__signal_receive_callbacks: list[SignalCallback] = []
         self.__eep_receive_callbacks: list[EEPCallbackWithFilter] = []
         self.__parsing_failed_callbacks: list[ParsingFailedCallback] = []
         self.__response_callbacks: list[ResponseCallback] = []
         self.__new_device_callbacks: list[NewDeviceCallback] = []
         self.__device_taught_in_callbacks: list[DeviceTaughtInCallback] = []
+        self.__device_entity_added_callbacks: list[DeviceEntityAddedCallback] = []
         self.__esp3_send_callbacks: list[ESP3Callback] = []
 
         # send handling
@@ -407,6 +414,23 @@ class Gateway:
 
     def add_ute_received_callback(self, cb: UTECallback) -> None:
         self.__ute_receive_callbacks.append(cb)
+
+    def add_signal_received_callback(self, cb: SignalCallback) -> None:
+        """Add a callback that will be called for every received SIGNAL telegram, from any sender."""
+        self.__signal_receive_callbacks.append(cb)
+
+    def add_device_entity_added_callback(self, cb: DeviceEntityAddedCallback) -> None:
+        """Add a callback fired when a registered device gets an entity it did not have when it was added.
+
+        That happens the first time a device reports a reading in a SIGNAL telegram, e.g. its
+        energy level: no EEP says whether a device sends one. The callback receives the device
+        address, the entity and the reading that made it known; ``device_spec(address)``
+        includes the entity from then on. The same reading is emitted as an Observation right
+        after, in the same iteration of the event loop: an application that sets its entity up
+        later takes the reading from this callback. Hand the ID of the entity to
+        ``add_device()`` the next time, so that the device has it from the start.
+        """
+        self.__device_entity_added_callbacks.append(cb)
 
     def add_parsing_failed_callback(self, cb: ParsingFailedCallback) -> None:
         self.__parsing_failed_callbacks.append(cb)
@@ -996,6 +1020,7 @@ class Gateway:
         sender: SenderAddress | None = None,
         name: str | None = None,
         config: dict[str, Any] | None = None,
+        signal_entities: Iterable[str] | None = None,
     ) -> None:
         """Register a device with its DeviceType (EEP + optional manufacturer/model).
 
@@ -1006,9 +1031,19 @@ class Gateway:
         Args:
             config: Per-device configuration values keyed by entity ID (e.g. ``{"min_brightness": 20.0}``).
                     Missing keys are filled from the EEP spec's entity ``config_spec.default`` values.
+            signal_entities: IDs of the entities for what the device was seen to report in SIGNAL telegrams
+                    in an earlier run (e.g. ``["energy_level"]``, see ``add_device_entity_added_callback()``),
+                    so that it has them from the start. An ID this version does not know is ignored.
         """
         if address in self.__devices:
             raise ValueError(f"Device {address} is already registered.")
+
+        requested_signal_entities = set(signal_entities or ())
+        if unknown := requested_signal_entities - SIGNAL_ENTITIES.keys():
+            # e.g. stored by a version which knew more of them: the device is still added
+            self._logger.warning(
+                f"Device {address}: unknown SIGNAL entities {sorted(unknown)}; ignoring them."
+            )
 
         eep = device_type.eep
         spec = EEP_SPECIFICATIONS.get(eep)
@@ -1038,6 +1073,7 @@ class Gateway:
             device_type=device_type,
             name=name or str(address),
             sender=sender,
+            signal_entities=requested_signal_entities & SIGNAL_ENTITIES.keys(),
         )
         self.__devices[address] = device
         self._logger.info(
@@ -1107,8 +1143,8 @@ class Gateway:
         """Register a device again with another device type, e.g. after a re-teach-in with another EEP.
 
         The observers and config defaults depend on the EEP, so the device is set up anew as by
-        ``add_device()``. It keeps its name, its sender and the config values which the new EEP
-        also has.
+        ``add_device()``. It keeps its name, its sender, the config values which the new EEP
+        also has, and the entities for what it reported in SIGNAL telegrams.
         """
         new_spec = EEP_SPECIFICATIONS.get(device_type.eep)
         config_ids = (
@@ -1128,6 +1164,7 @@ class Gateway:
             sender=device.sender,
             name=device.name,
             config=kept_config or None,
+            signal_entities=device.signal_entities,
         )
         return self.__devices[device.address]
 
@@ -1401,7 +1438,8 @@ class Gateway:
 
         The DeviceSpec describes what observables and commands the device supports,
         allowing integrations (e.g. Home Assistant) to create entities at setup time
-        without waiting for the first incoming telegram.
+        without waiting for the first incoming telegram. Only the entities for what a device
+        reports in SIGNAL telegrams can come later, see ``add_device_entity_added_callback()``.
         """
         device = self.__devices.get(address)
         if device is None:
@@ -1414,7 +1452,12 @@ class Gateway:
             if self.__has_eurid_sender
             else _SENDER_SLOT_ENTITY_NO_EURID
         )
-        extra_device = list(_METADATA_ENTITIES) + [sender_slot_entity]
+        signal_entities = [
+            entity
+            for entity_id, entity in SIGNAL_ENTITIES.items()
+            if entity_id in device.signal_entities
+        ]
+        extra_device = signal_entities + list(_METADATA_ENTITIES) + [sender_slot_entity]
         extra_gateway: list[Entity] = []
         if not spec.uses_addressed_sending and spec.learn_telegram_payload is None:
             extra_gateway = [_LEARNING_TOGGLE_ENTITY, _LEARNING_REMAINING_ENTITY]
@@ -1839,6 +1882,11 @@ class Gateway:
             else:
                 self._logger.debug(f"New non-EURID sender observed: {erp1.sender}")
 
+        # a SIGNAL telegram belongs to no EEP: it is what a device tells about itself
+        if erp1.rorg == RORG.RORG_SIGNAL:
+            self.__handle_signal_telegram(erp1)
+            return
+
         # if it's a UTE telegram, try to parse to UTE message; if parsing fails, ignore the packet and return;
         if erp1.rorg == RORG.RORG_UTE:
             try:
@@ -1863,6 +1911,49 @@ class Gateway:
             self.__handle_4bs_teach_in_telegram(erp1)
             return
 
+        self.__process_eep_telegram(erp1)
+
+    def __handle_signal_telegram(self, erp1: ERP1Telegram) -> None:
+        """Report what a device tells about itself in a SIGNAL telegram, e.g. its energy level.
+
+        No EEP says whether a device sends such a reading. A registered device therefore gets the
+        entity for it the first time it reports it: the callbacks for an added entity are told,
+        then the reading follows as an Observation.
+        """
+        message = SignalMessage.from_erp1(erp1)
+        self.__emit(self.__signal_receive_callbacks, message)
+
+        device = self.__devices.get(erp1.sender)
+        if device is None:
+            return
+
+        reading = signal_reading(message)
+        # a device with an EEP this library does not know has no device spec to add an entity to
+        if reading is not None and device.eep in EEP_SPECIFICATIONS:
+            observable, value = reading
+            entity_id = observable.value
+            observation = Observation(
+                device=device.address,
+                entity=entity_id,
+                values={observable: value},
+                timestamp=time.time(),
+                source=ObservationSource.TELEGRAM,
+            )
+            if entity_id not in device.signal_entities:
+                device.signal_entities.add(entity_id)
+                self._logger.info(
+                    f"Device {device.address} reports its {entity_id} in SIGNAL telegrams; added the entity."
+                )
+                self.__emit(
+                    self.__device_entity_added_callbacks,
+                    device.address,
+                    SIGNAL_ENTITIES[entity_id],
+                    observation,
+                )
+            self.__emit(self.__observation_callbacks, observation)
+
+        # it is a telegram of the device like any other: signal strength, last seen and
+        # telegram count follow from it. No EEP declares this RORG, so nothing else is decoded
         self.__process_eep_telegram(erp1)
 
     def __process_eep_telegram(self, erp1: ERP1Telegram) -> None:

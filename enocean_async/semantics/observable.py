@@ -109,6 +109,15 @@ class Observable(str, Enum):
 
     # Power supply of the device
     BATTERY_LOW = ("battery_low", None, _B)  # True = battery low
+    # ... as a device reports it in SIGNAL telegrams, whatever its EEP
+    ENERGY_LEVEL = ("energy_level", "%", _S)  # 0 = last message before power loss
+    BACKUP_BATTERY_LEVEL = ("backup_battery_level", "%", _S)
+    HARVESTER_ENERGY = (
+        "harvester_energy",
+        None,
+        _E,
+        ["very_good", "good", "average", "bad", "very_bad"],
+    )  # what the energy harvester delivers at its place
 
     # Room operating panel controls
     FAN_SPEED = ("fan_speed", "%", _S)

@@ -252,6 +252,8 @@ class DeviceSpec:
 - Three **metadata** entities (`rssi`, `last_seen`, `telegram_count`)
 - One **`sender_slot`** `CONFIG_ENUM` entity (options: `"auto"`, `"0"`–`"127"`, `"eurid"`). Setting this via `set_device_config(address, "sender_slot", value)` immediately updates `device.sender` and validates no collision with other devices.
 
+A device that reports a reading in a SIGNAL telegram (`semantics/signal.py`: `energy_level`, `backup_battery_level`, `harvester_energy`) gets the entity for it as well, placed before the metadata entities. No EEP says whether a device sends such telegrams, so this is the one case in which `entities` grows after `add_device()`: on the first report the gateway adds the entity to the device, fires `add_device_entity_added_callback` with the device address, the entity and the reading, and then emits the reading as an `Observation`. An application remembers the IDs of these entities and hands them to `add_device(..., signal_entities=...)` the next time, so that the entities exist from the start. After its reading was reported, a SIGNAL telegram of a registered device takes the path of every telegram: no EEP declares its RORG, so the EEP-message callbacks get an empty message, and `rssi`, `last_seen` and `telegram_count` follow from it. A device whose EEP the library does not know has no `DeviceSpec` and gets no such entity.
+
 `gateway_entities` holds entities that are **sourced from the gateway device** (observed/commanded via the gateway) but **rendered on the device's config page** by the integration. The gateway injects these based on device type:
 
 | Device type | `entities` additions | `gateway_entities` |
@@ -356,6 +358,8 @@ Radio signal → Device
 
 `protocol/erp1/ute.py` holds `UTEMessage` — parsing (`from_erp1`), response construction (`response_for_query`), and serialisation (`to_erp1`) for UTE (0xD4) teach-in/teach-out telegrams.
 
+`protocol/erp1/signal.py` holds `SignalMessage` and `SignalMID` — parsing (`from_erp1`) of SIGNAL (0xD0) telegrams, which a device sends beside the telegrams of its EEP: a message index and the data that belongs to it.
+
 `protocol/erp1/fourbs.py` holds `FourBSTeachInTelegram` and its associated enums (`FourBSLearnType`, `FourBSLearnStatus`, `FourBSTeachInResult`, `FourBSEEPResult`) — parsing, response construction, and serialisation for 4BS (0xA5) teach-in telegrams.
 
 `protocol/version.py` holds `VersionIdentifier` and `VersionInfo` — data classes for the dongle firmware version returned by the gateway's common-command query.
@@ -394,6 +398,7 @@ Key semantic types:
 - `observer_factory.py` — `ObserverFactory` (wraps an observer constructor for `EEPSpecification.observers`)
 - `types.py` — `SemanticResolver` and `InstructionEncoder` type aliases
 - `device_spec.py` — `DeviceSpec` (setup-time snapshot of a device's EEP and entities)
+- `signal.py` — the readings of SIGNAL telegrams: `SIGNAL_ENTITIES` and `signal_reading()` (a `SignalMessage` to an `Observable` and its value)
 
 #### Observers
 
@@ -445,7 +450,7 @@ At teach-in time the gateway uses `DeviceType.generic` to associate the taught-i
 
 **File:** `device.py`
 
-`Device` is a runtime object (created by `add_device()`) holding the device's address, `DeviceType` (EEP + optional manufacturer/model), name, and instantiated `Observer` list. Every incoming `EEPMessage` is forwarded to all observers. `Device.eep` is a convenience property returning `device_type.eep`.
+`Device` is a runtime object (created by `add_device()`) holding the device's address, `DeviceType` (EEP + optional manufacturer/model), name, instantiated `Observer` list, and `signal_entities`, the IDs of the entities for what it has reported in SIGNAL telegrams. Every incoming `EEPMessage` is forwarded to all observers. `Device.eep` is a convenience property returning `device_type.eep`.
 
 ### 6. Gateway Layer
 
@@ -460,6 +465,8 @@ Layered callbacks for application code:
 - `add_observation_callback` — semantic entity state updates from observers
 - `add_new_device_callback` — first telegram seen from an unknown EURID (again, if the EURID was forgotten: only the last `MAX_KNOWN_SENDERS` unregistered senders are remembered)
 - `add_device_taught_in_callback` — fires after a device is successfully taught in and auto-registered, carrying `(address: EURID, eep: EEP)`
+- `add_signal_received_callback` — every received SIGNAL telegram (RORG `0xD0`) as a `SignalMessage`, from any sender
+- `add_device_entity_added_callback` — a registered device got an entity it did not have when it was added (a reading first reported in a SIGNAL telegram), carrying `(address, entity: Entity, observation: Observation)`
 
 `gateway.device_spec(address)` returns a `DeviceSpec` for one registered device. `gateway.device_specs` (property) returns `dict[EURID, DeviceSpec]` for all registered devices.
 

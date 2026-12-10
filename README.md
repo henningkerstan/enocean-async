@@ -57,6 +57,31 @@ gateway.add_device(address=EURID("01:23:45:67"), device_type=nodon_shutter)
 
 `DeviceType.generic(eep)` raises `KeyError` for unsupported EEPs; it never returns a specific product, which can only be chosen by its ID. `DEVICE_TYPES` is a `dict[str, DeviceType]` keyed by `DeviceType.id`, containing generic entries (one per supported EEP, `manufacturer=None`) and manufacturer-specific entries (known physical products). Each `DeviceType` has a stable `id` string in `NAMESPACE/CODE` format (e.g. `"EEP/D2-05-00"`, `"NODON/SIN-2-RS-01"`).
 
+#### Readings a device reports about itself
+Beside the telegrams of its EEP, a device may send SIGNAL telegrams, e.g. with its energy level. No EEP says whether a device does, so a device gets such an entity the first time it reports the reading:
+
+```python
+def on_entity_added(address, entity, observation):
+    # e.g. entity.id == "energy_level"; device_spec(address) has it from now on.
+    # observation is the reading that made it known; it is also emitted as an
+    # Observation right after, which may be before your entity exists
+    remember(address, entity.id)  # your own storage
+
+gateway.add_device_entity_added_callback(on_entity_added)
+
+# after a restart, hand the remembered IDs back, so the device has these entities from the start
+gateway.add_device(address=EURID("01:23:45:67"), device_type=nodon_shutter,
+                   signal_entities=["energy_level"])
+```
+
+| Entity | Reading | From SIGNAL message |
+|---|---|---|
+| `energy_level` | Remaining energy in %; 0 is the last message of a device that loses power | `0x06` |
+| `backup_battery_level` | Charge of the backup battery in % | `0x10` |
+| `harvester_energy` | What the energy harvester delivers at its place: `very_good` … `very_bad` | `0x0D` |
+
+A SIGNAL telegram also counts for `last_seen`, `rssi` and `telegram_count` of its device. A device registered with an EEP this library does not support gets no such entity. `add_signal_received_callback()` hands over every received SIGNAL telegram, also those without a reading and those of senders that are not registered.
+
 #### Per-device configuration
 
 Devices support per-device runtime config values (brightness limits, ramp time, etc.). Defaults are populated automatically from the EEP spec at `add_device()` time and can be overridden at registration or updated later:
@@ -145,7 +170,7 @@ ESP2 frames are translated to and from ESP3 packets at the serial layer, so call
 Limitations of ESP2:
 - Only RPS, 1BS and 4BS telegrams can be sent. Sending any other telegram (e.g. VLD or UTE) raises `ValueError`, so a device that takes VLD commands cannot be controlled.
 - A UTE teach-in or teach-out that expects a response is ignored with a warning; the device is neither registered nor removed, because the response cannot be sent. A UTE teach-in that expects no response works.
-- VLD and UTE telegrams are received if the module passes them. Observed with the Eltako FAM-USB: it hands them over with their RORG and all their data bytes, in a frame of their own length. Other types (e.g. MSC, signal telegrams) are dropped.
+- VLD, UTE and SIGNAL telegrams are received if the module passes them. Observed with the Eltako FAM-USB: it hands them over with their RORG and all their data bytes, in a frame of their own length. Other types (e.g. MSC) are dropped.
 - No signal strength (RSSI), destination address or security level.
 - The module does not report its EURID: `gateway.eurid` is `None`, and the gateway device is identified by its base ID (`gateway.device_address`).
 - The base ID cannot be changed.
@@ -154,9 +179,10 @@ Limitations of ESP2:
 
 ## What works
 - Full receive pipeline: raw serial bytes → ESP3 → ERP1 → EEP decode → observers → `Observation` callbacks
-- ESP2 modules (e.g. Eltako FAM-USB): receiving and sending RPS, 1BS and 4BS telegrams, receiving VLD and UTE telegrams the module passes, base ID and firmware version retrieval (see [ESP2 modules](#esp2-modules))
+- ESP2 modules (e.g. Eltako FAM-USB): receiving and sending RPS, 1BS and 4BS telegrams, receiving VLD, UTE and SIGNAL telegrams the module passes, base ID and firmware version retrieval (see [ESP2 modules](#esp2-modules))
 - Full send pipeline: typed `Instruction` → `EEPHandler.encode()` → ERP1 → ESP3 → serial
 - Device registration with per-device EEP and observer instantiation
+- SIGNAL telegrams: energy level, backup battery level and energy delivery of the harvester, as entities a device gets when it first reports them (see [Readings a device reports about itself](#readings-a-device-reports-about-itself))
 - Learning mode: UTE and 4BS-with-profile teach-in (auto-response, device registration, sender pool allocation); UTE and 4BS re-teach-in with EEP change supported; focused learning mode (restricted to one device address)
 - Outbound `TeachIn` for Eltako-style sender-addressed actuators
 - `DeviceTaughtInCallback` with device address + EEP on successful teach-in

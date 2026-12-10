@@ -868,20 +868,35 @@ async def test_ute_teach_in_of_another_device_than_the_one_learned_gives_no_warn
     assert "ESP3 module" not in caplog.text
 
 
-async def test_passed_telegram_of_a_type_without_rorg_is_ignored(
+async def test_telegram_of_a_type_no_module_was_seen_to_pass_is_ignored(
     gateway: Gateway, module: FakeESP2Module
 ):
-    # a SIGNAL telegram (energy status) and then a telegram the gateway reads
+    # an MSC telegram, and then a telegram the gateway reads
     sensor = EURID("01:23:45:67")
     telegrams: list[ERP1Telegram] = []
     gateway.add_erp1_received_callback(telegrams.append)
 
     module.receive(
-        ESP2Packet(
-            ESP2HeaderSequence.RRT, 0xD0, b"\x06\x22", bytes(sensor.bytelist), 0x80
-        ).to_bytes()
+        passed_telegram(RORG.RORG_MSC, "0622", sensor)
         + passed_telegram(RORG.RORG_VLD, "9F95002BCC2B127060", sensor)
     )
     await let_callbacks_run()
 
     assert [telegram.rorg for telegram in telegrams] == [RORG.RORG_VLD]
+
+
+async def test_signal_telegram_passed_by_the_module_is_reported(
+    gateway: Gateway, module: FakeESP2Module
+):
+    # the energy status of an Eltako FMS55ESB: 34 %
+    sensor = EURID("01:23:45:67")
+    observations: list[Observation] = []
+    gateway.add_device(address=sensor, device_type=DeviceType.generic(EEP("D2-14-41")))
+    gateway.add_observation_callback(observations.append)
+
+    module.receive(passed_telegram(RORG.RORG_SIGNAL, "0622", sensor))
+    await let_callbacks_run()
+
+    assert [o.values for o in observations if o.entity == "energy_level"] == [
+        {Observable.ENERGY_LEVEL: 34.0}
+    ]
