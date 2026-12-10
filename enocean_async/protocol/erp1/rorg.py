@@ -7,6 +7,7 @@ class RORG(IntEnum):
     RORG_4BS = 0xA5
     RORG_VLD = 0xD2
     RORG_UTE = 0xD4
+    RORG_SIGNAL = 0xD0
     RORG_MSC = 0xD1
     RORG_ADT_VLD = 0xA6
 

@@ -1,17 +1,24 @@
 """EnOcean Serial Protocol Version 2 (ESP2) packet structure.
 
 ESP2 is the serial protocol of the first EnOcean transceiver generation. It is still spoken by
-some gateways, for example the Eltako FAM-USB. Every packet is exactly 14 bytes long:
+some gateways, for example the Eltako FAM-USB. A packet is 14 bytes long:
 
     SYNC (0xA5 0x5A) | H_SEQ/LENGTH | ORG | DATA_BYTE3..0 | ID_BYTE3..0 | STATUS | CHECKSUM
 
 - H_SEQ (upper 3 bits) tells the direction and kind of the packet, LENGTH (lower 5 bits) is the
-  number of bytes that follow and is always 11.
+  number of bytes that follow: 11.
 - 1-byte telegrams (RPS, 1BS) carry their payload in DATA_BYTE3; the remaining data bytes are 0.
 - CHECKSUM is the least significant byte of the sum of all bytes between SYNC and CHECKSUM.
 
 Commands to the module and its answers use the same frame; the nine bytes after ORG then carry
 the command or answer data instead of data bytes, ID and status.
+
+ESP2 has no ORG for telegram types such as VLD and UTE. A module can still pass a received
+telegram of such a type: the Eltako FAM-USB hands over a VLD, UTE or SIGNAL telegram with the
+RORG of the telegram in place of the ORG, all its data bytes, and a LENGTH that counts them,
+e.g. 16 for the 9 data bytes of
+
+    A5 5A | 10 | D2 | 9F 95 00 2B CC 2B 12 70 60 | 01 23 45 67 | 80 | 6A
 
 This module also translates between ESP2 packets and ESP3 packets, so that everything above the
 serial layer can keep working with ESP3 packets only.
@@ -30,10 +37,19 @@ from ..esp3.response import ResponseCode
 SYNC_BYTES = b"\xa5\x5a"
 
 PACKET_LENGTH = 14
-"""Total length of an ESP2 packet in bytes, including sync bytes and checksum."""
+"""Total length of an ESP2 packet with four data bytes, including sync bytes and checksum."""
 
 BODY_LENGTH = 11
-"""Value of the LENGTH field: number of bytes following the H_SEQ/LENGTH byte."""
+"""Value of the LENGTH field of such a packet: number of bytes following the H_SEQ/LENGTH byte."""
+
+HEADER_LENGTH = 3
+"""The sync bytes and the H_SEQ/LENGTH byte: what tells how long a packet is."""
+
+FRAME_OVERHEAD = BODY_LENGTH - 4
+"""What the LENGTH field counts beside the data bytes: ORG, ID, status and checksum."""
+
+MAX_DATA_LENGTH = 14
+"""The most data bytes a radio telegram (ERP1) has."""
 
 
 class ESP2HeaderSequence(IntEnum):
@@ -135,6 +151,12 @@ _ORG_TO_RORG: dict[int, RORG] = {
 
 _RORG_TO_ORG: dict[int, ESP2ORG] = {rorg: org for org, rorg in _ORG_TO_RORG.items()}
 
+_PASSED_RORGS: frozenset[int] = frozenset(
+    {RORG.RORG_VLD, RORG.RORG_UTE, RORG.RORG_SIGNAL}
+)
+"""Telegram types ESP2 has no ORG for and which a module was seen to pass (the Eltako FAM-USB),
+with the RORG in place of the ORG."""
+
 _PAYLOAD_LENGTH: dict[int, int] = {
     ESP2ORG.ORG_RPS: 1,
     ESP2ORG.ORG_1BS: 1,
@@ -152,6 +174,21 @@ def checksum(body: bytes) -> int:
     return sum(body) & 0xFF
 
 
+def packet_length(header: bytes | bytearray) -> int:
+    """Return the total length of the packet which starts with the given bytes.
+
+    Args:
+        header: At least the sync bytes and the H_SEQ/LENGTH byte.
+
+    Raises:
+        ValueError: If the LENGTH field cannot be that of a packet: a packet has 1 to 14 data bytes.
+    """
+    length = header[2] & 0x1F
+    if not FRAME_OVERHEAD < length <= FRAME_OVERHEAD + MAX_DATA_LENGTH:
+        raise ValueError(f"Unexpected ESP2 length field: {length}")
+    return HEADER_LENGTH + length
+
+
 @dataclass
 class ESP2Packet:
     """
@@ -161,7 +198,8 @@ class ESP2Packet:
     It only stores the ESP2 structure:
       - header sequence (H_SEQ)
       - ORG
-      - the four data bytes (DATA_BYTE3..0)
+      - the four data bytes (DATA_BYTE3..0); a received radio telegram of a type ESP2 has
+        no ORG for carries as many data bytes as the telegram has
       - the four ID bytes (ID_BYTE3..0)
       - status
     """
@@ -175,8 +213,14 @@ class ESP2Packet:
     def __post_init__(self) -> None:
         if not 0 <= self.header_sequence <= 7:
             raise ValueError("ESP2 header sequence must be between 0 and 7")
-        if len(self.data) != 4:
+        if len(self.data) != 4 and not (
+            self.is_received_radio_telegram and self.org not in _ORG_TO_RORG
+        ):
             raise ValueError(f"ESP2 data must be 4 bytes, got {len(self.data)} bytes")
+        if not 1 <= len(self.data) <= MAX_DATA_LENGTH:
+            raise ValueError(
+                f"ESP2 data must be 1 to {MAX_DATA_LENGTH} bytes, got {len(self.data)} bytes"
+            )
         if len(self.sender) != 4:
             raise ValueError(f"ESP2 ID must be 4 bytes, got {len(self.sender)} bytes")
 
@@ -191,9 +235,10 @@ class ESP2Packet:
 
     @property
     def body(self) -> bytes:
-        """The 11 bytes between the sync bytes and the checksum."""
+        """The bytes between the sync bytes and the checksum: 11 with four data bytes."""
+        length = len(self.data) + FRAME_OVERHEAD
         return (
-            bytes([(self.header_sequence << 5) | BODY_LENGTH, self.org])
+            bytes([(self.header_sequence << 5) | length, self.org])
             + self.data
             + self.sender
             + bytes([self.status])
@@ -206,7 +251,8 @@ class ESP2Packet:
 
     @property
     def payload(self) -> bytes:
-        """The 9 bytes after ORG; for commands and answers these are not data, ID and status."""
+        """The bytes after ORG, 9 with four data bytes; for commands and answers these are not
+        data, ID and status."""
         return self.data + self.sender + bytes([self.status])
 
     @classmethod
@@ -226,26 +272,31 @@ class ESP2Packet:
 
     @classmethod
     def from_bytes(cls, raw: bytes) -> "ESP2Packet":
-        """Parse exactly one ESP2 packet (14 bytes, including sync bytes and checksum)."""
-        if len(raw) != PACKET_LENGTH:
-            raise ValueError(
-                f"ESP2 packet must be {PACKET_LENGTH} bytes, got {len(raw)} bytes"
-            )
+        """Parse exactly one ESP2 packet, including sync bytes and checksum.
+
+        Its LENGTH field says how long it is: 14 bytes, or more or less for a received radio
+        telegram with another number of data bytes than four.
+        """
         if raw[:2] != SYNC_BYTES:
             raise ValueError("ESP2 packet does not start with the sync bytes")
+        if len(raw) < HEADER_LENGTH:
+            raise ValueError(f"ESP2 packet is too short: {len(raw)} bytes")
+        length = packet_length(raw)
+        if len(raw) != length:
+            raise ValueError(
+                f"ESP2 packet must be {length} bytes, got {len(raw)} bytes"
+            )
 
-        body = raw[2:13]
-        if body[0] & 0x1F != BODY_LENGTH:
-            raise ValueError(f"Unexpected ESP2 length field: {body[0] & 0x1F}")
-        if checksum(body) != raw[13]:
+        body = raw[2:-1]
+        if checksum(body) != raw[-1]:
             raise ValueError("ESP2 checksum mismatch")
 
         return cls(
             header_sequence=body[0] >> 5,
             org=body[1],
-            data=bytes(body[2:6]),
-            sender=bytes(body[6:10]),
-            status=body[10],
+            data=bytes(body[2:-5]),
+            sender=bytes(body[-5:-1]),
+            status=body[-1],
         )
 
     def to_esp3(self) -> ESP3Packet:
@@ -253,6 +304,8 @@ class ESP2Packet:
 
         - A radio telegram (RRT, TRT) becomes a RADIO_ERP1 packet. ESP2 carries neither signal
           strength nor a destination address, so the resulting packet has no optional data.
+          A received telegram of a type ESP2 has no ORG for, which the module passed with its
+          RORG, keeps that RORG and all its data bytes.
         - An answer of the module (RCT) becomes a RESPONSE packet. An answer this library does
           not know is reported with return code ERROR.
         """
@@ -268,10 +321,13 @@ class ESP2Packet:
             )
 
         rorg = _ORG_TO_RORG.get(self.org)
-        if rorg is None:
+        if rorg is not None:
+            payload = self.data[: _PAYLOAD_LENGTH[self.org]]
+        elif self.is_received_radio_telegram and self.org in _PASSED_RORGS:
+            rorg, payload = RORG(self.org), self.data
+        else:
             raise ValueError(f"Unsupported ESP2 ORG: 0x{self.org:02X}")
 
-        payload = self.data[: _PAYLOAD_LENGTH[self.org]]
         return ESP3Packet(
             packet_type=ESP3PacketType.RADIO_ERP1,
             data=bytes([rorg]) + payload + self.sender + bytes([self.status]),

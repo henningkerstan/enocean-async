@@ -252,6 +252,8 @@ class DeviceSpec:
 - Three **metadata** entities (`rssi`, `last_seen`, `telegram_count`)
 - One **`sender_slot`** `CONFIG_ENUM` entity (options: `"auto"`, `"0"`–`"127"`, `"eurid"`). Setting this via `set_device_config(address, "sender_slot", value)` immediately updates `device.sender` and validates no collision with other devices.
 
+A device that reports a reading in a SIGNAL telegram (`semantics/signal.py`: `energy_level`, `backup_battery_level`, `harvester_energy`) gets the entity for it as well, placed before the metadata entities. No EEP says whether a device sends such telegrams, so this is the one case in which `entities` grows after `add_device()`: on the first report the gateway adds the entity to the device, fires `add_device_entity_added_callback` with the device address, the entity and the reading, and then emits the reading as an `Observation`. An application remembers the IDs of these entities and hands them to `add_device(..., signal_entities=...)` the next time, so that the entities exist from the start. After its reading was reported, a SIGNAL telegram of a registered device takes the path of every telegram: no EEP declares its RORG, so the EEP-message callbacks get an empty message, and `rssi`, `last_seen` and `telegram_count` follow from it. A device whose EEP the library does not know has no `DeviceSpec` and gets no such entity.
+
 `gateway_entities` holds entities that are **sourced from the gateway device** (observed/commanded via the gateway) but **rendered on the device's config page** by the integration. The gateway injects these based on device type:
 
 | Device type | `entities` additions | `gateway_entities` |
@@ -350,11 +352,13 @@ Radio signal → Device
 
 `EnOceanSerialProtocol3` (an `asyncio.Protocol`) reassembles byte streams into `ESP3Packet` objects. The gateway routes packets by type: `RADIO_ERP1` → ERP1 processing; `RESPONSE` → matched to a pending `send_esp3_packet()` future.
 
-`EnOceanSerialProtocol2` does the same for a module which speaks ESP2 (`Gateway(..., protocol=SerialProtocol.ESP2)`). It reassembles the 14-byte `ESP2Packet` frames and translates them into `ESP3Packet` objects before handing them to the gateway: a received radio telegram becomes `RADIO_ERP1`, an answer of the module becomes `RESPONSE`. Both protocol classes offer `serialize()` for the send direction; the ESP2 one translates `RADIO_ERP1` packets and the read-base-ID/read-version common commands into ESP2 frames and raises `ValueError` for anything ESP2 cannot express. This keeps the gateway and all layers above it working on ESP3 packets only. The two places where the gateway itself distinguishes the protocols are the version info (an ESP2 module does not report its EURID, so the gateway device is identified by its base ID, see `Gateway.device_address`) and changing the base ID (not supported for ESP2).
+`EnOceanSerialProtocol2` does the same for a module which speaks ESP2 (`Gateway(..., protocol=SerialProtocol.ESP2)`). It reassembles the `ESP2Packet` frames (14 bytes, or as long as their length field says for a telegram of a type ESP2 has no number for, which a module passes with its RORG) and translates them into `ESP3Packet` objects before handing them to the gateway: a received radio telegram becomes `RADIO_ERP1`, an answer of the module becomes `RESPONSE`. Both protocol classes offer `serialize()` for the send direction; the ESP2 one translates `RADIO_ERP1` packets and the read-base-ID/read-version common commands into ESP2 frames and raises `ValueError` for anything ESP2 cannot express. This keeps the gateway and all layers above it working on ESP3 packets only. The two places where the gateway itself distinguishes the protocols are the version info (an ESP2 module does not report its EURID, so the gateway device is identified by its base ID, see `Gateway.device_address`) and changing the base ID (not supported for ESP2).
 
 `ERP1Telegram` provides bit-addressable access to the payload (`bitstring_raw_value`, `set_bitstring_raw_value`) used by both the decode and encode paths.
 
 `protocol/erp1/ute.py` holds `UTEMessage` — parsing (`from_erp1`), response construction (`response_for_query`), and serialisation (`to_erp1`) for UTE (0xD4) teach-in/teach-out telegrams.
+
+`protocol/erp1/signal.py` holds `SignalMessage` and `SignalMID` — parsing (`from_erp1`) of SIGNAL (0xD0) telegrams, which a device sends beside the telegrams of its EEP: a message index and the data that belongs to it.
 
 `protocol/erp1/fourbs.py` holds `FourBSTeachInTelegram` and its associated enums (`FourBSLearnType`, `FourBSLearnStatus`, `FourBSTeachInResult`, `FourBSEEPResult`) — parsing, response construction, and serialisation for 4BS (0xA5) teach-in telegrams.
 
@@ -394,6 +398,7 @@ Key semantic types:
 - `observer_factory.py` — `ObserverFactory` (wraps an observer constructor for `EEPSpecification.observers`)
 - `types.py` — `SemanticResolver` and `InstructionEncoder` type aliases
 - `device_spec.py` — `DeviceSpec` (setup-time snapshot of a device's EEP and entities)
+- `signal.py` — the readings of SIGNAL telegrams: `SIGNAL_ENTITIES` and `signal_reading()` (a `SignalMessage` to an `Observable` and its value)
 
 #### Observers
 
@@ -445,7 +450,7 @@ At teach-in time the gateway uses `DeviceType.generic` to associate the taught-i
 
 **File:** `device.py`
 
-`Device` is a runtime object (created by `add_device()`) holding the device's address, `DeviceType` (EEP + optional manufacturer/model), name, and instantiated `Observer` list. Every incoming `EEPMessage` is forwarded to all observers. `Device.eep` is a convenience property returning `device_type.eep`.
+`Device` is a runtime object (created by `add_device()`) holding the device's address, `DeviceType` (EEP + optional manufacturer/model), name, instantiated `Observer` list, and `signal_entities`, the IDs of the entities for what it has reported in SIGNAL telegrams. Every incoming `EEPMessage` is forwarded to all observers. `Device.eep` is a convenience property returning `device_type.eep`.
 
 ### 6. Gateway Layer
 
@@ -460,6 +465,8 @@ Layered callbacks for application code:
 - `add_observation_callback` — semantic entity state updates from observers
 - `add_new_device_callback` — first telegram seen from an unknown EURID (again, if the EURID was forgotten: only the last `MAX_KNOWN_SENDERS` unregistered senders are remembered)
 - `add_device_taught_in_callback` — fires after a device is successfully taught in and auto-registered, carrying `(address: EURID, eep: EEP)`
+- `add_signal_received_callback` — every received SIGNAL telegram (RORG `0xD0`) as a `SignalMessage`, from any sender
+- `add_device_entity_added_callback` — a registered device got an entity it did not have when it was added (a reading first reported in a SIGNAL telegram), carrying `(address, entity: Entity, observation: Observation)`
 
 `gateway.device_spec(address)` returns a `DeviceSpec` for one registered device. `gateway.device_specs` (property) returns `dict[EURID, DeviceSpec]` for all registered devices.
 
@@ -467,7 +474,7 @@ Layered callbacks for application code:
 
 The gateway handles UTE and 4BS teach-in telegrams during an active learning session (`start_learning()`). On a successful teach-in it calls `add_device()` internally and emits `DeviceTaughtInCallback`. For sender-addressed devices it allocates the lowest free slot from the BaseID+1…+127 pool.
 
-Both UTE and 4BS-with-profile support bidirectional teach-in: the gateway sends a protocol-level response acknowledging or rejecting the pairing. For UTE this is mandatory; for 4BS it is conditional on the device requesting a response (`learn_status=QUERY`). Re-teach-in of an already-registered device is handled gracefully — same EEP is acknowledged and ignored; a different EEP updates the registration.
+Both UTE and 4BS-with-profile support bidirectional teach-in: the gateway sends a protocol-level response acknowledging or rejecting the pairing. For UTE this is mandatory; for 4BS it is conditional on the device requesting a response (`learn_status=QUERY`). An ESP2 module cannot send a UTE telegram: there, a UTE message that expects a response is ignored with a warning. Re-teach-in of an already-registered device is handled gracefully — same EEP is acknowledged and ignored; a different EEP updates the registration.
 
 **Focused learning mode:** `start_learning(for_device: DeviceAddress | None = None)` — when `for_device` is set, UTE and 4BS handlers silently discard telegrams from any other address. This allows integrations to retrigger teach-in for a specific device (e.g. from the device's config page) without risk of accidentally registering an unrelated device that happens to be in teaching mode nearby. `stop_learning()` always clears the focus.
 
@@ -501,7 +508,7 @@ When the serial connection is lost unexpectedly, the gateway automatically attem
 
 ### Entities are physical things, declared in the EEP
 
-Each EEP statically declares its `Entity` list. Entities are physical real-world sub-units (push buttons, relay channels, cover motors, sensor elements). The EEP fully specifies what entities exist — including their observable types and accepted instructables — before any telegram arrives.
+Each EEP statically declares its `Entity` list. Entities are physical real-world sub-units (push buttons, relay channels, cover motors, sensor elements). The EEP fully specifies what entities exist — including their observable types and accepted instructables — before any telegram arrives. The one exception are the entities for what a device reports about itself in SIGNAL telegrams, which belong to no EEP (see [DeviceSpec](#devicespec)).
 
 ### Observable carries intrinsic metadata
 

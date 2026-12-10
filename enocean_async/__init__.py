@@ -10,7 +10,7 @@ from .device import Device
 from .eep import DEVICE_TYPES, EEP_SPECIFICATIONS, DeviceType
 from .eep.id import EEP
 from .eep.manufacturer import Manufacturer
-from .gateway import DeviceTaughtInCallback, Gateway
+from .gateway import DeviceEntityAddedCallback, DeviceTaughtInCallback, Gateway
 from .protocol.detection import detect_serial_protocol
 from .protocol.serial_protocol import SerialProtocol
 from .semantics.device_spec import DeviceSpec
@@ -54,6 +54,7 @@ __all__ = [
     # Gateway
     "Gateway",
     "DeviceTaughtInCallback",
+    "DeviceEntityAddedCallback",
     "SerialProtocol",
     "detect_serial_protocol",
     # Addresses
