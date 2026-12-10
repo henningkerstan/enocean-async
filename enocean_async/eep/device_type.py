@@ -103,7 +103,10 @@ _NodOn = partial(DeviceType, Manufacturer.NODON)
 
 # The Eltako multi sensors send one EEP at a time: D2-14-41 as delivered, another one when it
 # is selected by NFC with the app "EnOcean Tool" (Eltako manuals FMS55ESB, 30 055 561 - 1, and
-# FMS55SB, 30 000 561 - 1). By EEP: what the multi sensor then reports.
+# FMS55SB, 30 000 561 - 1). The app also offers D5-00-01, which the Eltako manuals do not
+# name; EnOcean's user manual of the STM 550, to which both refer, lists it. An FMS55ESB set to
+# it sends it (captured); the FMS55SB is taken to do the same. By EEP: what the library
+# reports for it.
 _FMS55_FACTORY_EEP = "D2-14-41"
 _FMS55_EEPS = {
     "D2-14-41": "temperature, humidity, illumination, acceleration and magnet contact",
@@ -113,7 +116,8 @@ _FMS55_EEPS = {
     "A5-02-05": "temperature (0 to 40 °C)",
     "A5-06-02": "illumination (up to 1020 lx)",
     "A5-06-03": "illumination (up to 1000 lx)",
-    "A5-14-05": "vibration",
+    "A5-14-05": "vibration and supply voltage",
+    "D5-00-01": "magnet contact",
 }
 
 

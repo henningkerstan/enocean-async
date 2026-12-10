@@ -63,16 +63,18 @@ These entries represent known physical products.
 | Eltako | FMS55ESB | A5-04-03 | Wireless multi sensor in E-Design55, set to A5-04-03 by NFC: temperature (-20 to 60 °C) and humidity | `humidity`, `temperature` | — |
 | Eltako | FMS55ESB | A5-06-02 | Wireless multi sensor in E-Design55, set to A5-06-02 by NFC: illumination (up to 1020 lx) | `illumination` | — |
 | Eltako | FMS55ESB | A5-06-03 | Wireless multi sensor in E-Design55, set to A5-06-03 by NFC: illumination (up to 1000 lx) | `illumination` | — |
-| Eltako | FMS55ESB | A5-14-05 | Wireless multi sensor in E-Design55, set to A5-14-05 by NFC: vibration | `supply_voltage`, `vibration` | — |
+| Eltako | FMS55ESB | A5-14-05 | Wireless multi sensor in E-Design55, set to A5-14-05 by NFC: vibration and supply voltage | `supply_voltage`, `vibration` | — |
 | Eltako | FMS55ESB | D2-14-40 | Wireless multi sensor in E-Design55, set to D2-14-40 by NFC: temperature, humidity, illumination and acceleration | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| Eltako | FMS55ESB | D5-00-01 | Wireless multi sensor in E-Design55, set to D5-00-01 by NFC: magnet contact | `contact_state` | — |
 | Eltako | FMS55SB | D2-14-41 | Wireless multi sensor (factory setting); temperature, humidity, illumination, acceleration and magnet contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | Eltako | FMS55SB | A5-02-05 | Wireless multi sensor, set to A5-02-05 by NFC: temperature (0 to 40 °C) | `temperature` | — |
 | Eltako | FMS55SB | A5-04-01 | Wireless multi sensor, set to A5-04-01 by NFC: temperature (0 to 40 °C) and humidity | `humidity`, `temperature` | — |
 | Eltako | FMS55SB | A5-04-03 | Wireless multi sensor, set to A5-04-03 by NFC: temperature (-20 to 60 °C) and humidity | `humidity`, `temperature` | — |
 | Eltako | FMS55SB | A5-06-02 | Wireless multi sensor, set to A5-06-02 by NFC: illumination (up to 1020 lx) | `illumination` | — |
 | Eltako | FMS55SB | A5-06-03 | Wireless multi sensor, set to A5-06-03 by NFC: illumination (up to 1000 lx) | `illumination` | — |
-| Eltako | FMS55SB | A5-14-05 | Wireless multi sensor, set to A5-14-05 by NFC: vibration | `supply_voltage`, `vibration` | — |
+| Eltako | FMS55SB | A5-14-05 | Wireless multi sensor, set to A5-14-05 by NFC: vibration and supply voltage | `supply_voltage`, `vibration` | — |
 | Eltako | FMS55SB | D2-14-40 | Wireless multi sensor, set to D2-14-40 by NFC: temperature, humidity, illumination and acceleration | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| Eltako | FMS55SB | D5-00-01 | Wireless multi sensor, set to D5-00-01 by NFC: magnet contact | `contact_state` | — |
 | Eltako | FNSN55EB | F6-01-01 | Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FPE-1 | F6-01-01 | Wireless position switch without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FR62 | A5-38-08.ELTAKO.FSR | Wireless relay actuator, 1 contact 10A | `switch`, `learn_telegram` | `central_switch` |
