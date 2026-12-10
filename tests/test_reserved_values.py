@@ -60,14 +60,22 @@ def test_inverted_temperature_outside_the_valid_range_gives_no_temperature(raw: 
     assert Observable.TEMPERATURE not in values
 
 
+@pytest.mark.parametrize("eep", ["A5-06-03", "A5-07-03"])
 @pytest.mark.parametrize(
     ("raw", "reported"), [(1000, True), (1001, False), (1023, False)]
 )
-def test_illumination_of_ten_bits(raw: int, reported: bool):
-    """A5-07-03: illumination 0...1000 lx in 10 bits."""
-    values = decode("A5-07-03", {(8, 10): raw})
+def test_illumination_of_ten_bits(eep: str, raw: int, reported: bool):
+    """A5-06-03 and A5-07-03: illumination 0...1000 lx in 10 bits."""
+    values = decode(eep, {(8, 10): raw})
 
     assert (Observable.ILLUMINATION in values) == reported
+
+
+@pytest.mark.parametrize(("raw", "lux"), [(0, 0.0), (500, 500.0), (1000, 1000.0)])
+def test_illumination_of_a5_06_03_is_one_lux_per_step(raw: int, lux: float):
+    values = decode("A5-06-03", {(8, 10): raw})
+
+    assert values[Observable.ILLUMINATION] == pytest.approx(lux)
 
 
 @pytest.mark.parametrize(("raw", "reported"), [(100, True), (101, False), (255, False)])

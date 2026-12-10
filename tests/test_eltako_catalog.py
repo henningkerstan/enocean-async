@@ -180,6 +180,11 @@ def test_fhd60sb_brightness(data: str, lux: float):
 # --- operating modes: one entry per mode, the factory setting without a mode in its ID ---
 
 A5_04_SENSORS = ("FFT55EB", "FFT60SB", "FTFB", "FTFSB")
+MULTI_SENSORS = ("FMS55ESB", "FMS55SB")
+MULTI_SENSOR_NFC_EEPS = (
+    *("D2-14-40", "A5-04-01", "A5-04-03", "A5-02-05"),
+    *("A5-06-02", "A5-06-03", "A5-14-05"),
+)
 
 
 @pytest.mark.parametrize(
@@ -202,6 +207,13 @@ A5_04_SENSORS = ("FFT55EB", "FFT60SB", "FTFB", "FTFSB")
         ("ELTAKO/F4USM61B/A5-08-01", "A5-08-01.ELTAKO"),
         ("ELTAKO/F4USM61B/D5-00-01", "D5-00-01"),
         ("ELTAKO/F4USM61B/A5-07-01", "A5-07-01"),
+        # the two manuals: D2-14-41 as delivered, one of seven other EEPs selected by NFC
+        *((f"ELTAKO/{model}", "D2-14-41") for model in MULTI_SENSORS),
+        *(
+            (f"ELTAKO/{model}/{eep}", eep)
+            for model in MULTI_SENSORS
+            for eep in MULTI_SENSOR_NFC_EEPS
+        ),
     ],
 )
 def test_operating_mode_entry(device_type_id: str, eep: str):
