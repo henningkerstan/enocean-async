@@ -508,7 +508,7 @@ When the serial connection is lost unexpectedly, the gateway automatically attem
 
 ### Entities are physical things, declared in the EEP
 
-Each EEP statically declares its `Entity` list. Entities are physical real-world sub-units (push buttons, relay channels, cover motors, sensor elements). The EEP fully specifies what entities exist — including their observable types and accepted instructables — before any telegram arrives.
+Each EEP statically declares its `Entity` list. Entities are physical real-world sub-units (push buttons, relay channels, cover motors, sensor elements). The EEP fully specifies what entities exist — including their observable types and accepted instructables — before any telegram arrives. The one exception are the entities for what a device reports about itself in SIGNAL telegrams, which belong to no EEP (see [DeviceSpec](#devicespec)).
 
 ### Observable carries intrinsic metadata
 
