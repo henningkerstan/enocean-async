@@ -158,7 +158,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FBHT55ESB",
         EEP("A5-08-01.ELTAKO.FBHT55ESB"),
-        "Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery (protocol A5-08-01 FBH, the factory setting, or A5-08-01 EnOcean); after changing the protocol in its menu, add it again with the matching entry",
+        "Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery (protocol A5-08-01 FBH, the factory setting, or A5-08-01 EnOcean)",
     ),
     _Eltako(
         "FBHT55ESB",
@@ -521,7 +521,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FSSG",
         EEP("F6-02-01.ELTAKO.FSSG"),
-        "Wireless socket signal generator; sends its alarm readiness and relay state once its confirmation telegrams are switched on with a taught-in rocker (7 times plus once long)",
+        "Wireless socket signal generator with confirmation telegrams of its alarm readiness and relay state",
     ),
     # --- weather
     _Eltako(

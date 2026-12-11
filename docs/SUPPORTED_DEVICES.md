@@ -26,7 +26,7 @@ These entries represent known physical products.
 | Eltako | FASWZ-16A | A5-12-01 | Wireless outdoor socket energy meter with consumption and power | `energy`, `power` | — |
 | Eltako | FB55EB | A5-07-01 | Wireless motion sensor in E-Design55 | `supply_voltage`, `motion` | — |
 | Eltako | FB65B | A5-07-01 | Wireless motion sensor | `supply_voltage`, `motion` | — |
-| Eltako | FBHT55ESB | A5-08-01.ELTAKO.FBHT55ESB | Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery (protocol A5-08-01 FBH, the factory setting, or A5-08-01 EnOcean); after changing the protocol in its menu, add it again with the matching entry | `supply_voltage`, `illumination`, `temperature`, `motion` | — |
+| Eltako | FBHT55ESB | A5-08-01.ELTAKO.FBHT55ESB | Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery (protocol A5-08-01 FBH, the factory setting, or A5-08-01 EnOcean) | `supply_voltage`, `illumination`, `temperature`, `motion` | — |
 | Eltako | FBHT55ESB | A5-07-01 | Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery, protocol A5-07-01 TF set in its menu (motion only) | `supply_voltage`, `motion` | — |
 | Eltako | FCO2TS | A5-09-04 | Wireless CO2 table sensor with temperature and humidity | `co2`, `humidity`, `temperature` | — |
 | Eltako | FD62NP | A5-38-08.ELTAKO | Wireless universal dimming actuator without N terminal | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
@@ -77,7 +77,7 @@ These entries represent known physical products.
 | Eltako | FSR61/8 | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FSR61LN | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FSR61NP | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
-| Eltako | FSSG | F6-02-01.ELTAKO.FSSG | Wireless socket signal generator; sends its alarm readiness and relay state once its confirmation telegrams are switched on with a taught-in rocker (7 times plus once long) | `alarm_armed`, `relay` | — |
+| Eltako | FSSG | F6-02-01.ELTAKO.FSSG | Wireless socket signal generator with confirmation telegrams of its alarm readiness and relay state | `alarm_armed`, `relay` | — |
 | Eltako | FSUD | A5-38-08.ELTAKO.FSUD | Wireless actuator socket universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle`, `central_dim_off` |
 | Eltako | FT4F | F6-02-01 | Wireless flat pushbutton without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FT55 | F6-02-01 | Wireless pushbutton 55x55mm without battery and wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
