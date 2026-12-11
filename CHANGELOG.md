@@ -2,8 +2,15 @@
 
 ## [0.20.5-dev0] — 2026-12-11
 
+### New features
+- **Eltako FBHT55ESB with its temperature**: new variant `A5-08-01.ELTAKO.FBHT55ESB`, which reports `voltage` (entity `supply_voltage`), `illumination`, `temperature` (0 to 50 °C) and `motion`, in both protocols the device can send (DB0 0x0D/0x0F and 0x08/0x0A); it reports no occupancy button. `A5-08-01.ELTAKO`, which its teach-in names, reports no temperature, so the catalog entry has to be picked by hand. Device catalog: `ELTAKO/FBHT55ESB` and `ELTAKO/FBHT55ESB/A5-07-01` (motion only). Contributed by eltakoal (#41).
+- **Eltako FSSG signal generator**: new variant `F6-02-01.ELTAKO.FSSG`, which reads its confirmation telegrams: the alarm readiness as the new two-state observable `alarm_armed` (True = armed) on the entity `alarm_armed`, and the relay as `switch_state` on the entity `relay`; any other rocker code is ignored. Relay on (0x70) is taken from the manual and was not captured. Device catalog: `ELTAKO/FSSG`. Contributed by eltakoal (#41).
+
 ### Improvements
 - **A5-06 light sensors report their supply voltage**: A5-06-01, A5-06-02, A5-06-03 and A5-06-05 decoded the supply voltage but did not report it; they now report it as `voltage` on the new entity `supply_voltage`, as A5-07, A5-08 and A5-14 do. A device already added with one of these profiles gains the entity. A5-06-03 gives no voltage for the raw values 251 to 255, which its profile reserves for error codes. A5-06-04 and A5-06-01.ELTAKO have no supply voltage and are unchanged. Contributed by eltakoal (#47).
+
+### Bug fixes
+- **A5-04-03 read its telegram type from the wrong bit**: the telegram type (heartbeat or event triggered) is DB0.0, as EEP 2.6.8 defines it, not DB0.1, so an event-triggered telegram was decoded as a heartbeat. Humidity and temperature were not affected; the telegram type is not reported as an observable. Contributed by eltakoal (#41).
 
 ## [0.20.4] — 2026-12-09
 
