@@ -1230,7 +1230,16 @@ class Gateway:
         return resolved if resolved is not None else self.__base_id
 
     def __on_observation(self, observation: Observation) -> None:
-        """Internal callback forwarding observer Observations to registered callbacks."""
+        """Internal callback forwarding observer Observations to registered callbacks.
+
+        An observation of an entity that the device's product does not have is dropped.
+        """
+        device = self.__devices.get(observation.device)
+        if (
+            device is not None
+            and observation.entity in device.device_type.absent_entities
+        ):
+            return
         self.__emit(self.__observation_callbacks, observation)
 
     def __emit_gateway_observation(
@@ -1433,6 +1442,8 @@ class Gateway:
             and _config_value_error(entity, product_config[entity.id]) is None
             else entity
             for entity in spec.entities
+            # an entity of the EEP that its product does not have is no entity of the device
+            if entity.id not in device.device_type.absent_entities
         ]
         return DeviceSpec(
             device_type=device.device_type,

@@ -38,9 +38,14 @@ def test_a_product_has_one_entry_per_mode():
         entries[(device_type.manufacturer, device_type.model)].append(device_type)
 
     for product, modes in entries.items():
-        # one factory setting, and each mode sends its own EEP
+        # one factory setting, and each mode sends its own EEP, or the same EEP with other
+        # entities (a second sender ID, such as the third rocker of an F6T55EB)
         assert [m.mode for m in modes].count(None) == 1, product
-        assert len({m.eep for m in modes}) == len(modes), product
+        assert len({(m.eep, m.absent_entities) for m in modes}) == len(modes), product
+        eeps = [m.eep for m in modes]
+        for mode in modes:
+            if eeps.count(mode.eep) > 1:
+                assert mode.mode in (None, "second ID"), product
 
 
 def test_every_manufacturer_variant_has_a_product():
@@ -221,3 +226,130 @@ async def test_invalid_config_of_a_product_keeps_that_of_its_profile(gateway, ca
     assert "release_timeout" in caplog.text
     assert release_timeout(gateway) == 10.0
     assert release_timeout_entity(gateway).config_spec.default == 10.0
+
+
+# --- entities a product does not have -------------------------------------------------------
+
+ABSENT = [
+    # it sends the VOC index (VOC ID 27) only, never the total VOC (VOC ID 0)
+    pytest.param("ELTAKO/FLT58", {"tvoc"}, id="FLT58"),
+    # data byte 0 is 0x08 in A5-07-01: "supply voltage not supported"
+    pytest.param("ELTAKO/FB65B", {"supply_voltage"}, id="FB65B"),
+    pytest.param("ELTAKO/FB55EB", {"supply_voltage"}, id="FB55EB"),
+    pytest.param("ELTAKO/FBHT55ESB/A5-07-01", {"supply_voltage"}, id="FBHT55ESB_TF"),
+    pytest.param("ELTAKO/F4USM61B/A5-07-01", {"supply_voltage"}, id="F4USM61B_mode_8"),
+    # a module without a light sensor: the brightness is always 0
+    pytest.param("ELTAKO/F4USM61B/A5-08-01", {"illumination"}, id="F4USM61B_mode_3"),
+    # the third rocker, on the second sender ID
+    pytest.param("ELTAKO/F6T55EB/SECOND-ID", {"a0", "a1"}, id="F6T55EB_second_ID"),
+    # Eltako's telegram list: the codes of one rocker only, 0x70 and 0x50
+    pytest.param("ELTAKO/F2T55E", {"a0", "a1"}, id="F2T55E"),
+    pytest.param("ELTAKO/F2T55EB", {"a0", "a1"}, id="F2T55EB"),
+    pytest.param("ELTAKO/F2ZT55E", {"a0", "a1"}, id="F2ZT55E"),
+    pytest.param("ELTAKO/FHS2", {"a0", "a1"}, id="FHS2"),
+    pytest.param("ELTAKO/FMH2", {"a0", "a1"}, id="FMH2"),
+    pytest.param("ELTAKO/FMH2S", {"a0", "a1"}, id="FMH2S"),
+    pytest.param("ELTAKO/FSM61", {"a0", "a1"}, id="FSM61"),
+    pytest.param("ELTAKO/FASM60", {"a0", "a1"}, id="FASM60"),
+    pytest.param("ELTAKO/FSMTB", {"a0", "a1"}, id="FSMTB"),
+    pytest.param("ELTAKO/FS55E", {"a0", "a1"}, id="FS55E"),
+    # 0x30 (pull) only
+    pytest.param("ELTAKO/FZS65", {"a1", "b0", "b1"}, id="FZS65"),
+    # total VOC in ppb only
+    pytest.param("ELTAKO/FLGTF55E", {"tvoc_mass"}, id="FLGTF55E"),
+]
+
+
+def entity_ids(gateway: Gateway) -> set[str]:
+    return {entity.id for entity in gateway.device_spec(SENDER).entities}
+
+
+def test_absent_entities_are_entities_of_the_profile():
+    """A typo would hide nothing: every absent entity is one of the profile's, and none is a
+    config entity, which add_device() and set_device_config() still take."""
+    for device_type in DEVICE_TYPES.values():
+        entities = {
+            entity.id
+            for entity in EEP_SPECIFICATIONS[device_type.eep].entities
+            if entity.config_spec is None
+        }
+        assert device_type.absent_entities <= entities, device_type.id
+
+
+@pytest.mark.parametrize(("device_type_id", "absent"), ABSENT)
+async def test_product_has_no_entities_it_does_not_have(
+    gateway, device_type_id: str, absent: set[str]
+):
+    device_type = DEVICE_TYPES[device_type_id]
+    profile = {entity.id for entity in EEP_SPECIFICATIONS[device_type.eep].entities}
+
+    gateway.add_device(SENDER, device_type)
+
+    assert device_type.absent_entities == absent
+    assert not entity_ids(gateway) & absent
+    assert profile - absent <= entity_ids(gateway)
+
+
+@pytest.mark.parametrize(
+    ("device_type_id", "kept"),
+    [
+        pytest.param("ELTAKO/F6T55EB", {"a0", "a1", "b0", "b1"}, id="F6T55EB_first_ID"),
+        pytest.param(
+            "EEP/A5-07-01", {"supply_voltage", "motion"}, id="generic_profile"
+        ),
+        pytest.param("ELTAKO/FTFSB", {"humidity", "temperature"}, id="product_without"),
+    ],
+)
+async def test_other_device_has_every_entity_of_its_profile(
+    gateway, device_type_id: str, kept: set[str]
+):
+    gateway.add_device(SENDER, DEVICE_TYPES[device_type_id])
+
+    assert kept <= entity_ids(gateway)
+    assert DEVICE_TYPES[device_type_id].absent_entities == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("device_type", "observed"),
+    [
+        pytest.param(
+            DEVICE_TYPES["ELTAKO/F4USM61B/A5-08-01"],
+            {"supply_voltage", "motion"},
+            id="product_without_brightness",
+        ),
+        pytest.param(
+            DeviceType(
+                Manufacturer.ELTAKO,
+                "Motion sensor",
+                EEP("A5-08-01", Manufacturer.ELTAKO),
+            ),
+            {"supply_voltage", "illumination", "motion"},
+            id="product_with_brightness",
+        ),
+    ],
+)
+async def test_absent_entity_is_not_observed(
+    gateway, module: FakeESP3Module, device_type: DeviceType, observed: set[str]
+):
+    """An F4USM61B in mode 3 sends a brightness of 0; it is no value of the device."""
+    entities: set[str] = set()
+    gateway.add_observation_callback(
+        lambda o: entities.add(o.entity) if o.device == SENDER else None
+    )
+    gateway.add_device(SENDER, device_type)
+
+    # as an F4USM61B in mode 3 sent it: 3.0 V, brightness 0, motion
+    module.receive(ERP1Telegram(RORG.RORG_4BS, bytes.fromhex("9600000D"), SENDER, 0x00))
+    await settle()
+
+    assert entities - {"rssi", "last_seen", "telegram_count"} == observed
+
+
+def test_second_id_of_the_f6t55eb_has_an_entry_of_its_own():
+    second = DEVICE_TYPES["ELTAKO/F6T55EB/SECOND-ID"]
+
+    assert (second.model, second.eep, second.mode) == (
+        "F6T55EB",
+        EEP("F6-02-01"),
+        "second ID",
+    )

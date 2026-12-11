@@ -26,17 +26,17 @@ specific = sorted(
 )
 
 
-def _entities_str(spec) -> str:
-    if not spec.entities:
+def _entities_str(spec, absent: frozenset[str] = frozenset()) -> str:
+    # a product's list leaves out the entities of its EEP it does not have
+    entities = [e for e in spec.entities if e.id not in absent]
+    if not entities:
         return "—"
 
     # If every entity has the same single observable, annotate it once at the end
-    obs_per_entity = [
-        tuple(sorted(o.value for o in e.observables)) for e in spec.entities
-    ]
+    obs_per_entity = [tuple(sorted(o.value for o in e.observables)) for e in entities]
     all_same_single = len(set(obs_per_entity)) == 1 and len(obs_per_entity[0]) == 1
 
-    ids_str = ", ".join(f"`{e.id}`" for e in spec.entities)
+    ids_str = ", ".join(f"`{e.id}`" for e in entities)
 
     if all_same_single:
         shared = obs_per_entity[0][0]
@@ -47,7 +47,7 @@ def _entities_str(spec) -> str:
 
     # Mixed or multi-observable: annotate per entity where observables aren't obvious
     parts = []
-    for e in spec.entities:
+    for e in entities:
         obs = sorted(o.value for o in e.observables)
         obs_suffix = f" ({', '.join(obs)})" if len(obs) > 1 else ""
         parts.append(f"`{e.id}`{obs_suffix}")
@@ -72,7 +72,7 @@ with OUT.open("w", encoding="utf-8") as f:
     for dt in specific:
         mfr = dt.manufacturer.display_name  # type: ignore[union-attr]
         spec = EEP_SPECIFICATIONS.get(dt.eep)
-        entities = _entities_str(spec) if spec else "—"
+        entities = _entities_str(spec, dt.absent_entities) if spec else "—"
         instr = _instr_str(spec) if spec else "—"
         f.write(
             f"| {mfr} | {dt.model} | {dt.eep} | {dt.description} | {entities} | {instr} |\n"
