@@ -12,6 +12,7 @@ SENDER = EURID("01:02:03:04")
 
 # DB0 of a data telegram (LRN bit set); A5-07-01 also needs its "supply voltage supported" bit
 PROFILES = [
+    pytest.param("A5-06-03", 0x08, id="A5-06-03"),
     pytest.param("A5-07-01", 0x09, id="A5-07-01"),
     pytest.param("A5-07-03", 0x08, id="A5-07-03"),
     pytest.param("A5-10-1A", 0x08, id="A5-10-1A"),

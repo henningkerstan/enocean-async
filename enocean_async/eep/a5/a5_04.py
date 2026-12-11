@@ -91,7 +91,8 @@ EEP_A5_04_03 = SimpleProfileSpecification(
         EEPDataField(
             id="TTP",
             name="Telegram type",
-            offset=30,
+            # DB0.0 (EEP 2.6.8, A5-04-03)
+            offset=31,
             size=1,
             range_enum={
                 0: "Heartbeat",

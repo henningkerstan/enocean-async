@@ -188,6 +188,17 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako("FB65B", EEP("A5-07-01"), "Wireless motion sensor"),
     _Eltako("FB55EB", EEP("A5-07-01"), "Wireless motion sensor in E-Design55"),
     _Eltako(
+        "FBHT55ESB",
+        EEP("A5-08-01.ELTAKO.FBHT55ESB"),
+        "Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery (protocol A5-08-01 FBH, the factory setting, or A5-08-01 EnOcean)",
+    ),
+    _Eltako(
+        "FBHT55ESB",
+        EEP("A5-07-01"),
+        "Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery, protocol A5-07-01 TF set in its menu (motion only)",
+        mode="A5-07-01",
+    ),
+    _Eltako(
         "FABH130",
         EEP("F6-02-01.ELTAKO.FABH130"),
         "Wireless outdoor motion/brightness sensor; reports motion as set on the device (brightness threshold, follow-up time), not the brightness",
@@ -315,7 +326,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FTFSB",
         EEP("A5-04-03"),
-        "Wireless temperature+humidity sensor with solar cell and battery, slide switch set to A5-04-03",
+        "Wireless temperature+humidity sensor with solar cell and battery, set to A5-04-03 with the slide switch, or in the menu on devices from production week 14/25",
         mode="A5-04-03",
     ),
     _Eltako(
@@ -337,7 +348,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FFG7B",
         EEP("F6-10-00", Manufacturer.ELTAKO),
-        "Wireless window handle sensor, switched with the magnet to window handle telegrams (F6-10-00), with or without cyclic sending",
+        "Wireless window handle sensor, set to window handle telegrams (F6-10-00), with or without cyclic sending: with the magnet, or with the button on devices from production week 14/25",
         mode="F6-10-00",
     ),
     _Eltako("FTK", EEP("D5-00-01"), "Wireless window/door contact with solar cell"),
@@ -537,6 +548,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FWS81",
         EEP("F6-05-01", Manufacturer.ELTAKO),
         "Wireless water sensor with swelling discs",
+    ),
+    # --- signal generators
+    _Eltako(
+        "FSSG",
+        EEP("F6-02-01.ELTAKO.FSSG"),
+        "Wireless socket signal generator with confirmation telegrams of its alarm readiness and relay state",
     ),
     # --- weather
     _Eltako(

@@ -8,6 +8,7 @@ Profiles in this module:
 - F6-02-02: Light and blind control – application style 2
 - F6-02-01.ELTAKO.FABH130: Motion sensor (Eltako FABH130), which sends rocker codes for motion
 - F6-02-01.ELTAKO.FSM60B: Water sensor (Eltako FSM60B), which sends rocker codes for water
+- F6-02-01.ELTAKO.FSSG: Signal generator (Eltako FSSG-230V), whose confirmations are rocker codes
 """
 
 from ...semantics.observable import Observable
@@ -182,5 +183,62 @@ EEP_F6_02_01_ELTAKO_FSM60B = EEPSpecification(
             id=Observable.WATER_DETECTED.value,
             observables=frozenset({Observable.WATER_DETECTED}),
         )
+    ],
+)
+
+
+# ---------------------------------------------------------------------------
+# Eltako FSSG-230V, a socket signal generator: once its confirmation telegrams are switched on
+# (a taught-in rocker tapped 7 times plus once long), it reports its state as rocker codes:
+# 0x30 alarm readiness on, 0x10 off, 0x70 relay on, 0x50 relay off (Eltako manual FSSG-230V,
+# 30 000 358 - 1). Captured from a device: after each switching of the readiness 0x50 and then
+# 0x30 or 0x10, and 0x50 every 0.8 s while it warned of a window left open, with a lamp plugged
+# in. Relay on (0x70) is the manual's only: no alarm was captured, so it was not seen.
+# ---------------------------------------------------------------------------
+
+_READINESS_ON = 0x30
+_READINESS_OFF = 0x10
+_RELAY_ON = 0x70
+_RELAY_OFF = 0x50
+
+_READINESS_FIELD = EEPDataField(
+    id="ARM",
+    name="Alarm readiness",
+    offset=0,
+    size=8,
+    range_enum={_READINESS_ON: "On", _READINESS_OFF: "Off"},
+    observable=Observable.ALARM_ARMED,
+    true_values=frozenset({_READINESS_ON}),
+)
+
+_RELAY_FIELD = EEPDataField(
+    id="REL",
+    name="Relay",
+    offset=0,
+    size=8,
+    range_enum={_RELAY_ON: "On", _RELAY_OFF: "Off"},
+    observable=Observable.SWITCH_STATE,
+    true_values=frozenset({_RELAY_ON}),
+)
+
+# The data byte selects the telegram, so that any other rocker code is ignored.
+EEP_F6_02_01_ELTAKO_FSSG = EEPSpecification(
+    eep=EEP("F6-02-01.ELTAKO.FSSG"),
+    name="Signal generator (Eltako FSSG-230V)",
+    cmd_offset=0,
+    cmd_size=8,
+    telegrams={
+        _READINESS_ON: EEPTelegram("Alarm readiness on", [_READINESS_FIELD]),
+        _READINESS_OFF: EEPTelegram("Alarm readiness off", [_READINESS_FIELD]),
+        _RELAY_ON: EEPTelegram("Relay on", [_RELAY_FIELD]),
+        _RELAY_OFF: EEPTelegram("Relay off", [_RELAY_FIELD]),
+    },
+    observers=[
+        scalar_factory(Observable.ALARM_ARMED),
+        scalar_factory(Observable.SWITCH_STATE, entity_id="relay"),
+    ],
+    entities=[
+        Entity(id="alarm_armed", observables=frozenset({Observable.ALARM_ARMED})),
+        Entity(id="relay", observables=frozenset({Observable.SWITCH_STATE})),
     ],
 )

@@ -106,6 +106,7 @@ class Observable(str, Enum):
     WATER_DETECTED = ("water_detected", None, _B)  # True = water / leakage
     VIBRATION = ("vibration", None, _B)  # True = vibration detected
     RAIN = ("rain", None, _B)  # True = rain
+    ALARM_ARMED = ("alarm_armed", None, _B)  # True = alarm readiness switched on
 
     # Power supply of the device
     BATTERY_LOW = ("battery_low", None, _B)  # True = battery low

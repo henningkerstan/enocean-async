@@ -506,19 +506,27 @@ def test_captured_4bs_teach_in_of_an_fms55esb_names_its_mode(mode: str, data: st
             id="A5-04-03_breathed_on",
         ),
         pytest.param(
-            *("A5-06-02", "83001208", {Observable.ILLUMINATION: 72.0}),
+            "A5-06-02",
+            "83001208",
+            {Observable.ILLUMINATION: 72.0, Observable.VOLTAGE: 2.62},
             id="A5-06-02",
         ),
         pytest.param(
-            *("A5-06-02", "83000008", {Observable.ILLUMINATION: 0.0}),
+            "A5-06-02",
+            "83000008",
+            {Observable.ILLUMINATION: 0.0, Observable.VOLTAGE: 2.62},
             id="A5-06-02_solar_cell_covered",
         ),
         pytest.param(
-            *("A5-06-03", "831C8008", {Observable.ILLUMINATION: 114.0}),
+            "A5-06-03",
+            "831C8008",
+            {Observable.ILLUMINATION: 114.0, Observable.VOLTAGE: 2.62},
             id="A5-06-03",
         ),
         pytest.param(
-            *("A5-06-03", "83000008", {Observable.ILLUMINATION: 0.0}),
+            "A5-06-03",
+            "83000008",
+            {Observable.ILLUMINATION: 0.0, Observable.VOLTAGE: 2.62},
             id="A5-06-03_solar_cell_covered",
         ),
         pytest.param(
