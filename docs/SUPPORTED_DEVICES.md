@@ -142,12 +142,12 @@ These entries cover any device implementing the given EEP.
 | A5-04-01 | Temperature and humidity sensor, range 0.0°C to 40.0°C and 0% to 100% | `humidity`, `temperature` | — |
 | A5-04-02 | Temperature and humidity sensor, range -20.0°C to 60.0°C and 0% to 100% | `humidity`, `temperature` | — |
 | A5-04-03 | Temperature and humidity sensor, range -20°C to 60°C 10bit-measurement and 0% to 100% | `humidity`, `temperature` | — |
-| A5-06-01 | Light sensor, range 300.0lx to 60000.0lx | `illumination` | — |
+| A5-06-01 | Light sensor, range 300.0lx to 60000.0lx | `supply_voltage`, `illumination` | — |
 | A5-06-01.ELTAKO | Light sensor, range 0lx to 100lx and 300lx to 30000lx (Eltako FAH65S and others) | `illumination` | — |
-| A5-06-02 | Light sensor, range 0.0lx to 1020.0lx | `illumination` | — |
-| A5-06-03 | Light sensor, 10-bit measurement, range 0lx to 1000lx | `illumination` | — |
+| A5-06-02 | Light sensor, range 0.0lx to 1020.0lx | `supply_voltage`, `illumination` | — |
+| A5-06-03 | Light sensor, 10-bit measurement, range 0lx to 1000lx | `supply_voltage`, `illumination` | — |
 | A5-06-04 | Curtain wall brightness sensor | `illumination`, `temperature` | — |
-| A5-06-05 | Light sensor, range 0.0lx to 10200.0lx | `illumination` | — |
+| A5-06-05 | Light sensor, range 0.0lx to 10200.0lx | `supply_voltage`, `illumination` | — |
 | A5-07-01 | Occupancy with supply voltage monitor | `supply_voltage`, `motion` | — |
 | A5-07-03 | Occupancy with supply voltage monitor and 10-bit illumination measurement | `supply_voltage`, `illumination`, `motion` | — |
 | A5-08-01 | Light, temperature and occupancy sensor, range 0lx to 510lx, 0.0°C to 51.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
