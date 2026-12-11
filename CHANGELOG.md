@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.20.5-dev0] — 2026-12-11
+
+### Improvements
+- **A5-06 light sensors report their supply voltage**: A5-06-01, A5-06-02, A5-06-03 and A5-06-05 decoded the supply voltage but did not report it; they now report it as `voltage` on the new entity `supply_voltage`, as A5-07, A5-08 and A5-14 do. A device already added with one of these profiles gains the entity. A5-06-03 gives no voltage for the raw values 251 to 255, which its profile reserves for error codes. A5-06-04 and A5-06-01.ELTAKO have no supply voltage and are unchanged. Contributed by eltakoal (#47).
+
 ## [0.20.4] — 2026-12-09
 
 ### New features
