@@ -422,6 +422,8 @@ class DeviceType:
     eep: EEP
     description: str = ""
     mode: str | None = None  # operating mode; None = factory setting
+    config: Mapping[str, Any] = {}  # config values that differ from the EEP's defaults
+    absent_entities: frozenset[str] = frozenset()  # entities of the EEP the product does not have
 
     @property
     def id(self) -> str: ...  # stable NAMESPACE/CODE string
@@ -438,6 +440,7 @@ A product whose operating modes send different EEPs (e.g. a sensor switched by a
 - `ELTAKO/A5-06-01` — generic entry for an Eltako-qualified EEP variant
 - `ELTAKO/FAH65S` — manufacturer-specific product entry
 - `ELTAKO/FFG7B/F6-10-00` — the same kind of entry for a product in another operating mode
+- `ELTAKO/F6T55EB/SECOND-ID` — the entry for a product's second sender ID that sends the same EEP with fewer entities
 
 At teach-in time the gateway uses `DeviceType.generic` to associate the taught-in EEP with a generic `DeviceType`; integrations can then offer the user the full list of specific products with the same EEP as alternatives.
 

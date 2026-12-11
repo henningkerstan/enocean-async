@@ -10,11 +10,15 @@ The catalog is assembled in :mod:`enocean_async.eep` as :data:`DEVICE_TYPES`
 (a ``dict[str, DeviceType]`` keyed by :attr:`DeviceType.id`) and is exported
 from the top-level ``enocean_async`` package.  Integrations (e.g. Home
 Assistant) use it to let users choose a device by name rather than entering an
-EEP code directly.
+EEP code directly.  An entry of a product can also carry config values that
+differ from the defaults of its EEP; the gateway applies them when the device
+is added.
 """
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from functools import partial
+from typing import Any
 
 from .id import EEP
 from .manufacturer import Manufacturer
@@ -31,7 +35,8 @@ class DeviceType:
     A product whose operating modes send different EEPs has one entry per mode: the
     entry for its factory setting has ``mode=None``, each other entry names its mode.
     A product that sends a second EEP from a sender ID of its own has an entry for it
-    too, named after that EEP.
+    too, named after that EEP; one whose second sender ID sends the same EEP with fewer
+    entities has an entry named "second ID".
     """
 
     manufacturer: Manufacturer | None
@@ -40,8 +45,18 @@ class DeviceType:
     description: str = ""
     mode: str | None = None
     """Short name of the operating mode this entry describes, e.g. the EEP the product is
-    switched to, or the EEP the product sends from a second sender ID; ``None`` for the
-    factory setting. Part of :attr:`id` when set."""
+    switched to, or the EEP the product sends from a second sender ID, or ``"second ID"`` for
+    a second sender ID that sends the same EEP with fewer entities; ``None`` for the factory
+    setting. Part of :attr:`id` when set."""
+    config: Mapping[str, Any] = field(default_factory=dict, hash=False)
+    """Config values of this product that differ from the defaults of its EEP, by the ID of
+    the config entity: e.g. ``{"release_timeout": 0}`` for a contact that stays closed. They
+    apply when the device is added, unless ``add_device()`` is given other values."""
+    absent_entities: frozenset[str] = frozenset()
+    """Entities of its EEP that this product does not have: it never sends a value for them,
+    or one that means nothing for it, such as the brightness 0 of a module without a light
+    sensor. The gateway leaves them out of the device's spec and passes on no observation of
+    them."""
 
     @property
     def id(self) -> str:
@@ -101,6 +116,19 @@ _Eltako = partial(DeviceType, Manufacturer.ELTAKO)
 _EnOcean = partial(DeviceType, Manufacturer.ENOCEAN)
 _NodOn = partial(DeviceType, Manufacturer.NODON)
 
+# A contact, key card or key switch can stay closed for long, so its button is not counted as
+# released when the release timeout of its EEP has passed without a release telegram.
+_STAYS_PRESSED: Mapping[str, Any] = {"release_timeout": 0}
+
+# In A5-07-01 these products send 0x08 in data byte 0, "supply voltage not supported"
+# (Eltako's telegram list for the motion sensors; telegrams captured from an FBHT55ESB and
+# an F4USM61B, the latter with a voltage in data byte 3 that the bit marks as not valid).
+_NO_SUPPLY_VOLTAGE = frozenset({"supply_voltage"})
+
+# These send the codes of one rocker only, 0x70 (b0) and 0x50 (b1), as Eltako's telegram list
+# gives them; the codes of the other rocker (a0, a1) never come.
+_B_ROCKER_ONLY = frozenset({"a0", "a1"})
+
 _MANUFACTURER_TYPES: list[DeviceType] = [
     # Eltako: models without colour or voltage suffix, descriptions in Eltako's wording, and
     # each device checked against Eltako's telegram list "Inhalte der Eltako-Funktelegramme",
@@ -153,8 +181,30 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("A5-08-01", Manufacturer.ELTAKO),
         "Wireless outdoor motion/brightness sensor",
     ),
-    _Eltako("FB65B", EEP("A5-07-01"), "Wireless motion sensor"),
-    _Eltako("FB55EB", EEP("A5-07-01"), "Wireless motion sensor in E-Design55"),
+    _Eltako(
+        "FB65B",
+        EEP("A5-07-01"),
+        "Wireless motion sensor",
+        absent_entities=_NO_SUPPLY_VOLTAGE,
+    ),
+    _Eltako(
+        "FB55EB",
+        EEP("A5-07-01"),
+        "Wireless motion sensor in E-Design55",
+        absent_entities=_NO_SUPPLY_VOLTAGE,
+    ),
+    _Eltako(
+        "FBHT55ESB",
+        EEP("A5-08-01.ELTAKO.FBHT55ESB"),
+        "Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery (protocol A5-08-01 FBH, the factory setting, or A5-08-01 EnOcean); after changing the protocol in its menu, add it again with the matching entry",
+    ),
+    _Eltako(
+        "FBHT55ESB",
+        EEP("A5-07-01"),
+        "Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery, protocol A5-07-01 TF set in its menu (motion only)",
+        mode="A5-07-01",
+        absent_entities=_NO_SUPPLY_VOLTAGE,
+    ),
     _Eltako(
         "FABH130",
         EEP("F6-02-01.ELTAKO.FABH130"),
@@ -236,11 +286,16 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FLGTF55E",
         EEP("A5-09-0C"),
         "Wireless air quality+temperature+humidity sensor in E-Design55; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device",
+        # it sends the total VOC in ppb only (data byte 0 0x0A), never in µg/m³
+        absent_entities=frozenset({"tvoc_mass"}),
     ),
     _Eltako(
         "FLT58",
         EEP("A5-09-05"),
         "Wireless air quality desktop sensor + temperature and humidity; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device",
+        # it sends the VOC index (VOC ID 27), never the total VOC (VOC ID 0): Eltako's
+        # telegram list and a capture
+        absent_entities=frozenset({"tvoc"}),
     ),
     _Eltako(
         "FFT55EB",
@@ -283,7 +338,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FTFSB",
         EEP("A5-04-03"),
-        "Wireless temperature+humidity sensor with solar cell and battery, slide switch set to A5-04-03",
+        "Wireless temperature+humidity sensor with solar cell and battery, set to A5-04-03 with the slide switch, or in the menu on devices from production week 14/25",
         mode="A5-04-03",
     ),
     _Eltako(
@@ -305,7 +360,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FFG7B",
         EEP("F6-10-00", Manufacturer.ELTAKO),
-        "Wireless window handle sensor, switched with the magnet to window handle telegrams (F6-10-00), with or without cyclic sending",
+        "Wireless window handle sensor, set to window handle telegrams (F6-10-00), with or without cyclic sending: with the magnet, or with the button on devices from production week 14/25",
         mode="F6-10-00",
     ),
     _Eltako("FTK", EEP("D5-00-01"), "Wireless window/door contact with solar cell"),
@@ -340,16 +395,19 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "F2T55E",
         EEP("F6-02-01"),
         "Wireless 2-way pushbutton in E-Design55 (also F2T55EOR, without frame)",
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "F2T55EB",
         EEP("F6-02-01"),
         "Wireless 2-way pushbutton with battery in E-Design55",
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "F2ZT55E",
         EEP("F6-02-01"),
         "Wireless 2-way central control pushbutton in E-Design55",
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "F4T55E",
@@ -364,7 +422,15 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "F6T55EB",
         EEP("F6-02-01"),
-        "Wireless 6-way pushbutton without wire; two rockers on one sender ID and the third on a second sender ID, to be added as two devices",
+        "Wireless 6-way pushbutton without wire; two rockers on one sender ID, buttons a0, a1, b0 and b1; the third rocker on a second sender ID, to be added as a second device with its own entry",
+    ),
+    _Eltako(
+        "F6T55EB",
+        EEP("F6-02-01"),
+        "Wireless 6-way pushbutton without wire, its second sender ID: the third rocker, buttons b0 and b1",
+        mode="second ID",
+        # the second sender ID sends 0x70 and 0x50 only: Eltako's telegram list and a capture
+        absent_entities=frozenset({"a0", "a1"}),
     ),
     _Eltako(
         "FT4F", EEP("F6-02-01"), "Wireless flat pushbutton without battery or wire"
@@ -373,6 +439,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FHS2",
         EEP("F6-02-01"),
         "Wireless 2-way handheld transmitter without battery or wire, with rocker",
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "FHS4",
@@ -383,11 +450,13 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FMH2",
         EEP("F6-02-01"),
         "Wireless 2-way mini handheld transmitter laser engraved 0+I, without battery or wire",
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "FMH2S",
         EEP("F6-02-01"),
         "Wireless 2-way mini handheld transmitter for key ring laser engraved 0+I, without battery or wire",
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "FMH4",
@@ -409,37 +478,49 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FS55E",
         EEP("F6-02-01"),
         "Wireless switch without battery or wire in E-Design55; top is button b0, bottom button b1, with no release telegram",
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "FSM61",
         EEP("F6-02-01"),
         "Wireless 2-fold transmitter module; input A1 is button b0, input A3 button b1, opening the contact releases it",
+        config=_STAYS_PRESSED,
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "FASM60",
         EEP("F6-02-01"),
         "Wireless outdoor transmitter module 2 channels; input A1 is button b0, input A3 button b1, opening the contact releases it",
+        config=_STAYS_PRESSED,
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "FSMTB",
         EEP("F6-02-01"),
         "Wireless transmitter module for key switches and industrial pushbuttons, with battery; key right is button b0, key left button b1, the centre position releases it",
+        config=_STAYS_PRESSED,
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "FZS65",
         EEP("F6-02-01"),
         "Wireless pull switch in E-Design65; pulling the handle is button a0, letting go releases it",
+        # it sends 0x30 (pull) and 0x00 (let go) only: button a0
+        absent_entities=frozenset({"a1", "b0", "b1"}),
     ),
     _Eltako(
         "F4USM61B",
         EEP("F6-02-01"),
         "Wireless 4-way universal transmitter module (factory setting); inputs E1 to E4 are buttons b0, b1, a0 and a1, opening a contact releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "F4USM61B",
         EEP("A5-08-01", Manufacturer.ELTAKO),
         "Wireless 4-way universal transmitter module, jumper 2 (mode 3): motion detector contacts on E1 and E3, each sent from its own sender ID and added as a device; the brightness is always 0",
         mode="A5-08-01",
+        # a module without a light sensor: the brightness was 0 throughout a capture
+        absent_entities=frozenset({"illumination"}),
     ),
     _Eltako(
         "F4USM61B",
@@ -452,6 +533,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("A5-07-01"),
         "Wireless 4-way universal transmitter module, jumpers 1, 2 and 3 (mode 8): motion detector contacts on E1 and E3, each sent from its own sender ID and added as a device; motion every 60 s while a contact is closed, no telegram for the end of a motion",
         mode="A5-07-01",
+        absent_entities=_NO_SUPPLY_VOLTAGE,
     ),
     # --- pushbuttons and sensors without rocker (F6-01-01)
     _Eltako("F1T55E", EEP("F6-01-01"), "Wireless 1-way pushbutton in E-Design55"),
@@ -465,12 +547,16 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless mini handheld transmitter, waterproof, without battery or wire",
     ),
     _Eltako(
-        "FPE-1", EEP("F6-01-01"), "Wireless position switch without battery or wire"
+        "FPE-1",
+        EEP("F6-01-01"),
+        "Wireless position switch without battery or wire",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FKF65",
         EEP("F6-01-01"),
         "Key card switch in E-Design65; inserting a card presses the push button, removing it releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FNSN55EB",
@@ -505,6 +591,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FWS81",
         EEP("F6-05-01", Manufacturer.ELTAKO),
         "Wireless water sensor with swelling discs",
+    ),
+    # --- signal generators
+    _Eltako(
+        "FSSG",
+        EEP("F6-02-01.ELTAKO.FSSG"),
+        "Wireless socket signal generator; sends its alarm readiness and relay state once its confirmation telegrams are switched on with a taught-in rocker (7 times plus once long)",
     ),
     # --- weather
     _Eltako(

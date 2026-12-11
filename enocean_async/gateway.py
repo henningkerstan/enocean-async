@@ -1,5 +1,5 @@
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import logging
 import time
 from typing import Any, Callable
@@ -1005,7 +1005,8 @@ class Gateway:
 
         Args:
             config: Per-device configuration values keyed by entity ID (e.g. ``{"min_brightness": 20.0}``).
-                    Missing keys are filled from the EEP spec's entity ``config_spec.default`` values.
+                    Missing keys are filled from the config of the product (``DeviceType.config``), then from
+                    the EEP spec's entity ``config_spec.default`` values.
         """
         if address in self.__devices:
             raise ValueError(f"Device {address} is already registered.")
@@ -1058,17 +1059,17 @@ class Gateway:
 
         eep_spec = EEP_SPECIFICATIONS[eep]
 
-        # populate device config: EEP defaults first, then caller overrides
+        # populate device config: EEP defaults first, then the values of the product, then caller overrides
         device.config = {
             e.id: e.config_spec.default
             for e in eep_spec.entities
             if e.config_spec is not None and e.config_spec.default is not None
         }
-        if config:
-            config_entities = {
-                e.id: e for e in eep_spec.entities if e.config_spec is not None
-            }
-            for key, value in config.items():
+        config_entities = {
+            e.id: e for e in eep_spec.entities if e.config_spec is not None
+        }
+        for values in (device_type.config, config or {}):
+            for key, value in values.items():
                 entity = config_entities.get(key)
                 error = _config_value_error(entity, value) if entity else None
                 if error is not None:
@@ -1229,7 +1230,16 @@ class Gateway:
         return resolved if resolved is not None else self.__base_id
 
     def __on_observation(self, observation: Observation) -> None:
-        """Internal callback forwarding observer Observations to registered callbacks."""
+        """Internal callback forwarding observer Observations to registered callbacks.
+
+        An observation of an entity that the device's product does not have is dropped.
+        """
+        device = self.__devices.get(observation.device)
+        if (
+            device is not None
+            and observation.entity in device.device_type.absent_entities
+        ):
+            return
         self.__emit(self.__observation_callbacks, observation)
 
     def __emit_gateway_observation(
@@ -1418,9 +1428,26 @@ class Gateway:
         extra_gateway: list[Entity] = []
         if not spec.uses_addressed_sending and spec.learn_telegram_payload is None:
             extra_gateway = [_LEARNING_TOGGLE_ENTITY, _LEARNING_REMAINING_ENTITY]
+        # a config entity tells the value the device starts with, which its product can set
+        product_config = device.device_type.config
+        entities = [
+            replace(
+                entity,
+                config_spec=replace(
+                    entity.config_spec, default=product_config[entity.id]
+                ),
+            )
+            if entity.config_spec is not None
+            and entity.id in product_config
+            and _config_value_error(entity, product_config[entity.id]) is None
+            else entity
+            for entity in spec.entities
+            # an entity of the EEP that its product does not have is no entity of the device
+            if entity.id not in device.device_type.absent_entities
+        ]
         return DeviceSpec(
             device_type=device.device_type,
-            entities=spec.entities + extra_device,
+            entities=entities + extra_device,
             gateway_entities=extra_gateway,
         )
 
