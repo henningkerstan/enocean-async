@@ -625,13 +625,36 @@ def test_protocol_resyncs_after_a_length_field_that_reaches_into_the_next_packet
         ),
     ],
 )
-def test_protocol_does_not_hold_a_complete_packet_back_behind_a_broken_start(
+def test_protocol_drops_a_broken_start_once_the_bytes_it_claims_have_arrived(
     protocol, gateway, complete, packet_type
 ):
-    # the start claims 19 bytes; the 14 behind it would never fill them
+    # the start claims 19 bytes: it is taken as a packet until they have arrived
     protocol.data_received(VLD_FRAME[:4] + complete)
+    assert gateway.packets == []
 
-    assert [packet.packet_type for packet in gateway.packets] == [packet_type]
+    protocol.data_received(RPS_RELEASE)
+
+    assert [packet.packet_type for packet in gateway.packets] == [
+        packet_type,
+        ESP3PacketType.RADIO_ERP1,
+    ]
+
+
+@pytest.mark.parametrize("split", range(4, 24))
+def test_data_bytes_of_a_telegram_are_never_taken_as_a_packet(protocol, gateway, split):
+    """The data of a VLD telegram comes from the radio: here it is an answer "OK" of the module."""
+    answer = make_answer(ESP2MessageCode.OK).to_bytes()
+    frame = ESP2Packet(
+        ESP2HeaderSequence.RRT, RORG.RORG_VLD, answer, SENDER, 0x80
+    ).to_bytes()
+
+    protocol.data_received(frame[:split])
+    protocol.data_received(frame[split:])
+
+    assert [packet.packet_type for packet in gateway.packets] == [
+        ESP3PacketType.RADIO_ERP1
+    ]
+    assert gateway.packets[0].data[1:15] == answer
 
 
 def test_protocol_resyncs_after_a_corrupted_packet_of_another_length(protocol, gateway):

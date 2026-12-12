@@ -66,16 +66,6 @@ class EnOceanSerialProtocol2(asyncio.Protocol):
                 continue
 
             if len(self.__buffer) < length:
-                # a complete packet further on is taken to show that no packet starts here:
-                # without this, the start of a broken packet would hold back the packet behind
-                # it. A packet still arriving whose data holds a complete packet is lost to
-                # it; that takes sync bytes, a fitting length and a matching checksum in the data
-                if self.__complete_packet_follows():
-                    self.__logger.debug(
-                        "Incomplete ESP2 packet before a complete one; skipping byte."
-                    )
-                    del self.__buffer[:1]
-                    continue
                 return
 
             try:
@@ -89,20 +79,6 @@ class EnOceanSerialProtocol2(asyncio.Protocol):
             del self.__buffer[:length]
 
             self.__process_packet(packet)
-
-    def __complete_packet_follows(self) -> bool:
-        """Whether a complete, valid packet starts at a later sync in the buffer."""
-        start = self.__buffer.find(SYNC_BYTES, 1)
-        while start >= 0:
-            candidate = self.__buffer[start:]
-            try:
-                if len(candidate) >= HEADER_LENGTH:
-                    ESP2Packet.from_bytes(bytes(candidate[: packet_length(candidate)]))
-                    return True
-            except ValueError:
-                pass
-            start = self.__buffer.find(SYNC_BYTES, start + 1)
-        return False
 
     def serialize(self, packet: ESP3Packet) -> bytes:
         """Serialize an ESP3 packet for an ESP2 module.
