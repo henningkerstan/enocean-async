@@ -14,6 +14,7 @@
 ### Bug fixes
 - **A5-04-03 read its telegram type from the wrong bit**: the telegram type (heartbeat or event triggered) is DB0.0, as EEP 2.6.8 defines it, not DB0.1, so an event-triggered telegram was decoded as a heartbeat. Humidity and temperature were not affected; the telegram type is not reported as an observable. Contributed by eltakoal (#41).
 - **A5-06-03 scaled its illumination over all 10 bits**: it now uses the valid range of the profile, 0 to 1000 at 1 lx per step, so that a raw value of 1000 gives 1000 lx instead of 977.5 lx; the raw values 1001 (over range) to 1023 give no illumination. Contributed by eltakoal (#44).
+- **VLD and UTE telegrams did not arrive through an ESP2 module**: the Eltako FAM-USB passes a received VLD or UTE telegram in a frame of its own length, with the RORG in place of the ORG, and the ESP2 reader accepted only 14-byte frames, so such telegrams were dropped; e.g. an Eltako FMS55ESB in its factory setting (D2-14-41) gave nothing. The reader now takes a frame by its length field (1 to 14 data bytes) and passes VLD and UTE telegrams on; frames of other types, e.g. SIGNAL telegrams, are dropped whole. A UTE teach-in that expects a response is ignored on an ESP2 module with a warning, since ESP2 cannot send the response; one that expects none registers the device as on ESP3. Sending is unchanged: ESP2 still sends RPS, 1BS and 4BS only. Contributed by eltakoal (#45).
 
 ## [0.20.4] — 2026-12-09
 
