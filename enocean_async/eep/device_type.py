@@ -101,6 +101,38 @@ _Eltako = partial(DeviceType, Manufacturer.ELTAKO)
 _EnOcean = partial(DeviceType, Manufacturer.ENOCEAN)
 _NodOn = partial(DeviceType, Manufacturer.NODON)
 
+# The Eltako multi sensors send one EEP at a time: D2-14-41 as delivered, another one when it
+# is selected by NFC with the app "EnOcean Tool" (Eltako manuals FMS55ESB, 30 055 561 - 1, and
+# FMS55SB, 30 000 561 - 1). The app also offers D5-00-01, which the Eltako manuals do not
+# name; EnOcean's user manual of the STM 550, to which both refer, lists it. An FMS55ESB set to
+# it sends it (captured); the FMS55SB is taken to do the same. By EEP: what the library
+# reports for it.
+_FMS55_FACTORY_EEP = "D2-14-41"
+_FMS55_EEPS = {
+    "D2-14-41": "temperature, humidity, illumination, acceleration and magnet contact",
+    "D2-14-40": "temperature, humidity, illumination and acceleration",
+    "A5-04-01": "temperature (0 to 40 °C) and humidity",
+    "A5-04-03": "temperature (-20 to 60 °C) and humidity",
+    "A5-02-05": "temperature (0 to 40 °C)",
+    "A5-06-02": "illumination (up to 1020 lx)",
+    "A5-06-03": "illumination (up to 1000 lx)",
+    "A5-14-05": "vibration and supply voltage",
+    "D5-00-01": "magnet contact",
+}
+
+
+def _fms55(model: str, name: str) -> list[DeviceType]:
+    """The entries of an Eltako multi sensor, one per EEP it can be set to."""
+    return [
+        _Eltako(model, EEP(eep), f"{name} (factory setting); {reports}")
+        if eep == _FMS55_FACTORY_EEP
+        else _Eltako(
+            model, EEP(eep), f"{name}, set to {eep} by NFC: {reports}", mode=eep
+        )
+        for eep, reports in _FMS55_EEPS.items()
+    ]
+
+
 _MANUFACTURER_TYPES: list[DeviceType] = [
     # Eltako: models without colour or voltage suffix, descriptions in Eltako's wording, and
     # each device checked against Eltako's telegram list "Inhalte der Eltako-Funktelegramme",
@@ -529,6 +561,9 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("A5-13-01", Manufacturer.ELTAKO),
         "Wireless weather data transmitter module",
     ),
+    # --- multi sensors
+    *_fms55("FMS55ESB", "Wireless multi sensor in E-Design55"),
+    *_fms55("FMS55SB", "Wireless multi sensor"),
     # EnOcean
     _EnOcean(
         "STM550",

@@ -137,6 +137,7 @@ EEP_A5_06_03 = SimpleProfileSpecification(
             name="Illumination",
             offset=8,
             size=10,
+            range_max=1000,
             scale_min_fn=lambda _: 0.0,
             scale_max_fn=lambda _: 1000.0,
             unit_fn=lambda _: "lx",

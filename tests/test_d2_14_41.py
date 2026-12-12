@@ -200,3 +200,16 @@ def test_window_contact(raw: int, is_open: bool):
     message = decode_fields({(67, 1): raw})
 
     assert message.field_values["CO"].value is is_open
+
+
+def test_entities():
+    assert [entity.id for entity in SPEC.entities] == [
+        "temperature",
+        "humidity",
+        "illumination",
+        "acceleration_status",
+        "contact_state",
+        "acceleration_x",
+        "acceleration_y",
+        "acceleration_z",
+    ]

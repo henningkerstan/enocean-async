@@ -59,6 +59,24 @@ These entries represent known physical products.
 | Eltako | FMH4 | F6-02-01 | Wireless 4-way mini handheld transmitter, laser engraved 1+2+3+4, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FMH4S | F6-02-01 | Wireless mini handheld transmitter for key ring, laser engraved 1+2+3+4, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FMH8 | F6-02-01 | Wireless 8-way mini handheld transmitter, laser engraved 1+2+3+4+5+6+7+8, without battery or wire; two radio modules with a sender ID each (buttons 1–4 and 5–8), to be added as two devices | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FMS55ESB | D2-14-41 | Wireless multi sensor in E-Design55 (factory setting); temperature, humidity, illumination, acceleration and magnet contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| Eltako | FMS55ESB | A5-02-05 | Wireless multi sensor in E-Design55, set to A5-02-05 by NFC: temperature (0 to 40 °C) | `temperature` | — |
+| Eltako | FMS55ESB | A5-04-01 | Wireless multi sensor in E-Design55, set to A5-04-01 by NFC: temperature (0 to 40 °C) and humidity | `humidity`, `temperature` | — |
+| Eltako | FMS55ESB | A5-04-03 | Wireless multi sensor in E-Design55, set to A5-04-03 by NFC: temperature (-20 to 60 °C) and humidity | `humidity`, `temperature` | — |
+| Eltako | FMS55ESB | A5-06-02 | Wireless multi sensor in E-Design55, set to A5-06-02 by NFC: illumination (up to 1020 lx) | `supply_voltage`, `illumination` | — |
+| Eltako | FMS55ESB | A5-06-03 | Wireless multi sensor in E-Design55, set to A5-06-03 by NFC: illumination (up to 1000 lx) | `supply_voltage`, `illumination` | — |
+| Eltako | FMS55ESB | A5-14-05 | Wireless multi sensor in E-Design55, set to A5-14-05 by NFC: vibration and supply voltage | `supply_voltage`, `vibration` | — |
+| Eltako | FMS55ESB | D2-14-40 | Wireless multi sensor in E-Design55, set to D2-14-40 by NFC: temperature, humidity, illumination and acceleration | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| Eltako | FMS55ESB | D5-00-01 | Wireless multi sensor in E-Design55, set to D5-00-01 by NFC: magnet contact | `contact_state` | — |
+| Eltako | FMS55SB | D2-14-41 | Wireless multi sensor (factory setting); temperature, humidity, illumination, acceleration and magnet contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| Eltako | FMS55SB | A5-02-05 | Wireless multi sensor, set to A5-02-05 by NFC: temperature (0 to 40 °C) | `temperature` | — |
+| Eltako | FMS55SB | A5-04-01 | Wireless multi sensor, set to A5-04-01 by NFC: temperature (0 to 40 °C) and humidity | `humidity`, `temperature` | — |
+| Eltako | FMS55SB | A5-04-03 | Wireless multi sensor, set to A5-04-03 by NFC: temperature (-20 to 60 °C) and humidity | `humidity`, `temperature` | — |
+| Eltako | FMS55SB | A5-06-02 | Wireless multi sensor, set to A5-06-02 by NFC: illumination (up to 1020 lx) | `supply_voltage`, `illumination` | — |
+| Eltako | FMS55SB | A5-06-03 | Wireless multi sensor, set to A5-06-03 by NFC: illumination (up to 1000 lx) | `supply_voltage`, `illumination` | — |
+| Eltako | FMS55SB | A5-14-05 | Wireless multi sensor, set to A5-14-05 by NFC: vibration and supply voltage | `supply_voltage`, `vibration` | — |
+| Eltako | FMS55SB | D2-14-40 | Wireless multi sensor, set to D2-14-40 by NFC: temperature, humidity, illumination and acceleration | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| Eltako | FMS55SB | D5-00-01 | Wireless multi sensor, set to D5-00-01 by NFC: magnet contact | `contact_state` | — |
 | Eltako | FNSN55EB | F6-01-01 | Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FPE-1 | F6-01-01 | Wireless position switch without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FR62 | A5-38-08.ELTAKO.FSR | Wireless relay actuator, 1 contact 10A | `switch`, `learn_telegram` | `central_switch` |
@@ -201,6 +219,7 @@ These entries cover any device implementing the given EEP.
 | A5-12-03 | Automated meter reading (AMR), water | `water_volume`, `water_flow` | — |
 | A5-13-01 | Weather station | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain`, `day_night` | — |
 | A5-13-01.ELTAKO | Weather station (Eltako FWS61) | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain` | — |
+| A5-14-05 | Vibration/tilt sensor, supply voltage monitor | `supply_voltage`, `vibration` | — |
 | A5-14-09 | Window/door sensor with states open/closed/tilt, supply voltage monitor | `supply_voltage`, `window_state` | — |
 | A5-14-0A | Window/door sensor with states open/closed/tilt, supply voltage monitor and vibration detection | `supply_voltage`, `window_state`, `vibration` | — |
 | A5-20-01 | HVAC component – battery powered actuator (BI-DIR) | `valve_position`, `temperature` | — |
@@ -240,6 +259,7 @@ These entries cover any device implementing the given EEP.
 | D2-05-00 | Blinds control for position and angle – Type 0x00 – 1 channel | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
 | D2-05-01 | Blinds control for position and angle – Type 0x01 – 4 channels | `ch1_cover` (angle, cover_state, position), `ch2_cover` (angle, cover_state, position), `ch3_cover` (angle, cover_state, position), `ch4_cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
 | D2-05-02 | Blinds control for position and angle – Type 0x02 – 1 channel, reduced command set | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle` |
+| D2-14-40 | Indoor temperature, humidity, XYZ acceleration and illumination sensor | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | D2-14-41 | Indoor temperature, humidity, XYZ acceleration, illumination sensor and window contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | D2-20-02 | Fan control, type 0x02 | `fan` | `set_fan_speed` |
 | D5-00-01 | Single Input Contact | `contact_state` | — |

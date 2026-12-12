@@ -18,6 +18,7 @@ PROFILES = [
     pytest.param("A5-10-1A", 0x08, id="A5-10-1A"),
     pytest.param("A5-10-1B", 0x08, id="A5-10-1B"),
     pytest.param("A5-10-1E", 0x08, id="A5-10-1E"),
+    pytest.param("A5-14-05", 0x08, id="A5-14-05"),
     pytest.param("A5-14-09", 0x08, id="A5-14-09"),
 ]
 
