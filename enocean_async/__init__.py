@@ -46,6 +46,11 @@ from .semantics.instructions.switch import (
     QueryActuatorStatus,
     SetSwitchOutput,
 )
+from .semantics.instructions.valve import (
+    SetValvePosition,
+    SetValveService,
+    SetValveSetpoint,
+)
 from .semantics.observable import Observable
 from .semantics.observation import Observation, ObservationCallback, ObservationSource
 from .semantics.value_kind import ValueKind
@@ -98,6 +103,9 @@ __all__ = [
     "QueryActuatorStatus",
     "SetFanSpeed",
     "SetSwitchOutput",
+    "SetValvePosition",
+    "SetValveSetpoint",
+    "SetValveService",
     "LearnTelegram",
     "LearningToggle",
     "INSTRUCTION_FOR",

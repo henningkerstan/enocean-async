@@ -51,6 +51,12 @@ class EntityType(StrEnum):
     FAN = "fan"
     """Fan speed control."""
 
+    VALVE = "valve"
+    """Position-controllable valve, e.g. of a radiator."""
+
+    CLIMATE = "climate"
+    """Thermostat: takes a temperature set point and regulates itself."""
+
     TRIGGER = "trigger"
     """Outbound: one-shot command / query trigger."""
 
@@ -172,7 +178,8 @@ class Entity:
 
         Classification priority (first match wins):
 
-        1. Actuator types driven by specific Instructables (DIMMER, FAN, SWITCH, COVER).
+        1. Actuator types driven by specific Instructables (DIMMER, FAN, SWITCH, COVER, VALVE,
+           CLIMATE).
         2. Physical button event (identified by ``Observable.BUTTON_EVENT``).
         3. ``CONFIG_ENUM`` — ``config_spec`` is an ``EnumOptions`` instance.
         4. ``CONFIG_NUMBER`` — ``config_spec`` is a ``NumberRange`` instance.
@@ -190,6 +197,10 @@ class Entity:
             return EntityType.SWITCH
         if act & _COVER_CONTROL_INSTRUCTABLES:
             return EntityType.COVER
+        if Instructable.SET_VALVE_POSITION in act:
+            return EntityType.VALVE
+        if Instructable.SET_VALVE_SETPOINT in act:
+            return EntityType.CLIMATE
         if Observable.BUTTON_EVENT in obs:
             return EntityType.BUTTON
         if isinstance(self.config_spec, EnumOptions):

@@ -420,6 +420,25 @@ EEP_XX_YY_ZZ = SimpleProfileSpecification(
 
 The gateway then allocates a dedicated BaseID+n sender slot per device (see `add_device()`).
 
+### `answers_on_receipt = True`
+
+Set this on the spec when the device listens only right after it has sent, as a battery powered
+valve actuator (A5-20-01) does:
+
+```python
+EEP_A5_20_01 = EEPSpecification(
+    ...
+    answers_on_receipt=True,
+)
+```
+
+`send_command()` then keeps the command instead of sending it, and the gateway sends it,
+addressed to the device, as the answer to each of the device's telegrams. An ESP2 module does not
+carry the destination: there the answer goes out unaddressed, which an Eltako FKS-SV takes. The
+answer has to be quick (FKS-SV: about 0.5 s). An encoder whose command has another layout than
+the device's status puts it in a telegram of its own (A5-20-01: telegram 1) and sets
+`message_type.id` to it.
+
 ### `teach_in_payload`
 
 The learn telegram is a fixed 4-byte 4BS payload (DB3..DB0). Add it to the spec:
