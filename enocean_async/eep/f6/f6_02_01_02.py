@@ -145,6 +145,8 @@ _DRY_POSITION_1 = 0x00
 _WATER_POSITION_2 = 0x70
 _DRY_POSITION_2 = 0x50
 
+_WATER_CODES = frozenset({_WATER_POSITION_1, _WATER_POSITION_2})
+
 _WATER_FIELD = EEPDataField(
     id="WAT",
     name="Water",
@@ -157,7 +159,7 @@ _WATER_FIELD = EEPDataField(
         _DRY_POSITION_2: "Dry",
     },
     observable=Observable.WATER_DETECTED,
-    true_values=frozenset({_WATER_POSITION_1, _WATER_POSITION_2}),
+    true_values=_WATER_CODES,
 )
 
 # The data byte selects the telegram, so that any other rocker code is ignored.
@@ -167,9 +169,7 @@ EEP_F6_02_01_ELTAKO_FSM60B = EEPSpecification(
     cmd_offset=0,
     cmd_size=8,
     telegrams={
-        code: EEPTelegram(
-            "Water" if code in _WATER_FIELD.true_values else "Dry", [_WATER_FIELD]
-        )
+        code: EEPTelegram("Water" if code in _WATER_CODES else "Dry", [_WATER_FIELD])
         for code in (
             _WATER_POSITION_1,
             _DRY_POSITION_1,

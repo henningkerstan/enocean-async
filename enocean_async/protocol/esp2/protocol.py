@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ...gateway import Gateway
 
-import serialx
-
 from ..esp3.packet import ESP3Packet
 from .packet import (
     HEADER_LENGTH,
@@ -33,7 +31,7 @@ class EnOceanSerialProtocol2(asyncio.Protocol):
         self.__gateway: "Gateway" = gateway
         self.__logger = logging.getLogger(__name__)
 
-    def connection_made(self, transport: serialx.SerialTransport) -> None:
+    def connection_made(self, transport: asyncio.BaseTransport) -> None:
         self.__gateway.connection_made()
 
     def data_received(self, data: bytes) -> None:

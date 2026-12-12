@@ -149,7 +149,9 @@ _ORG_TO_RORG: dict[int, RORG] = {
     ESP2ORG.ORG_4BS: RORG.RORG_4BS,
 }
 
-_RORG_TO_ORG: dict[int, ESP2ORG] = {rorg: org for org, rorg in _ORG_TO_RORG.items()}
+_RORG_TO_ORG: dict[int, ESP2ORG] = {
+    rorg: ESP2ORG(org) for org, rorg in _ORG_TO_RORG.items()
+}
 
 _PASSED_RORGS: frozenset[int] = frozenset({RORG.RORG_VLD, RORG.RORG_UTE})
 """Telegram types ESP2 has no ORG for and which a module was seen to pass (the Eltako FAM-USB),

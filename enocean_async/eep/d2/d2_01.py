@@ -22,7 +22,13 @@ from ...semantics.observable import Observable
 from ...semantics.observers.scalar import scalar_factory
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
-from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
+from ..profile import (
+    EEPDataField,
+    EEPSpecification,
+    EEPTelegram,
+    Entity,
+    SemanticResolver,
+)
 from ._util import channel_from_entity_id
 
 # ---------------------------------------------------------------------------
@@ -685,12 +691,12 @@ def _resolve_power(
     return ValueWithContext(name="Power", value=mv, unit=_UN_TO_UNIT[un])
 
 
-_BASE_RESOLVERS = {
+_BASE_RESOLVERS: dict[Observable, SemanticResolver] = {
     Observable.SWITCH_STATE: _resolve_switch_state,
     Observable.ENERGY: _resolve_energy,
     Observable.POWER: _resolve_power,
 }
-_DIMMER_RESOLVERS = {
+_DIMMER_RESOLVERS: dict[Observable, SemanticResolver] = {
     **_BASE_RESOLVERS,
     Observable.OUTPUT_VALUE: _resolve_output_value,
 }

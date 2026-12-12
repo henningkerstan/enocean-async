@@ -14,25 +14,26 @@ from .learn_telegram import LearnTelegram
 from .learning import LearningToggle
 from .switch import QueryActuatorMeasurement, QueryActuatorStatus, SetSwitchOutput
 
+_INSTRUCTIONS: list[type[Instruction]] = [
+    CoverClose,
+    CoverOpen,
+    CoverQueryPositionAndAngle,
+    CoverSetParameters,
+    CoverSetPositionAndAngle,
+    CoverStop,
+    CentralDim,
+    CentralDimOff,
+    CentralSwitch,
+    SetFanSpeed,
+    QueryActuatorMeasurement,
+    QueryActuatorStatus,
+    SetSwitchOutput,
+    LearnTelegram,
+    LearningToggle,
+]
+
 INSTRUCTION_FOR: dict[Instructable, type[Instruction]] = {
-    cls.action: cls
-    for cls in [
-        CoverClose,
-        CoverOpen,
-        CoverQueryPositionAndAngle,
-        CoverSetParameters,
-        CoverSetPositionAndAngle,
-        CoverStop,
-        CentralDim,
-        CentralDimOff,
-        CentralSwitch,
-        SetFanSpeed,
-        QueryActuatorMeasurement,
-        QueryActuatorStatus,
-        SetSwitchOutput,
-        LearnTelegram,
-        LearningToggle,
-    ]
+    cls.action: cls for cls in _INSTRUCTIONS
 }
 """Maps each ``Instructable`` constant to its ``Instruction`` subclass.
 

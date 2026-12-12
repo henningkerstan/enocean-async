@@ -1,8 +1,9 @@
 import asyncio
+from collections.abc import Sequence
 from dataclasses import dataclass
 import logging
 import time
-from typing import Any, Callable
+from typing import Any, Callable, cast
 
 import serialx
 
@@ -42,6 +43,7 @@ from .semantics.instruction import Instruction
 from .semantics.observable import Observable
 from .semantics.observation import Observation, ObservationCallback, ObservationSource
 from .semantics.observers.metadata import MetaDataObserver
+from .semantics.observers.observer import Observer
 
 type RSSI = int
 
@@ -491,7 +493,7 @@ class Gateway:
         try:
             (
                 self.__transport,
-                self.__protocol,
+                protocol,
             ) = await serialx.create_serial_connection(
                 loop,
                 self.__create_protocol,
@@ -500,6 +502,10 @@ class Gateway:
                 # serialx defaults to low latency on Linux, which makes an FTDI-based module
                 # be polled every 1 ms instead of every 16 ms; EnOcean's traffic does not need it
                 low_latency=False,
+            )
+            # the protocol is the one __create_protocol made
+            self.__protocol = cast(
+                EnOceanSerialProtocol2 | EnOceanSerialProtocol3, protocol
             )
 
             self._logger.info(
@@ -1092,7 +1098,9 @@ class Gateway:
             return
 
         cb = self.__on_observation
-        capabilities = [MetaDataObserver(device_address=address, on_observation=cb)]
+        capabilities: list[Observer] = [
+            MetaDataObserver(device_address=address, on_observation=cb)
+        ]
         for factory in eep_spec.observers:
             capabilities.append(factory(address, cb))
 
@@ -1301,6 +1309,7 @@ class Gateway:
             else:
                 timeout = int(self.config.get("learning_timeout", 30))
                 sender_cfg = self.config.get("learning_sender", "auto")
+                sender: SenderAddress | None
                 if sender_cfg == "auto":
                     sender = None
                 elif sender_cfg == "eurid":
@@ -1704,7 +1713,10 @@ class Gateway:
             loop.call_soon(cb, *args)
 
     def __emit_with_sender_filter(
-        self, callbacks: list[CallbackWithFilter], sender: SenderAddress, obj: object
+        self,
+        callbacks: Sequence[CallbackWithFilter],
+        sender: SenderAddress | None,
+        obj: object,
     ) -> None:
         """Emit an object to all registered callbacks of the given type that have a sender filter matching the sender address."""
         loop = asyncio.get_running_loop()
@@ -2018,7 +2030,9 @@ class Gateway:
             ute.teach_in_response_message_expectation
             == EEPTeachInResponseMessageExpectation.RESPONSE_EXPECTED
         )
-        device_address = ute.sender  # always set when decoded from ERP1
+        device_address = ute.sender
+        if device_address is None:  # always set when decoded from ERP1
+            return
 
         # focused learning: only accept telegrams from the targeted device
         if self.__focus_device is not None and device_address != self.__focus_device:
@@ -2097,7 +2111,7 @@ class Gateway:
                         UTEMessage.response_for_query(
                             ute,
                             UTEResponseType.NOT_ACCEPTED_EEP_NOT_SUPPORTED,
-                            sender=self.__sender_id_for_learning,
+                            sender=self.__learning_sender,
                         )
                     )
                 )
@@ -2115,7 +2129,7 @@ class Gateway:
             )
             sender = existing.sender
         elif spec.uses_addressed_sending:
-            sender = self.__sender_id_for_learning or self.__base_id
+            sender = self.__learning_sender
         else:
             try:
                 sender = self.__next_available_sender()
@@ -2123,7 +2137,7 @@ class Gateway:
                 self._logger.warning(
                     f"UTE teach-in from {device_address}: no sender slots available; falling back to base ID."
                 )
-                sender = self.__sender_id_for_learning or self.__base_id
+                sender = self.__learning_sender
 
         if response_expected:
             self.__create_tracked_task(
@@ -2131,7 +2145,7 @@ class Gateway:
                     UTEMessage.response_for_query(
                         ute,
                         UTEResponseType.ACCEPTED_TEACH_IN,
-                        sender=sender or self.__sender_id_for_learning,
+                        sender=sender or self.__learning_sender,
                     )
                 )
             )
@@ -2169,7 +2183,7 @@ class Gateway:
                         UTEMessage.response_for_query(
                             ute,
                             UTEResponseType.NOT_ACCEPTED_GENERAL_REASON,
-                            sender=self.__sender_id_for_learning,
+                            sender=self.__learning_sender,
                         )
                     )
                 )
@@ -2185,7 +2199,7 @@ class Gateway:
                         UTEMessage.response_for_query(
                             ute,
                             UTEResponseType.NOT_ACCEPTED_GENERAL_REASON,
-                            sender=self.__sender_id_for_learning,
+                            sender=self.__learning_sender,
                         )
                     )
                 )
@@ -2201,10 +2215,23 @@ class Gateway:
                     UTEMessage.response_for_query(
                         ute,
                         UTEResponseType.ACCEPTED_DELETION_OF_TEACH_IN,
-                        sender=self.__sender_id_for_learning,
+                        sender=self.__learning_sender,
                     )
                 )
             )
+
+    @property
+    def __learning_sender(self) -> SenderAddress:
+        """The sender of teach-in responses and of devices taught in without a slot of their own.
+
+        Set by start_learning(), which refuses to start without the base ID; the teach-in
+        handlers only run while learning.
+        """
+        if self.__sender_id_for_learning is None:
+            raise RuntimeError(
+                "No sender for teach-in: learning mode was never started."
+            )
+        return self.__sender_id_for_learning
 
     def __next_available_sender(self) -> BaseAddress:
         """Return the lowest free BaseAddress slot (offset 1–127).
@@ -2307,15 +2334,14 @@ class Gateway:
                     FourBSTeachInTelegram.response_for_query(
                         teach_in_telegram,
                         FourBSTeachInResult.SENDER_ID_STORED,
-                        existing.sender
-                        or self.__sender_id_for_learning
-                        or self.__base_id,
+                        existing.sender or self.__learning_sender,
                     )
                 )
             )
             self.__emit(self.__device_taught_in_callbacks, erp1.sender, eep)
             return
 
+        sender: SenderAddress
         if not spec.uses_addressed_sending:
             try:
                 sender = self.__next_available_sender()
@@ -2323,9 +2349,9 @@ class Gateway:
                 self._logger.warning(
                     f"4BS teach-in from {erp1.sender}: no sender slots available; falling back to base ID."
                 )
-                sender = self.__sender_id_for_learning or self.__base_id
+                sender = self.__learning_sender
         else:
-            sender = self.__sender_id_for_learning or self.__base_id
+            sender = self.__learning_sender
         self.add_device(
             address=erp1.sender, device_type=DeviceType.generic(eep), sender=sender
         )

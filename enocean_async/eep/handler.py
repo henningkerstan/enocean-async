@@ -67,9 +67,7 @@ class EEPHandler:
 
         msg.message_type = EEPMessageType(
             id=cmd_value,
-            description=self.__eep.telegrams[cmd_value].name
-            if self.__eep.telegrams[cmd_value].name
-            else f"Telegram {cmd_value}",
+            description=self.__eep.telegrams[cmd_value].name or f"Telegram {cmd_value}",
         )
 
         self.__decode_fields(
@@ -100,13 +98,13 @@ class EEPHandler:
         # Second pass: decode scaled values with context (for field interdependencies)
         for field in datafields:
             raw_value = msg.raw[field.id]
-            value = None
+            value: Any = None
 
             if field.range_enum is not None:
                 value = field.range_enum.get(raw_value, f"Unknown({raw_value})")
             elif field.in_status:
                 value = raw_value
-            elif field.range_min is not None and field.range_max is not None:
+            elif field.range_max is not None and field.scale_max_fn is not None:
                 value = telegram.bitstring_scaled_value(
                     offset=field.offset,
                     size=field.size,
@@ -134,6 +132,8 @@ class EEPHandler:
                 if field.range_enum is not None and raw not in field.range_enum:
                     # a value the enumeration does not know (reserved or not used) is no value of the observable
                     continue
+                # range_max is always set by EEPDataField.__post_init__
+                assert field.range_max is not None
                 low, high = sorted((field.range_min, field.range_max))
                 if not low <= raw <= high:
                     # a value outside the valid range (e.g. 251...255 of a field valid for 0...250) is no measurement

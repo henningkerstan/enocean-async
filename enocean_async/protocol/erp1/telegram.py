@@ -238,6 +238,7 @@ class ERP1Telegram:
             )
 
         # determine if sender is EURID or Base ID
+        sender: DeviceAddress
         if s.is_eurid:
             sender = EURID(int(s))
         elif s.is_base_address:
@@ -252,7 +253,7 @@ class ERP1Telegram:
 
         destination_bytes = opt[1:5] if len(opt) > 4 else None
 
-        destination = None
+        destination: DeviceAddress | BroadcastAddress | None = None
         if destination_bytes:
             d = Address(destination_bytes)
             if d.is_broadcast:

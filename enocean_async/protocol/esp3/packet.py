@@ -44,7 +44,7 @@ CRC8TABLE = [
 # fmt: on
 
 
-def crc8(data: bytes) -> int:
+def crc8(data: bytes | bytearray) -> int:
     """Calculate CRC8 checksum for the given data."""
     crc = 0
     for byte in data:

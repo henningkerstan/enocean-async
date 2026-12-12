@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from enum import IntEnum
 
-from ...address import EURID, SenderAddress
+from ...address import BroadcastAddress, DeviceAddress, SenderAddress
 from ...eep.id import EEP
 from ...eep.manufacturer import Manufacturer
 from .rorg import RORG
@@ -47,10 +47,10 @@ class UTEMessage:
     manufacturer: Manufacturer
     eep: EEP
 
-    sender: EURID | None = None
+    sender: SenderAddress | None = None
     """Not part of the UTE message itself. Will be filled in if created using the from_erp1 class method."""
 
-    destination: EURID | None = None
+    destination: DeviceAddress | BroadcastAddress | None = None
     """Not part of the UTE message itself. Is autofilled when creating a response message using the response_for_query class method."""
 
     @classmethod
@@ -130,6 +130,13 @@ class UTEMessage:
             raise ValueError(
                 "Only teach-in response messages can be converted to ERP1 for sending."
             )
+        if self.sender is None:
+            raise ValueError("A UTE message needs a sender to be sent.")
+        manufacturer_id = self.manufacturer.id
+        if manufacturer_id is None:
+            raise ValueError(
+                f"{self.manufacturer} has no EnOcean manufacturer ID to send."
+            )
 
         telegram = ERP1Telegram(
             rorg=RORG.RORG_UTE,
@@ -150,10 +157,10 @@ class UTEMessage:
         telegram.set_bitstring_raw_value(8, 8, self.number_of_channels_to_be_taught_in)
 
         # Byte 2: manufacturer ID LSB
-        telegram.set_bitstring_raw_value(16, 8, self.manufacturer.id & 0xFF)
+        telegram.set_bitstring_raw_value(16, 8, manufacturer_id & 0xFF)
 
         # Byte 3: manufacturer ID MSB (lower 3 bits only)
-        telegram.set_bitstring_raw_value(24, 8, (self.manufacturer.id >> 8) & 0x07)
+        telegram.set_bitstring_raw_value(24, 8, (manufacturer_id >> 8) & 0x07)
 
         # Bytes 4-6: EEP (type, func, rorg)
         telegram.set_bitstring_raw_value(32, 8, self.eep.type)

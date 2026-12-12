@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
-from ..address import EURID, Address, BaseAddress, BroadcastAddress
+from ..address import EURID, Address, BaseAddress, BroadcastAddress, DeviceAddress
 from ..eep.id import EEP
 from ..semantics.observable import Observable
 
@@ -46,7 +46,9 @@ class RawEEPMessage:
     sender: EURID | BaseAddress | None
     """Sender address. Set to ``None`` by encoders; filled in by the gateway before encoding."""
 
-    destination: Address = field(default_factory=BroadcastAddress)
+    destination: DeviceAddress | BroadcastAddress = field(
+        default_factory=BroadcastAddress
+    )
     """Destination address. Differs from broadcast only for addressed telegrams (e.g. VLD)."""
 
     eep: EEP | None = None

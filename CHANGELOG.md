@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.20.6-dev0] — 2026-12-12
+
+### Internal / maintenance
+- **Type checking in CI**: mypy checks `enocean_async` on every push and pull request; the annotations that did not match the code are fixed, with no change in behaviour.
+
 ## [0.20.5] — 2026-12-12
 
 ### New features

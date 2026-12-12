@@ -22,6 +22,12 @@ class EEP:
 
     """
 
+    rorg: int
+    func: int
+    type: int
+    manufacturer: Manufacturer | None
+    variant: str | None
+
     def __init__(
         self,
         eep: str | list[int],
@@ -65,9 +71,7 @@ class EEP:
                 raise ValueError(
                     f"Conflicting variants: string has '{embedded_variant}' but kwarg has '{variant}'."
                 )
-            self.variant: str | None = embedded_variant or (
-                variant.upper() if variant else None
-            )
+            self.variant = embedded_variant or (variant.upper() if variant else None)
 
         elif isinstance(eep, list):
             if len(eep) != 3:

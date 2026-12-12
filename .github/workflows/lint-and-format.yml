@@ -24,5 +24,7 @@ jobs:
       # the files the ruff-format hook in .pre-commit-config.yaml formats
       - name: Check formatting
         run: ruff format --check enocean_async
+      - name: Check types
+        run: mypy enocean_async
       - name: Run tests
         run: pytest -q

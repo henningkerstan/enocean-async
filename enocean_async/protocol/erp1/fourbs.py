@@ -107,6 +107,9 @@ class FourBSTeachInTelegram:
             or self.learn_type != FourBSLearnType.TELEGRAM_WITH_EEP_AND_MANUFACTURER
         ):
             raise ValueError("to_erp1() requires an EEP.")
+        manufacturer_id = self.eep.manufacturer.id if self.eep.manufacturer else None
+        if manufacturer_id is None:
+            raise ValueError("to_erp1() requires the manufacturer ID of the EEP.")
 
         telegram = ERP1Telegram(
             rorg=RORG.RORG_4BS,
@@ -117,7 +120,7 @@ class FourBSTeachInTelegram:
         # DB3..DB1: echo FUNC / TYPE / Manufacturer ID (same layout as query)
         telegram.set_bitstring_raw_value(0, 6, self.eep.func)
         telegram.set_bitstring_raw_value(6, 7, self.eep.type)
-        telegram.set_bitstring_raw_value(13, 11, self.eep.manufacturer.id)
+        telegram.set_bitstring_raw_value(13, 11, manufacturer_id)
 
         # DB0 (bits 24-31):
         telegram.set_bitstring_raw_value(24, 1, self.learn_type.value)

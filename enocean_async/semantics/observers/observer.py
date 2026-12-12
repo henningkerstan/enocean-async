@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import logging
 from typing import TYPE_CHECKING, Any
 
-from ...address import Address
+from ...address import DeviceAddress
 from ..observation import Observation, ObservationCallback
 
 _logger = logging.getLogger(__name__)
@@ -20,7 +20,7 @@ class Observer(ABC):
     """An observer represents a specific functionality of a device, such as a button, a temperature sensor, or a motion detector.
     It is responsible for decoding EEP messages related to that functionality and emitting observations accordingly."""
 
-    device_address: Address
+    device_address: DeviceAddress
     on_observation: ObservationCallback | None = None
 
     def decode(self, message: EEPMessage) -> None:

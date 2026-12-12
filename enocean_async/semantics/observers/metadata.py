@@ -5,7 +5,7 @@ from __future__ import annotations
 from time import time
 from typing import TYPE_CHECKING
 
-from ...address import Address
+from ...address import DeviceAddress
 from .observer import Observer
 
 if TYPE_CHECKING:
@@ -24,7 +24,7 @@ class MetaDataObserver(Observer):
     """
 
     def __init__(
-        self, device_address: Address, on_observation: ObservationCallback | None
+        self, device_address: DeviceAddress, on_observation: ObservationCallback | None
     ) -> None:
         """Initialize the metadata observer."""
         super().__init__(device_address, on_observation)

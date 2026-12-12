@@ -26,6 +26,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "bump-my-version",
+  "mypy==2.4.1",  # the version CI uses
   "pre-commit",
   "pytest",
   "pytest-asyncio",
