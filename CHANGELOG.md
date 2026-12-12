@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.5-dev0] — 2026-12-11
+## [0.20.5] — 2026-12-12
 
 ### New features
 - **Eltako FBHT55ESB with its temperature**: new variant `A5-08-01.ELTAKO.FBHT55ESB`, which reports `voltage` (entity `supply_voltage`), `illumination`, `temperature` (0 to 50 °C) and `motion`, in both protocols the device can send (DB0 0x0D/0x0F and 0x08/0x0A); it reports no occupancy button. `A5-08-01.ELTAKO`, which its teach-in names, reports no temperature, so the catalog entry has to be picked by hand. Device catalog: `ELTAKO/FBHT55ESB` and `ELTAKO/FBHT55ESB/A5-07-01` (motion only). Contributed by eltakoal (#41).
