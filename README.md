@@ -96,7 +96,7 @@ gateway.stop_learning()
 Supported teach-in methods:
 - **UTE**: automatic bidirectional response; sender address auto-allocated from the base ID pool
 - **4BS with profile**: auto-registered when EEP is supported; bidirectional response always sent
-- **Outbound `TeachIn`**: for Eltako-style sender-addressed actuators, call `await gateway.send_command(address, TeachIn())` to send a fixed 4BS payload that registers the gateway's sender slot with the device
+- **Outbound learn telegram**: for Eltako-style sender-addressed actuators, call `await gateway.send_command(address, LearnTelegram())` to send a fixed 4BS payload that registers the gateway's sender slot with the device
 
 1BS teach-in is intentionally not auto-registered (no EEP information available). The `NewDeviceCallback` fires in all cases.
 
@@ -127,7 +127,7 @@ Every outbound telegram carries a sender address. The gateway selects it as foll
 | Destination-addressed (`uses_addressed_sending=True`, e.g. D2-01, D2-05) | BaseID+0 (the base ID itself) | Device is addressed by EURID in the destination field; the sender is irrelevant to routing |
 | Sender-addressed (`uses_addressed_sending=False`, e.g. A5-38-08, A5-3F-7F Eltako) | Next free BaseID+n slot (1–127) | Device filters incoming telegrams by the sender address it learned at teach-in time |
 
-The slot is allocated at teach-in time (or at `add_device()` time if `sender=None`) and stored in `device.sender`. The `sender_slot` config entity reflects this as `"0"`–`"127"` or `"eurid"` (not available on ESP2 modules). `"auto"` means no sender has been assigned yet — the first `send_command()` or `TeachIn()` that needs one will allocate the next free slot from the pool and backfill `device.sender` and `device.config["sender_slot"]`.
+The slot is allocated at teach-in time (or at `add_device()` time if `sender=None`) and stored in `device.sender`. The `sender_slot` config entity reflects this as `"0"`–`"127"` or `"eurid"` (not available on ESP2 modules). `"auto"` means no sender has been assigned yet — the first `send_command()` (also of `LearnTelegram()`) that needs one will allocate the next free slot from the pool and backfill `device.sender` and `device.config["sender_slot"]`.
 - **`DeviceSpec.gateway_entities`**: for sender-addressed devices that need an inbound teach-in from the device (no fixed teach-in payload), `device_spec()` populates this list with `learning_toggle` and `learning_remaining` so integrations can surface them on the device's config page (observed/commanded via `gateway.device_address`).
 
 
