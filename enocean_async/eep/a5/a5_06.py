@@ -57,7 +57,7 @@ class _EEP_A5_06(SimpleProfileSpecification):
         ill2_max: float,
         ill1_min: float,
         ill1_max: float,
-    ):
+    ) -> None:
         super().__init__(
             eep=EEP(f"A5-06-{_type:02X}"),
             name=f"Light sensor, range {min(ill1_min, ill2_min)}lx to {max(ill1_max, ill2_max)}lx",

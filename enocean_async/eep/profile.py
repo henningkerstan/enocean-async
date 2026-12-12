@@ -77,7 +77,7 @@ class EEPDataField:
     Such a field is only decoded; EEPHandler.encode() does not write it. Its value is the raw
     value or the text of ``range_enum``; a scale is not applied."""
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.in_status and not (
             self.offset >= 0 and self.size >= 1 and self.offset + self.size <= 8
         ):
@@ -105,7 +105,9 @@ class EEPDataField:
                 self.range_max = bit_max
 
         if self.scale_max_fn is None:
-            self.scale_max_fn = lambda _: float(self.range_max)
+            range_max = self.range_max
+            assert range_max is not None  # set above, with or without range_enum
+            self.scale_max_fn = lambda _: float(range_max)
 
 
 @dataclass
@@ -208,7 +210,7 @@ class SimpleProfileSpecification(EEPSpecification):
         uses_addressed_sending: bool = True,
         learn_telegram_payload: bytes | None = None,
         other_rorg_telegrams: dict[int, EEPTelegram] | None = None,
-    ):
+    ) -> None:
         """Initialize a single-telegram EEP.
 
         Args:

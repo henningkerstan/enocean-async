@@ -21,6 +21,7 @@ from ...semantics.instructions.cover import (
 )
 from ...semantics.observable import Observable
 from ...semantics.observers.cover import cover_factory
+from ...semantics.types import SemanticResolver
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
@@ -331,7 +332,7 @@ _COVER_ACTIONS = frozenset(
 # ---------------------------------------------------------------------------
 
 
-def _percent_resolver(field_id: str, name: str):
+def _percent_resolver(field_id: str, name: str) -> SemanticResolver:
     """Resolve a POS or ANG field: 0-100 is a percentage; 127 (unknown, or do not change) and 101-126 (not used) give no value."""
 
     def resolve(

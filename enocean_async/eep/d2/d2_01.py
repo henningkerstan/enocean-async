@@ -19,16 +19,12 @@ from ...semantics.instructions.switch import (
     SetSwitchOutput,
 )
 from ...semantics.observable import Observable
+from ...semantics.observer_factory import ObserverFactory
 from ...semantics.observers.scalar import scalar_factory
+from ...semantics.types import SemanticResolver
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
-from ..profile import (
-    EEPDataField,
-    EEPSpecification,
-    EEPTelegram,
-    Entity,
-    SemanticResolver,
-)
+from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
 from ._util import channel_from_entity_id
 
 # ---------------------------------------------------------------------------
@@ -768,7 +764,7 @@ def _entities(
     return result
 
 
-def _ch_factory(observable: Observable):
+def _ch_factory(observable: Observable) -> ObserverFactory:
     """Channel-scoped scalar factory: maps I/O raw=0 → 'ch1_obs', raw=1 → 'ch2_obs', etc.
     Falls back to 'ch1_obs' when I/O=0x1E (not applicable / single-channel device)."""
     suffix = f"_{observable.value}"

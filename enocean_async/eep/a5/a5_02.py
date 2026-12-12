@@ -11,7 +11,7 @@ _ENTITIES = [Entity(id="temperature", observables=frozenset({Observable.TEMPERAT
 class _EEP_A5_02(SimpleProfileSpecification):
     def __init__(
         self, _type: int, scale_min: float, scale_max: float, ten_bit: bool = False
-    ):
+    ) -> None:
         super().__init__(
             eep=EEP(f"A5-02-{_type:02X}"),
             name=("10 bit t" if ten_bit else "T")

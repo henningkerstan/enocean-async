@@ -17,7 +17,7 @@ _TEMP_HUM_ENTITIES = [
 
 
 class _EEP_A5_04_01_02(SimpleProfileSpecification):
-    def __init__(self, _type: int, min_temp: float, max_temp: float):
+    def __init__(self, _type: int, min_temp: float, max_temp: float) -> None:
         super().__init__(
             eep=EEP(f"A5-04-{_type:02X}"),
             name=f"Temperature and humidity sensor, range {min_temp}°C to {max_temp}°C and 0% to 100%",

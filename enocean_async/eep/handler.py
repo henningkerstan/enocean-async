@@ -9,7 +9,7 @@ from .profile import EEPDataField, EEPSpecification
 class EEPHandler:
     """An EEP handler is responsible for encoding and decoding messages for a specific EEP."""
 
-    def __init__(self, eep: EEPSpecification):
+    def __init__(self, eep: EEPSpecification) -> None:
         self.__eep = eep
         self.__logger = logging.getLogger(__name__)
 

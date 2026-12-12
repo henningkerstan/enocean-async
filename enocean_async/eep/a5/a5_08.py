@@ -36,7 +36,9 @@ _ELTAKO_ENTITIES = [
 
 
 class _EEP_A5_08(SimpleProfileSpecification):
-    def __init__(self, _type: int, ill_max: float, temp_min: float, temp_max: float):
+    def __init__(
+        self, _type: int, ill_max: float, temp_min: float, temp_max: float
+    ) -> None:
         super().__init__(
             eep=EEP(f"A5-08-{_type:02X}"),
             name=f"Light, temperature and occupancy sensor, range 0lx to {ill_max}lx, {temp_min}°C to {temp_max}°C and occupancy button",

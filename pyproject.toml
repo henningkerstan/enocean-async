@@ -58,6 +58,9 @@ asyncio_mode = "auto"
 python_version = "3.14"
 warn_return_any = true
 warn_unused_configs = true
+# every function is annotated, so that mypy checks its body
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
 
 
 [tool.ruff]

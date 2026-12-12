@@ -125,7 +125,7 @@ class Manufacturer(Enum):
     NODON = (None, "NodOn")
     OMNIO = (None, "Omnio")
 
-    def __init__(self, id: int | None, display_name: str):
+    def __init__(self, id: int | None, display_name: str) -> None:
         self.id = id
         self.display_name = display_name
 

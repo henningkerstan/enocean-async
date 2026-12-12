@@ -38,7 +38,7 @@ class Observable(str, Enum):
         unit: str | None = None,
         kind: ValueKind = ValueKind.SCALAR,
         possible_values: list[str] | None = None,
-    ):
+    ) -> "Observable":
         obj = str.__new__(cls, name)
         obj._value_ = name
         obj.unit = unit

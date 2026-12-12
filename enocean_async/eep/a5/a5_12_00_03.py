@@ -2,6 +2,7 @@
 
 from ...semantics.observable import Observable
 from ...semantics.observers.scalar import scalar_factory
+from ...semantics.types import SemanticResolver
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
@@ -15,7 +16,7 @@ def _compute_mr_scale_max(raw_values: dict[str, int]) -> float:
     return 16777215.0 / divisor
 
 
-def _cumulative_resolver(unit: str | None, info_id: str):
+def _cumulative_resolver(unit: str | None, info_id: str) -> SemanticResolver:
     """The cumulative value of a meter.
 
     A meter has a reading for each of its channels (CH) or tariffs (TI); only the one of
@@ -59,7 +60,9 @@ def _energy_resolver(
     )
 
 
-def _current_resolver(unit: str | None, channel_id: str | None = None):
+def _current_resolver(
+    unit: str | None, channel_id: str | None = None
+) -> SemanticResolver:
     """The current value of a meter.
 
     The profiles do not say what the tariff of a current value means. It is taken as
@@ -139,7 +142,7 @@ _AMR_NAMES = {0x00: "counter", 0x01: "electricity", 0x02: "gas", 0x03: "water"}
 
 
 class _EEP_A5_12_00_03(SimpleProfileSpecification):
-    def __init__(self, _type: int, info_id: str, info_name: str):
+    def __init__(self, _type: int, info_id: str, info_name: str) -> None:
         resolvers, observers, entities = _AMR_CONFIGS[_type]
 
         super().__init__(

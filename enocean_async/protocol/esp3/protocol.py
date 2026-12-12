@@ -20,7 +20,7 @@ class EnOceanSerialProtocol3(asyncio.Protocol):
     - Emits raw ESP3 packets
     """
 
-    def __init__(self, gateway: "Gateway"):
+    def __init__(self, gateway: "Gateway") -> None:
         self.__buffer = bytearray()
         self.__gateway: "Gateway" = gateway
         self.__logger = logging.getLogger(__name__)

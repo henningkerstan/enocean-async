@@ -23,6 +23,7 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 
 from ...semantics.observable import Observable
 from ...semantics.observers.scalar import scalar_factory
+from ...semantics.types import SemanticResolver
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
@@ -191,7 +192,9 @@ _PPB = 0
 _MICROGRAMS = 1
 
 
-def _voc_resolver(voc_id: int, unit: int, name: str, unit_text: str | None):
+def _voc_resolver(
+    voc_id: int, unit: int, name: str, unit_text: str | None
+) -> SemanticResolver:
     """Give the concentration if the telegram is about this VOC in this unit."""
 
     def resolve(raw: dict, _scaled: dict, _config: dict) -> ValueWithContext | None:

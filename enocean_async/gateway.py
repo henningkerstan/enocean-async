@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import Sequence
+from collections.abc import Coroutine, Sequence
 from dataclasses import dataclass
 import logging
 import time
@@ -262,7 +262,7 @@ class Gateway:
         port: str,
         baudrate: int | None = None,
         protocol: SerialProtocol = SerialProtocol.ESP3,
-    ):
+    ) -> None:
         """Create an instance of an EnOcean gateway that connects to the supplied port and processes incoming packets.
 
         Args:
@@ -1692,7 +1692,7 @@ class Gateway:
 
         self.__process_erp1_telegram(erp1)
 
-    def __create_tracked_task(self, coro) -> None:
+    def __create_tracked_task(self, coro: Coroutine[Any, Any, None]) -> None:
         """Schedule a coroutine as a background task, tracking it for cancellation on stop()."""
         task = asyncio.get_running_loop().create_task(coro)
         self.__background_tasks.add(task)
