@@ -143,7 +143,9 @@ gateway = Gateway("/dev/ttyUSB1", protocol=SerialProtocol.ESP2)
 ESP2 frames are translated to and from ESP3 packets at the serial layer, so callbacks, devices, observations and instructions work as with an ESP3 module. The baudrate defaults to 9600; pass `baudrate=` for a module which uses a different one. The Eltako FAM-USB exposes two serial ports; the second one carries the data.
 
 Limitations of ESP2:
-- Only RPS, 1BS and 4BS telegrams can be received and sent. Sending any other telegram (e.g. VLD or UTE) raises `ValueError`.
+- Only RPS, 1BS and 4BS telegrams can be sent. Sending any other telegram (e.g. VLD or UTE) raises `ValueError`, so a device that takes VLD commands cannot be controlled.
+- A UTE teach-in or teach-out that expects a response is ignored with a warning; the device is neither registered nor removed, because the response cannot be sent. A UTE teach-in that expects no response works.
+- VLD and UTE telegrams are received if the module passes them. Observed with the Eltako FAM-USB: it hands them over with their RORG and all their data bytes, in a frame of their own length. Other types (e.g. MSC, signal telegrams) are dropped.
 - No signal strength (RSSI), destination address or security level.
 - The module does not report its EURID: `gateway.eurid` is `None`, and the gateway device is identified by its base ID (`gateway.device_address`).
 - The base ID cannot be changed.
@@ -152,7 +154,7 @@ Limitations of ESP2:
 
 ## What works
 - Full receive pipeline: raw serial bytes → ESP3 → ERP1 → EEP decode → observers → `Observation` callbacks
-- ESP2 modules (e.g. Eltako FAM-USB): receiving and sending RPS, 1BS and 4BS telegrams, base ID and firmware version retrieval (see [ESP2 modules](#esp2-modules))
+- ESP2 modules (e.g. Eltako FAM-USB): receiving and sending RPS, 1BS and 4BS telegrams, receiving VLD and UTE telegrams the module passes, base ID and firmware version retrieval (see [ESP2 modules](#esp2-modules))
 - Full send pipeline: typed `Instruction` → `EEPHandler.encode()` → ERP1 → ESP3 → serial
 - Device registration with per-device EEP and observer instantiation
 - Learning mode: UTE and 4BS-with-profile teach-in (auto-response, device registration, sender pool allocation); UTE and 4BS re-teach-in with EEP change supported; focused learning mode (restricted to one device address)

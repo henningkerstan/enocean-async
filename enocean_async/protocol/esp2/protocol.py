@@ -10,7 +10,13 @@ if TYPE_CHECKING:
 import serialx
 
 from ..esp3.packet import ESP3Packet
-from .packet import PACKET_LENGTH, SYNC_BYTES, ESP2HeaderSequence, ESP2Packet
+from .packet import (
+    HEADER_LENGTH,
+    SYNC_BYTES,
+    ESP2HeaderSequence,
+    ESP2Packet,
+    packet_length,
+)
 
 
 class EnOceanSerialProtocol2(asyncio.Protocol):
@@ -47,20 +53,56 @@ class EnOceanSerialProtocol2(asyncio.Protocol):
             if sync_index > 0:
                 del self.__buffer[:sync_index]
 
-            if len(self.__buffer) < PACKET_LENGTH:
+            if len(self.__buffer) < HEADER_LENGTH:
+                return
+
+            # the packet says how long it is: a module passes telegrams with other data
+            # lengths than four in packets of their own length
+            try:
+                length = packet_length(self.__buffer)
+            except ValueError as e:
+                self.__logger.debug(f"Invalid ESP2 packet ({e}); skipping byte.")
+                del self.__buffer[:1]
+                continue
+
+            if len(self.__buffer) < length:
+                # a complete packet further on is taken to show that no packet starts here:
+                # without this, the start of a broken packet would hold back the packet behind
+                # it. A packet still arriving whose data holds a complete packet is lost to
+                # it; that takes sync bytes, a fitting length and a matching checksum in the data
+                if self.__complete_packet_follows():
+                    self.__logger.debug(
+                        "Incomplete ESP2 packet before a complete one; skipping byte."
+                    )
+                    del self.__buffer[:1]
+                    continue
                 return
 
             try:
-                packet = ESP2Packet.from_bytes(bytes(self.__buffer[:PACKET_LENGTH]))
+                packet = ESP2Packet.from_bytes(bytes(self.__buffer[:length]))
             except ValueError as e:
                 self.__logger.debug(f"Invalid ESP2 packet ({e}); skipping byte.")
                 del self.__buffer[:1]
                 continue
 
             # Remove processed bytes
-            del self.__buffer[:PACKET_LENGTH]
+            del self.__buffer[:length]
 
             self.__process_packet(packet)
+
+    def __complete_packet_follows(self) -> bool:
+        """Whether a complete, valid packet starts at a later sync in the buffer."""
+        start = self.__buffer.find(SYNC_BYTES, 1)
+        while start >= 0:
+            candidate = self.__buffer[start:]
+            try:
+                if len(candidate) >= HEADER_LENGTH:
+                    ESP2Packet.from_bytes(bytes(candidate[: packet_length(candidate)]))
+                    return True
+            except ValueError:
+                pass
+            start = self.__buffer.find(SYNC_BYTES, start + 1)
+        return False
 
     def serialize(self, packet: ESP3Packet) -> bytes:
         """Serialize an ESP3 packet for an ESP2 module.
@@ -82,7 +124,13 @@ class EnOceanSerialProtocol2(asyncio.Protocol):
             return
 
         try:
-            self.__gateway.process_esp3_packet(packet.to_esp3())
+            esp3_packet = packet.to_esp3()
+        except ValueError as e:
+            self.__logger.debug(f"Ignoring ESP2 packet {packet}: {e}")
+            return
+
+        try:
+            self.__gateway.process_esp3_packet(esp3_packet)
         except Exception as e:
             self.__logger.debug(
                 f"Failed to process ESP2 packet {packet}: {e}",

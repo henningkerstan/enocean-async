@@ -2028,6 +2028,14 @@ class Gateway:
             )
             return
 
+        # an ESP2 module cannot send the response (ESP2 has no UTE telegram): the device would
+        # wait for it, so it is neither taught in nor taught out here
+        if response_expected and self.__serial_protocol is SerialProtocol.ESP2:
+            self._logger.warning(
+                f"UTE message from {device_address} (EEP {ute.eep}) expects a response, which an ESP2 module cannot send; ignoring it. Teaching this device in or out needs an ESP3 module."
+            )
+            return
+
         match request_type:
             case UTEQueryRequestType.TEACH_IN:
                 self._logger.info(f"UTE teach-in query from {device_address}.")
