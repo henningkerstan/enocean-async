@@ -728,3 +728,160 @@ async def test_telegram_with_another_rorg_of_a_registered_device_is_decoded(
         and Observable.COVER_STATE in observation.values
     ]
     assert cover_states == ["open"]
+
+
+# Telegrams of types ESP2 has no ORG for: an Eltako FAM-USB passes them with their RORG and all
+# their data bytes, in a packet of their own length. Data as an Eltako FMS55ESB sent it.
+
+
+def passed_telegram(rorg: RORG, data: str, sender: EURID) -> bytes:
+    """A telegram as the module passes it when ESP2 has no ORG for its type."""
+    return ESP2Packet(
+        ESP2HeaderSequence.RRT, rorg, bytes.fromhex(data), bytes(sender.bytelist), 0x80
+    ).to_bytes()
+
+
+async def test_vld_telegram_passed_by_the_module_is_decoded(
+    gateway: Gateway, module: FakeESP2Module
+):
+    sensor = EURID("01:23:45:67")
+    observations: list[Observation] = []
+    gateway.add_device(address=sensor, device_type=DeviceType.generic(EEP("D2-14-41")))
+    gateway.add_observation_callback(observations.append)
+
+    module.receive(passed_telegram(RORG.RORG_VLD, "9F95002BCC2B127060", sensor))
+    await let_callbacks_run()
+
+    decoded = {
+        observation.entity: observation.values
+        for observation in observations
+        if observation.device == sensor
+    }
+    assert decoded["temperature"] == {Observable.TEMPERATURE: pytest.approx(23.8)}
+    assert decoded["humidity"] == {Observable.HUMIDITY: 42.0}
+    assert decoded["illumination"] == {Observable.ILLUMINATION: 350.0}
+    assert decoded["contact_state"] == {Observable.CONTACT_STATE: True}
+
+
+async def test_ute_teach_in_passed_by_the_module_registers_the_device(
+    gateway: Gateway, module: FakeESP2Module
+):
+    sensor = EURID("01:23:45:67")
+    await gateway.start_learning()
+
+    # a teach-in that expects no response: ESP2 could not send one
+    module.receive(passed_telegram(RORG.RORG_UTE, "40FF0B004114D2", sensor))
+    await let_callbacks_run()
+
+    assert registered_device(gateway, sensor).eep == EEP("D2-14-41")
+    assert radio_senders(module) == []
+
+
+@pytest.mark.parametrize(
+    "first_byte",
+    [
+        pytest.param(0x00, id="teach_in"),
+        pytest.param(0x80, id="teach_in_bidirectional"),
+        pytest.param(0x20, id="teach_in_or_deletion"),
+    ],
+)
+async def test_ute_teach_in_that_expects_a_response_is_refused(
+    gateway: Gateway,
+    module: FakeESP2Module,
+    caplog: pytest.LogCaptureFixture,
+    first_byte: int,
+):
+    # ESP2 cannot send the response the device waits for
+    actuator = EURID("01:23:45:67")
+    taught_in: list[EURID] = []
+    gateway.add_device_taught_in_callback(
+        lambda address, eep: taught_in.append(address)
+    )
+    await gateway.start_learning()
+
+    data = bytes([first_byte]) + bytes.fromhex("FF0B004114D2")
+    module.receive(passed_telegram(RORG.RORG_UTE, data.hex(), actuator))
+    await let_callbacks_run()
+
+    assert actuator not in gateway._Gateway__devices
+    assert taught_in == []
+    assert "needs an ESP3 module" in caplog.text
+    assert "Failed to send UTE response" not in caplog.text
+
+
+async def test_ute_teach_out_that_expects_a_response_keeps_the_device(
+    gateway: Gateway, module: FakeESP2Module, caplog: pytest.LogCaptureFixture
+):
+    sensor = EURID("01:23:45:67")
+    gateway.add_device(address=sensor, device_type=DeviceType.generic(EEP("D2-14-41")))
+    await gateway.start_learning(allow_teach_out=True)
+
+    module.receive(passed_telegram(RORG.RORG_UTE, "10FF0B004114D2", sensor))
+    await let_callbacks_run()
+
+    assert registered_device(gateway, sensor).eep == EEP("D2-14-41")
+    assert "Failed to send UTE response" not in caplog.text
+
+
+EXPECTS_A_RESPONSE = "00FF0B004114D2"
+"""A UTE teach-in that expects a response."""
+
+
+async def test_refused_ute_teach_in_still_reaches_the_ute_callback(
+    gateway: Gateway, module: FakeESP2Module
+):
+    actuator = EURID("01:23:45:67")
+    heard: list[EURID] = []
+    gateway.add_ute_received_callback(lambda message: heard.append(message.sender))
+    await gateway.start_learning()
+
+    module.receive(passed_telegram(RORG.RORG_UTE, EXPECTS_A_RESPONSE, actuator))
+    await let_callbacks_run()
+
+    assert heard == [actuator]
+
+
+async def test_ute_teach_in_outside_learning_mode_is_ignored_without_a_warning(
+    gateway: Gateway, module: FakeESP2Module, caplog: pytest.LogCaptureFixture
+):
+    actuator = EURID("01:23:45:67")
+    heard: list[EURID] = []
+    gateway.add_ute_received_callback(lambda message: heard.append(message.sender))
+
+    module.receive(passed_telegram(RORG.RORG_UTE, EXPECTS_A_RESPONSE, actuator))
+    await let_callbacks_run()
+
+    assert heard == [actuator]
+    assert "ESP3 module" not in caplog.text
+
+
+async def test_ute_teach_in_of_another_device_than_the_one_learned_gives_no_warning(
+    gateway: Gateway, module: FakeESP2Module, caplog: pytest.LogCaptureFixture
+):
+    await gateway.start_learning(for_device=EURID("01:23:45:68"))
+
+    module.receive(
+        passed_telegram(RORG.RORG_UTE, EXPECTS_A_RESPONSE, EURID("01:23:45:67"))
+    )
+    await let_callbacks_run()
+
+    assert "ESP3 module" not in caplog.text
+
+
+async def test_passed_telegram_of_a_type_without_rorg_is_ignored(
+    gateway: Gateway, module: FakeESP2Module
+):
+    # a SIGNAL telegram (energy status) and then a telegram the gateway reads
+    sensor = EURID("01:23:45:67")
+    telegrams: list[ERP1Telegram] = []
+    gateway.add_erp1_received_callback(telegrams.append)
+
+    module.receive(
+        ESP2Packet(
+            ESP2HeaderSequence.RRT, 0xD0, b"\x06\x22", bytes(sensor.bytelist), 0x80
+        ).to_bytes()
+        + passed_telegram(RORG.RORG_VLD, "9F95002BCC2B127060", sensor)
+    )
+    await let_callbacks_run()
+
+    assert [telegram.rorg for telegram in telegrams] == [RORG.RORG_VLD]
