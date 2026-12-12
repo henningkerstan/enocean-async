@@ -1,6 +1,14 @@
 # enocean-async
 A light-weight, asynchronous, fully typed Python library for communicating with EnOcean devices over a USB gateway. Based on [serialx](https://pypi.org/project/serialx/) and the [EnOcean Serial Protocol Version 3 (ESP3)](https://www.enocean.com/wp-content/uploads/Knowledge-Base/EnOceanSerialProtocol3-1.pdf). Modules which speak the older ESP2 are supported as well, see [ESP2 modules](#esp2-modules).
 
+## At a glance
+
+- **Meaningful values, not raw bits:** telegrams become observations of named entities, such as a temperature in °C, a window state, a button press or a cover position, each observable with one unit. An application needs no code per profile.
+- **Broad profile support:** more than 130 EnOcean Equipment Profiles, standard ones and manufacturer variants, written from the specification and each covered by tests. Profiles are declarative data, so a new one is mostly a field table.
+- **Devices by name, teach-in built in:** a catalog of more than 90 products from 8 manufacturers, including the operating modes of devices that send different profiles depending on a setting; UTE and 4BS teach-in with automatic answers, and sender addresses managed per device.
+- **ESP3 and ESP2 behind one API:** current ESP3 modules and older ESP2 modules such as the Eltako FAM-USB.
+- **asyncio-native, fully typed, well tested:** one runtime dependency ([serialx](https://pypi.org/project/serialx/)), every function annotated and checked by mypy in CI, and more than 1,600 test cases, including telegrams captured from real devices.
+
 > **Note:** The API may still change (even significantly!). Feedback and contributions are welcome.
 
 
