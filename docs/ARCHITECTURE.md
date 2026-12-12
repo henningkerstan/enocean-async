@@ -140,11 +140,11 @@ class Instructable(StrEnum):
     SET_SWITCH_OUTPUT              = "set_switch_output"
     QUERY_ACTUATOR_STATUS          = "query_actuator_status"
     QUERY_ACTUATOR_MEASUREMENT     = "query_actuator_measurement"
-    TEACH_IN                       = "teach_in"
+    LEARN_TELEGRAM                 = "learn_telegram"
     LEARNING_TOGGLE                = "learning_toggle"
 ```
 
-`TEACH_IN` is used by sender-addressed devices that require the gateway to announce its sender slot to the device (e.g. Eltako FSB/FUD/FSR). `LEARNING_TOGGLE` controls gateway learning mode: `LearningToggle()` starts a new session (or stops one already in progress); `LearningToggle(for_device=device_address)` starts a focused session that only accepts teach-in telegrams from that device address.
+`LEARN_TELEGRAM` is used by sender-addressed devices that require the gateway to announce its sender slot to the device (e.g. Eltako FSB/FUD/FSR). `LEARNING_TOGGLE` controls gateway learning mode: `LearningToggle()` starts a new session (or stops one already in progress); `LearningToggle(for_device=device_address)` starts a focused session that only accepts teach-in telegrams from that device address.
 
 **`INSTRUCTION_FOR: dict[Instructable, type[Instruction]]`** is a library-maintained mapping from every `Instructable` constant to its `Instruction` subclass, exported from the top-level package. Integrations can use this instead of maintaining their own map.
 
@@ -257,8 +257,8 @@ class DeviceSpec:
 | Device type | `entities` additions | `gateway_entities` |
 |---|---|---|
 | Destination-addressed (`uses_addressed_sending=True`) | metadata + `sender_slot` | — |
-| Sender-addressed, has `teach_in_payload` (e.g. Eltako) | metadata + `sender_slot` + `teach_in` | — |
-| Sender-addressed, no `teach_in_payload` | metadata + `sender_slot` | `learning_toggle`, `learning_remaining` |
+| Sender-addressed, has `learn_telegram_payload` (e.g. Eltako) | metadata + `sender_slot` + `learn_telegram` | — |
+| Sender-addressed, no `learn_telegram_payload` | metadata + `sender_slot` | `learning_toggle`, `learning_remaining` |
 
 An integration (e.g. Home Assistant) uses `DeviceSpec.entities` to create device-scoped platform entities, and `DeviceSpec.gateway_entities` to create gateway-sourced entities that appear on the device's config page.
 
@@ -471,7 +471,7 @@ Both UTE and 4BS-with-profile support bidirectional teach-in: the gateway sends 
 
 **Focused learning mode:** `start_learning(for_device: DeviceAddress | None = None)` — when `for_device` is set, UTE and 4BS handlers silently discard telegrams from any other address. This allows integrations to retrigger teach-in for a specific device (e.g. from the device's config page) without risk of accidentally registering an unrelated device that happens to be in teaching mode nearby. `stop_learning()` always clears the focus.
 
-The gateway can also initiate outbound teach-in for Eltako-style sender-addressed devices (those with `EEPSpecification.teach_in_payload` set): `send_command(address, TeachIn())` sends the fixed 4BS payload that registers the gateway's sender slot with the device.
+The gateway can also initiate outbound teach-in for Eltako-style sender-addressed devices (those with `EEPSpecification.learn_telegram_payload` set): `send_command(address, LearnTelegram())` sends the fixed 4BS payload that registers the gateway's sender slot with the device.
 
 See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/TEACHIN.md) for the full behavior.
 
@@ -485,7 +485,7 @@ The gateway itself exposes additional observable and configurable entities beyon
 - **`learning_timeout`** — `CONFIG_NUMBER`; default session length in seconds
 - **`learning_sender`** — `CONFIG_ENUM`; sender slot used when the gateway responds during teach-in
 
-Every registered device also receives a **`sender_slot`** `CONFIG_ENUM` entity (injected by `device_spec()`). Updating it via `set_device_config(address, "sender_slot", value)` resolves the string to a `BaseAddress` or `EURID`, validates no slot collision, and updates `device.sender` in place. The next `send_command()` or `TeachIn()` picks up the new sender automatically.
+Every registered device also receives a **`sender_slot`** `CONFIG_ENUM` entity (injected by `device_spec()`). Updating it via `set_device_config(address, "sender_slot", value)` resolves the string to a `BaseAddress` or `EURID`, validates no slot collision, and updates `device.sender` in place. The next `send_command()`, also of `LearnTelegram()`, picks up the new sender automatically.
 
 #### Auto-reconnect
 
@@ -528,7 +528,7 @@ Some EEP profiles spread one observable across multiple fields (A5-06: two illum
 3. Annotate fields with `observable` where a 1:1 mapping to an observable exists. Add a `SemanticResolver` for multi-field combinations.
 4. Populate `observers` with the appropriate factory callables (e.g. `scalar_factory`, `cover_factory`, `f6_button_factory`).
 5. Set `uses_addressed_sending=False` if the device is sender-addressed (learns the gateway's BaseID+n at teach-in). Default is `True` (VLD / destination-addressed).
-5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `teach_in_payload: bytes` (4 bytes). The gateway's `send_command(address, TeachIn())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `teach_in` trigger entity in `DeviceSpec.entities` but **not** `learning_toggle`/`learning_remaining` in `gateway_entities`.
+5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `learn_telegram_payload: bytes` (4 bytes). The gateway's `send_command(address, LearnTelegram())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `learn_telegram` trigger entity in `DeviceSpec.entities` but **not** `learning_toggle`/`learning_remaining` in `gateway_entities`.
 6. Optionally populate `encoders` if the device accepts instructions. Add the corresponding `Instruction` subclass in `semantics/instructions/<profile>.py`.
 7. Register in `eep/__init__.py`'s `EEP_SPECIFICATIONS`. A generic `DeviceType` entry is auto-derived from this automatically.
 8. Optionally add known physical products for this EEP to `_MANUFACTURER_TYPES` in `eep/device_type.py`.

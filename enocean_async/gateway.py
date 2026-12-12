@@ -859,7 +859,7 @@ class Gateway:
         # LEARN_TELEGRAM bypasses the encoder path entirely — the fixed payload is sent directly.
         if command.action == Instructable.LEARN_TELEGRAM:
             if spec.learn_telegram_payload is None:
-                raise ValueError(f"EEP {eep_id} has no teach_in_payload defined")
+                raise ValueError(f"EEP {eep_id} has no learn_telegram_payload defined")
             # Resolve sender before building the telegram.
             # For sender-addressed EEPs (uses_addressed_sending=False) with no assigned slot,
             # allocate the next free BaseID+n slot so the Eltako device learns a unique sender.

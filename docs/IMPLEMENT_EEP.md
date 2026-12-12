@@ -17,6 +17,15 @@ Download the relevant EEP from the [EnOcean Alliance EEPViewer](https://tools.en
 - **Which fields are observable** (reported state) vs. command-only (sent to device)
 - **Shared telegram format across type variants** — many families (like D2-01) share one wire format across all TYPEs; only the supported command subset differs per device
 
+### Using the specification
+
+The EEP PDFs carry a notice of the EnOcean Alliance: the information in them is the Alliance's property, the definitions are free of charge for non-commercial purposes, and using them in a product or service for sale requires membership of the Alliance. For this project:
+
+- Keep the PDFs and the viewer's data files (`eep268.xml`, `eep-viewer-desc.json`) out of the repository; `.gitignore` ignores `*.pdf`.
+- Write the fields in your own code and words. Name the source in the module docstring (e.g. "EnOcean Equipment Profiles 2.6.8, A5-14-05"), but do not copy spec text or whole tables into docstrings, comments or docs.
+- Do not generate code or documentation from the viewer's data files.
+- The same holds for manufacturer documents, such as Eltako's "Inhalte der Eltako-Funktelegramme": take over facts (codes, learn telegrams), not their text.
+
 ---
 
 ## 2. Choose the right profile class
@@ -387,19 +396,39 @@ For a family with many type variants, import and register each one.
 
 ---
 
-## 13. Update SUPPORTED_DEVICES.md
+## 13. Add devices to the catalog
 
-Run `python scripts/generate_list_of_devices.py` to regenerate the supported devices table (this also happens automatically via the pre-commit hook).
+Every EEP gets a generic catalog entry automatically. Products that send it belong in `_MANUFACTURER_TYPES` in `enocean_async/eep/device_type.py`:
+
+- Every manufacturer variant (e.g. `A5-38-08.ELTAKO.FSR`) needs at least one product that uses it.
+- IDs are `MANUFACTURER/MODEL[/MODE]`; a space or `/` in the model becomes `-`. A released ID never changes.
+- A product that sends a different EEP depending on a setting (a jumper, a switch, a menu) gets one entry per mode: the factory setting with `mode=None`, each other one with `mode` set, usually to its EEP.
+- A description describes the device, in the manufacturer's wording where possible: not how to configure it, and not what the library reports.
+
+`docs/SUPPORTED_DEVICES.md` is generated from the catalog and the EEP specifications by the pre-commit hook (`python scripts/generate_list_of_devices.py`); never edit it by hand.
 
 ---
 
 ## 14. Verify
 
+Run what CI runs:
+
 ```bash
-pytest tests/ -q
+ruff check .
+ruff format --check enocean_async
+mypy enocean_async
+python -m pytest -q
 ```
 
-New EEPs are automatically picked up by the parametrised profile smoke tests in `tests/test_eep_profile.py` as soon as they are registered in `EEP_SPECIFICATIONS`. No new test file is needed for the smoke tests; add targeted tests only for non-trivial field logic or encoder behaviour.
+mypy refuses a function without full type annotations. Use `python -m pytest` rather than `pytest`, so that the tests import the code of the checkout you run them in.
+
+New EEPs are picked up by the parametrised profile smoke tests in `tests/test_eep_profile.py` as soon as they are registered in `EEP_SPECIFICATIONS`. Beyond these, add tests that fail without your change:
+
+- telegrams captured from a real device, if you have one (with its sender ID replaced), checked as the observations users get;
+- the boundaries of the fields, and the values the profile reserves for errors or out of range;
+- encoders and resolvers with logic of their own.
+
+Tests that only repeat the field table or the catalog entry add nothing.
 
 ---
 
@@ -420,7 +449,7 @@ EEP_XX_YY_ZZ = SimpleProfileSpecification(
 
 The gateway then allocates a dedicated BaseID+n sender slot per device (see `add_device()`).
 
-### `teach_in_payload`
+### `learn_telegram_payload`
 
 The learn telegram is a fixed 4-byte 4BS payload (DB3..DB0). Add it to the spec:
 
@@ -428,7 +457,7 @@ The learn telegram is a fixed 4-byte 4BS payload (DB3..DB0). Add it to the spec:
 EEP_XX_YY_ZZ = SimpleProfileSpecification(
     ...
     uses_addressed_sending=False,
-    teach_in_payload=bytes([0xFF, 0xF8, 0x0D, 0x80]),  # FSB family
+    learn_telegram_payload=bytes([0xFF, 0xF8, 0x0D, 0x80]),  # FSB family
 )
 ```
 
@@ -442,33 +471,33 @@ Known Eltako actuator learn telegram payloads (from "Inhalte der Eltako-Funktele
 | FHK61, FHK61SSR (heating valve) | `0x40` | `0x30` | `0x0D` | `0x87` |
 | FSUD-230V | `0x02` | `0x00` | `0x00` | `0x00` |
 
-### `_TEACH_IN_ENTITY`
+### `_LEARN_TELEGRAM_ENTITY`
 
-Add a teach-in trigger entity to any sender-addressed Eltako spec so integrations can expose the commissioning action:
+Add a learn telegram trigger entity to any sender-addressed Eltako spec so integrations can expose the commissioning action:
 
 ```python
 from ...semantics.entity import Entity, EntityCategory
 from ...semantics.instructable import Instructable
 
-_TEACH_IN_ENTITY = Entity(
-    id="teach_in",
-    actions=frozenset({Instructable.TEACH_IN}),
+_LEARN_TELEGRAM_ENTITY = Entity(
+    id="learn_telegram",
+    actions=frozenset({Instructable.LEARN_TELEGRAM}),
     category=EntityCategory.CONFIG,
 )
 ```
 
-Add it to `entities=[..., _TEACH_IN_ENTITY]`.
+Add it to `entities=[..., _LEARN_TELEGRAM_ENTITY]`.
 
 ### Sending the learn telegram
 
-The caller issues `TeachIn()` after `add_device()`:
+The caller issues `LearnTelegram()` after `add_device()`:
 
 ```python
-gateway.add_device(address, EEP("A5-3F-7F.ELTAKO.FSB"), name="Living room blind")
-await gateway.send_command(address, TeachIn())
+gateway.add_device(address, DEVICE_TYPES["ELTAKO/FSB61NP"], name="Living room blind")
+await gateway.send_command(address, LearnTelegram())
 ```
 
-The gateway detects `Instructable.TEACH_IN`, bypasses the normal encoder, and sends `teach_in_payload` as a 4BS ERP1 telegram from the device's registered sender slot. No encoder registration is needed in the spec — `teach_in_payload` is the sole source of truth.
+The gateway detects `Instructable.LEARN_TELEGRAM`, bypasses the normal encoder, and sends `learn_telegram_payload` as a 4BS ERP1 telegram from the device's registered sender slot. No encoder registration is needed in the spec — `learn_telegram_payload` is the sole source of truth.
 
 ### Separate Eltako variant specs
 
@@ -478,13 +507,14 @@ The gateway detects `Instructable.TEACH_IN`, bypasses the normal encoder, and se
 
 ## Appendix: Reading vendor documentation (Eltako)
 
-Eltako datasheets and older EnOcean documentation sometimes use **ESP2 terminology** instead of the current ESP3 terms. The key difference is the `ORG` field (Organisation) in ESP2, which maps directly to `RORG` in ESP3:
+Eltako datasheets and older EnOcean documentation sometimes use **ESP2 terminology** instead of the current ESP3 terms. The key difference is the `ORG` field (Organisation) in ESP2, which corresponds to the `RORG` in ESP3:
 
 | ORG (ESP2) | RORG (ESP3) | Telegram type |
 |---|---|---|
 | `0x05` | `0xF6` | RPS — rocker switch |
 | `0x06` | `0xD5` | 1BS — 1-byte sensor |
 | `0x07` | `0xA5` | 4BS — 4-byte sensor |
-| `0x10` | `0xD2` | VLD — variable-length data |
+
+ESP2 has no ORG for VLD (`0xD2`) or UTE (`0xD4`) telegrams. The Eltako FAM-USB still passes them on: with their RORG in place of the ORG and all their data bytes, in a frame as long as its length field says. The library reads such frames (`protocol/esp2/packet.py`).
 
 So when an Eltako datasheet says **ORG = 0x07**, it means the EEP family is **A5-xx-xx** (4BS). Use the corresponding `RORG = 0xA5` when writing the EEP class.
