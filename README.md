@@ -158,7 +158,7 @@ Limitations of ESP2:
 - Full send pipeline: typed `Instruction` → `EEPHandler.encode()` → ERP1 → ESP3 → serial
 - Device registration with per-device EEP and observer instantiation
 - Learning mode: UTE and 4BS-with-profile teach-in (auto-response, device registration, sender pool allocation); UTE and 4BS re-teach-in with EEP change supported; focused learning mode (restricted to one device address)
-- Outbound `TeachIn` for Eltako-style sender-addressed actuators
+- Outbound learn telegram (`LearnTelegram`) for Eltako-style sender-addressed actuators
 - `DeviceTaughtInCallback` with device address + EEP on successful teach-in
 - Auto-reconnect on connection loss
 - EURID, Base ID, firmware version retrieval; Base ID change
