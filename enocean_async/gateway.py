@@ -2378,7 +2378,17 @@ class Gateway:
             )
             if eep is not None and self.__teach_in_matches(existing.eep, eep):
                 self._logger.info(
-                    f"4BS re-teach-in from {erp1.sender}: received EEP {teach_in_telegram.eep} matches existing registration ({existing.eep}); ignoring."
+                    f"4BS re-teach-in from {erp1.sender}: received EEP {teach_in_telegram.eep} matches existing registration ({existing.eep}); registration unchanged."
+                )
+                # confirm it as a new teach-in: a bidirectional device waits for the response
+                self.__create_tracked_task(
+                    self.__send_4bs_teach_in_response(
+                        FourBSTeachInTelegram.response_for_query(
+                            teach_in_telegram,
+                            FourBSTeachInResult.SENDER_ID_STORED,
+                            existing.sender or self.__learning_sender,
+                        )
+                    )
                 )
                 return
 

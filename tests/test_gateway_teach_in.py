@@ -183,6 +183,21 @@ async def test_re_teach_in_keeps_the_sender(module, gateway):
     assert sender_of(gateway, SENSOR) == sender
 
 
+async def test_re_teach_in_with_the_same_eep_is_confirmed_again(
+    module, gateway, taught_in
+):
+    """A bidirectional device that teaches in again (e.g. after a reset) waits for the response."""
+    module.receive(teach_in_query(0x38, 0x08, Manufacturer.RESERVED))
+    await settle()
+    module.receive(teach_in_query(0x38, 0x08, Manufacturer.RESERVED))
+    await settle()
+
+    assert taught_in == [(SENSOR, EEP("A5-38-08"))]
+    slot = BaseAddress(int(BASE_ID) + 1)
+    assert [t.sender for t in module.sent_telegrams] == [slot, slot]
+    assert all(t.bitstring_raw_value(26, 1) == 1 for t in module.sent_telegrams)
+
+
 async def test_unsupported_eep_is_ignored(module, taught_in):
     module.receive(teach_in_query(0x3F, 0x7F, Manufacturer.THERMOKON))
     await settle()
