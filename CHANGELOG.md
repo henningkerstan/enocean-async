@@ -4,6 +4,7 @@
 
 ### Internal / maintenance
 - **Type checking in CI**: mypy checks `enocean_async` on every push and pull request, and every function is annotated; the annotations that did not match the code are fixed, with no change in behaviour.
+- **Contract tests for Home Assistant**: a test file pins the API that Home Assistant core's EnOcean integration uses (import paths, gateway start/stop, raw telegrams, sending, detection, field names), so that a breaking change for Home Assistant shows up before a release.
 
 ## [0.20.5] — 2026-12-12
 
