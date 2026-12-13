@@ -26,6 +26,12 @@ class FakeESP3Module:
         self.low_latency: bool | None = None
         self.radio_response = ResponseCode.OK
         """The return code the module answers a radio telegram with."""
+        self.unanswered_commands: set[CommonCommandCode] = set()
+        """Common commands the module does not answer."""
+        self.port_available = True
+        """Whether the serial port can be opened; set it to False to make connecting fail."""
+        self.connection_attempts = 0
+        self.closed = False
 
     def write(self, data: bytes) -> None:
         data_length = (data[1] << 8) | data[2]
@@ -35,6 +41,12 @@ class FakeESP3Module:
             data[6 : 6 + data_length],
             data[6 + data_length : 6 + data_length + optional_length],
         )
+
+        if (
+            packet.packet_type == ESP3PacketType.COMMON_COMMAND
+            and packet.data[0] in self.unanswered_commands
+        ):
+            return
 
         answer = bytes([ResponseCode.OK])
         optional = b""
@@ -55,10 +67,16 @@ class FakeESP3Module:
         )
 
     def close(self) -> None:
-        pass
+        self.closed = True
 
     async def wait_closed(self) -> None:
         pass
+
+    def unplug(self, exception: Exception | None = None) -> None:
+        """Simulate losing the serial connection, e.g. the module being unplugged."""
+        self.protocol.connection_lost(
+            exception if exception is not None else OSError("device disconnected")
+        )
 
     def receive(self, telegram: ERP1Telegram) -> None:
         """Simulate a telegram received over the air."""
@@ -72,6 +90,10 @@ def install(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
     async def create_serial_connection(
         loop, protocol_factory, port, baudrate, low_latency=True
     ):
+        fake.connection_attempts += 1
+        if not fake.port_available:
+            raise OSError(f"could not open port {port}")
+        fake.closed = False
         fake.low_latency = low_latency
         fake.protocol = protocol_factory()
         fake.protocol.connection_made(fake)

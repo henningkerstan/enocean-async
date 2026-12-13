@@ -51,6 +51,9 @@ MAX_KNOWN_SENDERS = 4096
 """Senders that are not registered devices and are remembered as seen. Any radio telegram can name a new sender, so the number must have a limit; the one seen first is forgotten first."""
 
 _PORT_RELEASE_TIMEOUT = 1.0
+_RECONNECT_FIRST_DELAY = 2.0
+"""Seconds before the first attempt to reconnect; each further attempt waits twice as long."""
+_RECONNECT_MAX_DELAY = 300.0
 """Seconds to wait for the serial port to be released after closing the connection. A port whose pending output cannot be sent is only released by the operating system much later."""
 
 _METADATA_ENTITIES = [
@@ -525,9 +528,11 @@ class Gateway:
                 f"Failed to connect to EnOcean module on {self.__port} at baudrate {self.__baudrate}: {e}"
             )
 
-        # 2. get base id; if this fails, the connection is likely unusable and we close it immediately instead of leaving it open in a broken state
+        # 2. read the base ID, also if it is known from an earlier start: a module must answer, and
+        # it may be another one than before; if this fails, the connection is likely unusable and we
+        # close it immediately instead of leaving it open in a broken state
         try:
-            await self.fetch_base_id()
+            base_id, remaining_write_cycles = await self.__read_base_id()
         except Exception as e:
             self._logger.warning(
                 f"Failed to fetch base ID from EnOcean module on {self.__port}: {e}. Connection will be closed."
@@ -537,9 +542,9 @@ class Gateway:
                 f"Failed to fetch base ID from EnOcean module on {self.__port}: {e}"
             )
 
-        # 3. get version info; if this fails, the connection is likely unusable and we close it immediately instead of leaving it open in a broken state
+        # 3. read the version info (as the base ID); if this fails, the connection is likely unusable and we close it immediately instead of leaving it open in a broken state
         try:
-            await self.fetch_version_info()
+            version_info = await self.__read_version_info()
         except Exception as e:
             self._logger.warning(
                 f"Failed to fetch version info from EnOcean module on {self.__port}: {e}. Connection will be closed."
@@ -548,6 +553,16 @@ class Gateway:
             raise ConnectionError(
                 f"Failed to fetch version info from EnOcean module on {self.__port}: {e}"
             )
+
+        if self.__base_id is not None and base_id != self.__base_id:
+            self._logger.warning(
+                f"The EnOcean module on {self.__port} has another base ID than before ({self.__base_id} → {base_id}), e.g. another module: "
+                "the sender slots of the devices belong to the old base ID, so the module refuses to send from them."
+            )
+        self.__base_id = base_id
+        if remaining_write_cycles is not None:
+            self.__base_id_remaining_write_cycles = remaining_write_cycles
+        self.__version_info = version_info
 
         self.__emit_gateway_observation(
             "connection_status", Observable.CONNECTION_STATUS, "connected"
@@ -579,7 +594,8 @@ class Gateway:
         self.__background_tasks.clear()
 
         if self.__send_future is not None and not self.__send_future.done():
-            self.__send_future.cancel()
+            # the send gets no response, as on a timeout; cancelling would cancel the caller instead
+            self.__send_future.set_result(None)
 
         await self.__disconnect_and_wait()
 
@@ -976,8 +992,8 @@ class Gateway:
 
     async def __try_to_reconnect(self) -> None:
         """Attempt to reconnect with exponential backoff until successful or stop() is called."""
-        delay = 2.0
-        max_delay = 300.0
+        delay = _RECONNECT_FIRST_DELAY
+        max_delay = _RECONNECT_MAX_DELAY
         attempt = 1
         while True:
             await asyncio.sleep(delay)
@@ -1463,6 +1479,14 @@ class Gateway:
         if self.__base_id is not None:
             return self.__base_id
 
+        base_id, remaining_write_cycles = await self.__read_base_id()
+        self.__base_id = base_id
+        if remaining_write_cycles is not None:
+            self.__base_id_remaining_write_cycles = remaining_write_cycles
+        return base_id
+
+    async def __read_base_id(self) -> tuple[BaseAddress, int | None]:
+        """Read the base ID and its remaining write cycles (None if not reported) from the module, without caching them."""
         if self.__transport is None:
             raise ConnectionError("Not connected to EnOcean module")
 
@@ -1483,12 +1507,10 @@ class Gateway:
                 f"fetch_base_id: response data too short ({len(response.response_data)} bytes)."
             )
 
-        self.__base_id = BaseAddress(response.response_data[:4])
-
-        if len(response.optional_data) >= 1:
-            self.__base_id_remaining_write_cycles = response.optional_data[0]
-
-        return self.__base_id
+        remaining_write_cycles = (
+            response.optional_data[0] if len(response.optional_data) >= 1 else None
+        )
+        return BaseAddress(response.response_data[:4]), remaining_write_cycles
 
     async def change_base_id(
         self, new_base_id: BaseAddress, safety_flag: int = 0
@@ -1569,6 +1591,11 @@ class Gateway:
         if self.__version_info is not None:
             return self.__version_info
 
+        self.__version_info = await self.__read_version_info()
+        return self.__version_info
+
+    async def __read_version_info(self) -> VersionInfo:
+        """Read the version info from the module, without caching it."""
         if self.__transport is None:
             raise ConnectionError("Not connected to EnOcean module")
 
@@ -1591,7 +1618,7 @@ class Gateway:
                     f"fetch_version_info: response data too short ({len(response.response_data)} bytes)."
                 )
 
-            self.__version_info = VersionInfo(
+            return VersionInfo(
                 app_version=VersionIdentifier(*response.response_data[0:4]),
                 api_version=VersionIdentifier(*response.response_data[4:8]),
                 eurid=None,
@@ -1599,14 +1626,12 @@ class Gateway:
                 app_description="",
             )
 
-            return self.__version_info
-
         if len(response.response_data) < 32:
             raise ConnectionError(
                 f"fetch_version_info: response data too short ({len(response.response_data)} bytes)."
             )
 
-        self.__version_info = VersionInfo(
+        return VersionInfo(
             app_version=VersionIdentifier(
                 main=response.response_data[0],
                 beta=response.response_data[1],
@@ -1625,8 +1650,6 @@ class Gateway:
             .decode("ascii")
             .rstrip("\x00"),
         )
-
-        return self.__version_info
 
     @property
     def base_id_remaining_write_cycles(self) -> int | None:
