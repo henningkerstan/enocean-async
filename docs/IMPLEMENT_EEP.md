@@ -17,15 +17,6 @@ Download the relevant EEP from the [EnOcean Alliance EEPViewer](https://tools.en
 - **Which fields are observable** (reported state) vs. command-only (sent to device)
 - **Shared telegram format across type variants** — many families (like D2-01) share one wire format across all TYPEs; only the supported command subset differs per device
 
-### Using the specification
-
-The EEP PDFs carry a notice of the EnOcean Alliance: the information in them is the Alliance's property, the definitions are free of charge for non-commercial purposes, and using them in a product or service for sale requires membership of the Alliance. For this project:
-
-- Keep the PDFs and the viewer's data files (`eep268.xml`, `eep-viewer-desc.json`) out of the repository; `.gitignore` ignores `*.pdf`.
-- Write the fields in your own code and words. Name the source in the module docstring (e.g. "EnOcean Equipment Profiles 2.6.8, A5-14-05"), but do not copy spec text or whole tables into docstrings, comments or docs.
-- Do not generate code or documentation from the viewer's data files.
-- The same holds for manufacturer documents, such as Eltako's "Inhalte der Eltako-Funktelegramme": take over facts (codes, learn telegrams), not their text.
-
 ---
 
 ## 2. Choose the right profile class
