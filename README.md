@@ -7,7 +7,7 @@ A light-weight, asynchronous, fully typed Python library for communicating with 
 - **Broad profile support:** more than 130 EnOcean Equipment Profiles, standard ones and manufacturer variants, written from the specification and each covered by tests. Profiles are declarative data, so a new one is mostly a field table.
 - **Devices by name, teach-in built in:** a catalog of more than 90 products from 8 manufacturers, including the operating modes of devices that send different profiles depending on a setting; UTE and 4BS teach-in with automatic answers, and sender addresses managed per device.
 - **ESP3 and ESP2 behind one API:** current ESP3 modules and older ESP2 modules such as the Eltako FAM-USB.
-- **asyncio-native, fully typed, well tested:** one runtime dependency ([serialx](https://pypi.org/project/serialx/)), every function annotated and checked by mypy in CI, and more than 1,600 test cases, including telegrams captured from real devices.
+- **asyncio-native, fully typed, well tested:** one runtime dependency ([serialx](https://pypi.org/project/serialx/)), every function annotated and checked by mypy in CI, and more than 1,700 test cases, including telegrams captured from real devices.
 
 > **Note:** The API may still change (even significantly!). Feedback and contributions are welcome.
 
@@ -115,7 +115,7 @@ See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/
 ### Gateway utilities
 - Retrieve EURID, Base ID and firmware version info
 - Change the Base ID
-- Auto-reconnect: when the serial connection is lost, the gateway retries for up to 1 hour
+- Auto-reconnect: when the serial connection is lost, the gateway retries until it is back or `stop()` is called, waiting 2 s at first and twice as long after each attempt, at most 5 min; each attempt checks that the module answers
 - **Gateway device**: the gateway itself is observable via `gateway.gateway_entities`. Available entities:
   - `connection_status` — `"connected"` / `"disconnected"` / `"reconnecting"`
   - `telegrams_received` / `telegrams_sent` — counters (never reset on reconnect); `telegrams_sent` counts radio telegrams actually written to the module

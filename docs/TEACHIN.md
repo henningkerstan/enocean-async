@@ -52,6 +52,7 @@ The gateway only processes UTE teach-in telegrams during an active learning sess
 ```
 Device presses teach button → sends UTE query (TEACH_IN)
     │
+    ├─ EEP: the manufacturer's variant if supported, otherwise the generic EEP
     ├─ EEP not supported?
     │   └─ respond NOT_ACCEPTED_EEP_NOT_SUPPORTED
     │
@@ -66,9 +67,12 @@ Device presses teach button → sends UTE query (TEACH_IN)
         └─ allocate next free sender slot (BaseID+1 … +127)
     │
     ├─ respond ACCEPTED_TEACH_IN  (carrying the chosen sender address)
-    ├─ register device
-    └─ fire DeviceTaughtInCallback
+    └─ once the module has sent the response:
+        ├─ register device
+        └─ fire DeviceTaughtInCallback
 ```
+
+The device waits for the response, so the gateway registers it only once the module has sent the response; if it cannot be sent (e.g. at the module's duty cycle limit), nothing changes, as for the device. A sender slot promised in a response is not given to another device meanwhile, and a device that repeats its query before the response is out gets the same one. A teach-in that expects no response is applied at once.
 
 ---
 
@@ -90,8 +94,8 @@ TEACH_IN_DELETION  (or teach-out path from toggle):
     ├─ device not registered?
     │   └─ respond NOT_ACCEPTED_GENERAL_REASON
     └─ device registered + teach-out allowed:
-        ├─ deregister device
-        └─ respond ACCEPTED_DELETION_OF_TEACH_IN
+        ├─ respond ACCEPTED_DELETION_OF_TEACH_IN
+        └─ once the module has sent the response: deregister device
 ```
 
 For the toggle case, sending `ACCEPTED_TEACH_IN` when the device is already registered would be wrong — the device would believe it freshly re-paired. The gateway NAKs instead.
@@ -137,6 +141,8 @@ Device sends 4BS teach-in telegram (LRN=0)
     └─ fire DeviceTaughtInCallback
 ```
 
+Unlike UTE, the device is registered at once, also if the response cannot be sent: a sensor sends the same query as a bidirectional device and never listens, so the gateway cannot tell whether the device waits for the response.
+
 The response echoes the EEP (FUNC, TYPE, manufacturer) back to the device with result bits indicating EEP support (`FourBSEEPResult`) and whether the sender ID was stored (`FourBSTeachInResult`).
 
 ---
@@ -157,13 +163,13 @@ BaseID+0        →  shared sender for all addressed devices
 BaseID+1…+127   →  one dedicated slot per sender-addressed device
 ```
 
-The used slots are derived on demand from the live device registry — no separate tracking structure is needed. The lowest free offset is always assigned to a new device.
+The used slots are derived on demand from the live device registry, plus the slots promised in UTE responses the module has not sent yet. The lowest free offset is always assigned to a new device.
 
 Rules:
 - **New teach-in**: assign the lowest free slot.
 - **Re-teach-in** of a known device: reuse the existing slot — no reallocation.
 - **Device removal**: the slot is freed automatically.
-- **Pool exhaustion** (> 127 broadcast devices): the teach-in is rejected with an error.
+- **Pool exhaustion** (> 127 sender-addressed devices): the device gets the learning sender (the base ID unless another one was chosen for the session), with a warning.
 
 ### Devices the gateway teaches in
 

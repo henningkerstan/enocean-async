@@ -489,7 +489,7 @@ Every registered device also receives a **`sender_slot`** `CONFIG_ENUM` entity (
 
 #### Auto-reconnect
 
-When the serial connection is lost unexpectedly, the gateway automatically attempts to re-establish it. This is controlled by the `auto_reconnect` parameter. When enabled (default) and the connection is lost, the gateway tries to reconnect for 1 hour. A successful reconnect cancels the task and logs a confirmation. Exhausting all attempts logs a final error and stops retrying.
+When the serial connection is lost unexpectedly, the gateway automatically attempts to re-establish it. This is controlled by the `auto_reconnect` parameter. When enabled (default) and the connection is lost, the gateway tries to reconnect until it succeeds or `stop()` is called: it waits 2 s before the first attempt and twice as long after each failed one, at most 5 min. Each attempt runs `start()`, which reads the base ID and version info from the module again, so a port that opens without a module answering does not count; a changed base ID (another module) is logged as a warning. A successful reconnect logs a confirmation.
 
 ---
 
