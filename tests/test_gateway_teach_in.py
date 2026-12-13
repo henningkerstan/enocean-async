@@ -196,12 +196,14 @@ async def test_unsupported_eep_is_ignored(module, taught_in):
 ACTUATOR = EURID("01:23:45:68")
 
 
-def ute_teach_in_query(eep: EEP, request: int = 0, command: int = 0) -> ERP1Telegram:
+def ute_teach_in_query(
+    eep: EEP, request: int = 0, command: int = 0, sender: EURID = ACTUATOR
+) -> ERP1Telegram:
     """A UTE teach-in query that expects a response, as a bidirectional device sends it.
 
     request: 0 teach-in, 1 teach-out, 2 teach-in or teach-out; command: 0 query, 1 response.
     """
-    telegram = ERP1Telegram(RORG.RORG_UTE, bytes(7), ACTUATOR)
+    telegram = ERP1Telegram(RORG.RORG_UTE, bytes(7), sender)
     telegram.set_bitstring_raw_value(0, 1, 1)  # bidirectional communication
     telegram.set_bitstring_raw_value(1, 1, 0)  # teach-in response expected
     telegram.set_bitstring_raw_value(2, 2, request)
@@ -482,22 +484,104 @@ async def test_learning_ends_after_the_timeout_of_the_last_start(module, gateway
 # --- teach-in responses the module refuses ------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "query",
-    [
-        pytest.param(lambda: teach_in_query(0x02, 0x05, Manufacturer.ELTAKO), id="4bs"),
-        pytest.param(lambda: ute_teach_in_query(EEP("D2-01-12")), id="ute"),
-    ],
-)
-async def test_teach_in_response_refused_by_the_module_is_logged(
-    module, gateway, query, caplog
-):
+@pytest.fixture
+def refusing(module: FakeESP3Module) -> FakeESP3Module:
+    """The module refuses to send radio telegrams, e.g. at its duty cycle limit."""
     module.radio_response = ResponseCode.DUTY_CYCLE_LOCK
+    return module
 
-    module.receive(query())
+
+async def test_ute_teach_in_registers_nothing_if_the_response_is_not_sent(
+    refusing, gateway, taught_in, caplog
+):
+    """The device waits for the response: without it, it is not taught in either."""
+    refusing.receive(ute_teach_in_query(EEP("D2-01-12")))
     await settle()
 
-    assert "Failed to send" in caplog.text
+    assert "Failed to send UTE response" in caplog.text
+    assert gateway.device_spec(ACTUATOR) is None
+    assert taught_in == []
+
+
+async def test_ute_re_teach_in_keeps_the_eep_if_the_response_is_not_sent(
+    refusing, gateway, taught_in
+):
+    gateway.add_device(
+        address=ACTUATOR, device_type=DeviceType.generic(EEP("D2-01-12"))
+    )
+
+    refusing.receive(ute_teach_in_query(EEP("D2-05-00")))
+    await settle()
+
+    assert gateway.device_spec(ACTUATOR).device_type.eep == EEP("D2-01-12")
+    assert taught_in == []
+
+
+async def test_ute_teach_out_keeps_the_device_if_the_response_is_not_sent(
+    refusing, gateway
+):
+    await gateway.start_learning(timeout=5, allow_teach_out=True)
+    gateway.add_device(
+        address=ACTUATOR, device_type=DeviceType.generic(EEP("D2-01-12"))
+    )
+
+    refusing.receive(ute_teach_in_query(EEP("D2-01-12"), request=1))
+    await settle()
+
+    assert gateway.device_spec(ACTUATOR) is not None
+
+
+async def test_4bs_teach_in_registers_the_device_even_if_the_response_is_not_sent(
+    refusing, gateway, taught_in, caplog
+):
+    """A sensor sends the same query as a bidirectional device and never listens."""
+    refusing.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
+    await settle()
+
+    assert "Failed to send 4BS teach-in response" in caplog.text
+    assert taught_in == [(SENSOR, EEP("A5-02-05"))]
+
+
+# --- UTE teach-ins while a response is being sent -----------------------------------------
+
+
+async def test_ute_teach_ins_at_the_same_time_get_different_slots(module, gateway):
+    """A slot promised in a response that is not sent yet is not given to another device."""
+    other = EURID("01:23:45:6A")
+    module.receive(ute_teach_in_query(EEP("A5-38-08")))
+    module.receive(ute_teach_in_query(EEP("A5-38-08"), sender=other))
+    await settle()
+
+    assert sender_of(gateway, ACTUATOR) == BaseAddress(int(BASE_ID) + 1)
+    assert sender_of(gateway, other) == BaseAddress(int(BASE_ID) + 2)
+    assert [t.sender for t in module.sent_telegrams] == [
+        BaseAddress(int(BASE_ID) + 1),
+        BaseAddress(int(BASE_ID) + 2),
+    ]
+
+
+async def test_ute_query_repeated_before_the_response_gets_the_same_sender(
+    module, gateway, taught_in
+):
+    module.receive(ute_teach_in_query(EEP("A5-38-08")))
+    module.receive(ute_teach_in_query(EEP("A5-38-08")))
+    await settle()
+
+    assert taught_in == [(ACTUATOR, EEP("A5-38-08.ELTAKO"))]
+    assert [t.sender for t in module.sent_telegrams] == [
+        BaseAddress(int(BASE_ID) + 1),
+        BaseAddress(int(BASE_ID) + 1),
+    ]
+
+
+async def test_ute_teach_in_uses_the_manufacturer_specific_eep_if_supported(
+    module, gateway, taught_in
+):
+    """As for 4BS: the query names the manufacturer (Eltako here), which selects its variant."""
+    module.receive(ute_teach_in_query(EEP("A5-38-08")))
+    await settle()
+
+    assert taught_in == [(ACTUATOR, EEP("A5-38-08.ELTAKO"))]
 
 
 # --- manufacturers that Manufacturer does not list ----------------------------------------

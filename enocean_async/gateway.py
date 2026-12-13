@@ -297,6 +297,9 @@ class Gateway:
         self.__known_senders: dict[SenderAddress, None] = {}
         self.__eep_handlers: dict[EEP, EEPHandler] = {}
         self.__devices: dict[DeviceAddress, Device] = {}
+        # senders promised in a UTE teach-in response that the module has not sent yet, by device:
+        # the device is registered only once the response is out, and its slot is not given away meanwhile
+        self.__pending_ute_senders: dict[DeviceAddress, SenderAddress] = {}
         self.__observation_callbacks: list[ObservationCallback] = []
 
         # callbacks
@@ -378,6 +381,8 @@ class Gateway:
         The callback receives the device address and its EEP.
         It fires for UTE and 4BS-with-profile teach-ins that carry a complete EEP.
         It also fires if a re-teach-in (UTE or 4BS) changed the EEP of a registered device.
+        For a UTE teach-in that expects a response, the device is registered, and the callback
+        fires, only once the module has sent the response.
         """
         self.__device_taught_in_callbacks.append(cb)
 
@@ -1692,7 +1697,7 @@ class Gateway:
 
         self.__process_erp1_telegram(erp1)
 
-    def __create_tracked_task(self, coro: Coroutine[Any, Any, None]) -> None:
+    def __create_tracked_task(self, coro: Coroutine[Any, Any, object]) -> None:
         """Schedule a coroutine as a background task, tracking it for cancellation on stop()."""
         task = asyncio.get_running_loop().create_task(coro)
         self.__background_tasks.add(task)
@@ -1953,7 +1958,8 @@ class Gateway:
                     f"Failed to decode EEP message {eep_message} using capability {capability}: {e}",
                 )
 
-    async def __send_ute_response(self, response: UTEMessage) -> None:
+    async def __send_ute_response(self, response: UTEMessage) -> bool:
+        """Send a UTE teach-in response; return whether the module sent it."""
         try:
             self._logger.debug(f"Sending UTE response: {response}")
             erp1 = response.to_erp1()
@@ -1962,7 +1968,7 @@ class Gateway:
 
         except Exception as e:
             self._logger.warning(f"Failed to send UTE response: {e}")
-            return
+            return False
 
         if (
             send_result.response is None
@@ -1971,7 +1977,7 @@ class Gateway:
             self._logger.warning(
                 f"Failed to send UTE response. Send result: {send_result}"
             )
-            return
+            return False
 
         action = (
             "teach-out"
@@ -1981,6 +1987,25 @@ class Gateway:
         self._logger.info(
             f"Successfully confirmed bidirectional UTE {action} for device {response.destination} with EEP {response.eep}."
         )
+        return True
+
+    async def __confirm_ute(
+        self,
+        response: UTEMessage,
+        on_sent: Callable[[], None],
+        device_address: DeviceAddress | None = None,
+    ) -> None:
+        """Send a UTE response and apply what it confirms only once the module has sent it.
+
+        If the response cannot be sent, the device keeps its state, as the device itself does
+        without the response. device_address releases the sender promised to it.
+        """
+        try:
+            if await self.__send_ute_response(response):
+                on_sent()
+        finally:
+            if device_address is not None:
+                self.__pending_ute_senders.pop(device_address, None)
 
     async def __send_4bs_teach_in_response(
         self, response: FourBSTeachInTelegram
@@ -2094,9 +2119,11 @@ class Gateway:
         device_address: DeviceAddress,
         response_expected: bool,
     ) -> None:
+        # use the manufacturer-specific EEP if it is supported, otherwise the generic EEP (as for 4BS teach-in)
+        specific_eep = EEP([ute.eep.rorg, ute.eep.func, ute.eep.type], ute.manufacturer)
         generic_eep = EEP([ute.eep.rorg, ute.eep.func, ute.eep.type])
-        if ute.eep in EEP_SPECIFICATIONS:
-            eep = ute.eep
+        if specific_eep in EEP_SPECIFICATIONS:
+            eep = specific_eep
         elif generic_eep in EEP_SPECIFICATIONS:
             eep = generic_eep
         else:
@@ -2120,14 +2147,16 @@ class Gateway:
         spec = EEP_SPECIFICATIONS[eep]
         # Re-teach-in of a known device: reuse existing sender slot
         existing = self.__devices.get(device_address)
-        eep_changed = existing is not None and not self.__teach_in_matches(
-            existing.eep, eep
-        )
+        pending = self.__pending_ute_senders.get(device_address)
+        sender: SenderAddress
         if existing is not None:
             self._logger.info(
                 f"UTE re-teach-in from {device_address}: device already registered; reusing sender slot."
             )
-            sender = existing.sender
+            sender = existing.sender or self.__learning_sender
+        elif pending is not None:
+            # the device repeated its query before the response was sent: promise the same sender
+            sender = pending
         elif spec.uses_addressed_sending:
             sender = self.__learning_sender
         else:
@@ -2139,28 +2168,39 @@ class Gateway:
                 )
                 sender = self.__learning_sender
 
-        if response_expected:
-            self.__create_tracked_task(
-                self.__send_ute_response(
-                    UTEMessage.response_for_query(
-                        ute,
-                        UTEResponseType.ACCEPTED_TEACH_IN,
-                        sender=sender or self.__learning_sender,
-                    )
-                )
+        def register() -> None:
+            self.__register_ute_teach_in(device_address, eep, sender)
+
+        if not response_expected:
+            register()
+            return
+        self.__pending_ute_senders[device_address] = sender
+        self.__create_tracked_task(
+            self.__confirm_ute(
+                UTEMessage.response_for_query(
+                    ute, UTEResponseType.ACCEPTED_TEACH_IN, sender=sender
+                ),
+                register,
+                device_address,
             )
+        )
+
+    def __register_ute_teach_in(
+        self, device_address: DeviceAddress, eep: EEP, sender: SenderAddress
+    ) -> None:
+        """Register a device taught in by UTE, or change its EEP if it is registered with another one."""
+        existing = self.__devices.get(device_address)
         if existing is None:
             self.add_device(
                 address=device_address,
                 device_type=DeviceType.generic(eep),
                 sender=sender,
             )
-            if not response_expected:
-                self._logger.info(
-                    f"UTE teach-in from {device_address}: successfully registered with EEP {eep}."
-                )
+            self._logger.info(
+                f"UTE teach-in from {device_address}: successfully registered with EEP {eep}."
+            )
             self.__emit(self.__device_taught_in_callbacks, device_address, eep)
-        elif eep_changed:
+        elif not self.__teach_in_matches(existing.eep, eep):
             self.__change_device_type(existing, DeviceType.generic(eep))
             self._logger.info(
                 f"UTE re-teach-in from {device_address}: updated EEP of existing device registration from {existing.eep} to {eep}."
@@ -2205,20 +2245,26 @@ class Gateway:
                 )
             return
 
-        self.remove_device(device_address)
-        self._logger.info(
-            f"UTE teach-out from {device_address}: device successfully removed."
-        )
-        if response_expected:
-            self.__create_tracked_task(
-                self.__send_ute_response(
-                    UTEMessage.response_for_query(
-                        ute,
-                        UTEResponseType.ACCEPTED_DELETION_OF_TEACH_IN,
-                        sender=self.__learning_sender,
-                    )
+        def remove() -> None:
+            if device_address in self.__devices:
+                self.remove_device(device_address)
+                self._logger.info(
+                    f"UTE teach-out from {device_address}: device successfully removed."
                 )
+
+        if not response_expected:
+            remove()
+            return
+        self.__create_tracked_task(
+            self.__confirm_ute(
+                UTEMessage.response_for_query(
+                    ute,
+                    UTEResponseType.ACCEPTED_DELETION_OF_TEACH_IN,
+                    sender=self.__learning_sender,
+                ),
+                remove,
             )
+        )
 
     @property
     def __learning_sender(self) -> SenderAddress:
@@ -2243,10 +2289,12 @@ class Gateway:
             raise RuntimeError(
                 "Base ID not available; cannot assign sender address for new device. Make sure to connect to the EnOcean module and fetch the base ID before adding devices without explicit sender addresses."
             )
+        senders = [device.sender for device in self.__devices.values()]
+        senders += self.__pending_ute_senders.values()
         used = {
-            int(device.sender) - int(self.__base_id)
-            for device in self.__devices.values()
-            if isinstance(device.sender, BaseAddress)
+            int(sender) - int(self.__base_id)
+            for sender in senders
+            if isinstance(sender, BaseAddress)
         }
         offsets = _base_id_offsets(self.__base_id)
         offset = next((o for o in offsets[1:] if o not in used), None)
@@ -2341,6 +2389,8 @@ class Gateway:
             self.__emit(self.__device_taught_in_callbacks, erp1.sender, eep)
             return
 
+        # unlike UTE, a 4BS teach-in query does not say whether the device waits for the response
+        # (a sensor sends the same query and never listens), so the device is registered at once
         sender: SenderAddress
         if not spec.uses_addressed_sending:
             try:
