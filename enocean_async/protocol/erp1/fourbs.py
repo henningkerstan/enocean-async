@@ -42,6 +42,9 @@ class FourBSTeachInTelegram:
     eep_result: FourBSEEPResult | None = field(default=None, repr=False)
     learn_result: FourBSTeachInResult | None = field(default=None, repr=False)
 
+    manufacturer_id: int | None = None
+    """The 11-bit manufacturer ID as received, also of a manufacturer that Manufacturer does not list (whose EEP carries Manufacturer.RESERVED); a response echoes it. None if the telegram carries no EEP."""
+
     @classmethod
     def from_erp1(cls, erp1: ERP1Telegram) -> "FourBSTeachInTelegram":
         if erp1.rorg != RORG.RORG_4BS:
@@ -54,6 +57,7 @@ class FourBSTeachInTelegram:
         learn_status = FourBSLearnStatus(erp1.bitstring_raw_value(27, 1))
 
         eep: EEP | None = None
+        manufacturer_id: int | None = None
 
         if learn_type == FourBSLearnType.TELEGRAM_WITH_EEP_AND_MANUFACTURER:
             func = erp1.bitstring_raw_value(0, 6)
@@ -73,6 +77,7 @@ class FourBSTeachInTelegram:
             learn_status=learn_status,
             eep=eep,
             sender=erp1.sender,
+            manufacturer_id=manufacturer_id,
         )
 
     @classmethod
@@ -94,6 +99,7 @@ class FourBSTeachInTelegram:
             sender=sender,
             eep_result=FourBSEEPResult.SUPPORTED,
             learn_result=result,
+            manufacturer_id=query.manufacturer_id,
         )
 
     def to_erp1(self) -> ERP1Telegram:
@@ -107,7 +113,9 @@ class FourBSTeachInTelegram:
             or self.learn_type != FourBSLearnType.TELEGRAM_WITH_EEP_AND_MANUFACTURER
         ):
             raise ValueError("to_erp1() requires an EEP.")
-        manufacturer_id = self.eep.manufacturer.id if self.eep.manufacturer else None
+        manufacturer_id = self.manufacturer_id
+        if manufacturer_id is None and self.eep.manufacturer is not None:
+            manufacturer_id = self.eep.manufacturer.id
         if manufacturer_id is None:
             raise ValueError("to_erp1() requires the manufacturer ID of the EEP.")
 

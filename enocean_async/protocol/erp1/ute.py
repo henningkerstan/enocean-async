@@ -53,6 +53,9 @@ class UTEMessage:
     destination: DeviceAddress | BroadcastAddress | None = None
     """Not part of the UTE message itself. Is autofilled when creating a response message using the response_for_query class method."""
 
+    manufacturer_id: int | None = None
+    """The 11-bit manufacturer ID as received, also of a manufacturer that Manufacturer does not list (manufacturer is then Manufacturer.RESERVED); a response echoes it. None if the message was not decoded from ERP1."""
+
     @classmethod
     def from_erp1(cls, telegram: ERP1Telegram) -> "UTEMessage":
         if telegram.rorg != RORG.RORG_UTE:
@@ -104,6 +107,7 @@ class UTEMessage:
             eep=eep,
             sender=telegram.sender,
             destination=telegram.destination,
+            manufacturer_id=manufacturer_id,
         )
 
     @classmethod
@@ -123,6 +127,7 @@ class UTEMessage:
             eep=query.eep,
             sender=sender,
             destination=query.sender,  # send response back to sender of query
+            manufacturer_id=query.manufacturer_id,
         )
 
     def to_erp1(self) -> ERP1Telegram:
@@ -132,7 +137,11 @@ class UTEMessage:
             )
         if self.sender is None:
             raise ValueError("A UTE message needs a sender to be sent.")
-        manufacturer_id = self.manufacturer.id
+        manufacturer_id = (
+            self.manufacturer_id
+            if self.manufacturer_id is not None
+            else self.manufacturer.id
+        )
         if manufacturer_id is None:
             raise ValueError(
                 f"{self.manufacturer} has no EnOcean manufacturer ID to send."

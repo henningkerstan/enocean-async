@@ -498,3 +498,50 @@ async def test_teach_in_response_refused_by_the_module_is_logged(
     await settle()
 
     assert "Failed to send" in caplog.text
+
+
+# --- manufacturers that Manufacturer does not list ----------------------------------------
+
+UNLISTED_MANUFACTURER_ID = 0x7F0
+
+
+def unlisted_4bs_query() -> ERP1Telegram:
+    telegram = teach_in_query(0x04, 0x02, Manufacturer.RESERVED)
+    telegram.set_bitstring_raw_value(13, 11, UNLISTED_MANUFACTURER_ID)
+    return telegram
+
+
+def unlisted_ute_query() -> ERP1Telegram:
+    telegram = ute_teach_in_query(EEP("D2-01-12"))
+    telegram.set_bitstring_raw_value(16, 8, UNLISTED_MANUFACTURER_ID & 0xFF)
+    telegram.set_bitstring_raw_value(24, 8, UNLISTED_MANUFACTURER_ID >> 8)
+    return telegram
+
+
+def manufacturer_id_of(response: ERP1Telegram) -> int:
+    if response.rorg == RORG.RORG_UTE:
+        return (
+            response.bitstring_raw_value(29, 3) << 8
+        ) | response.bitstring_raw_value(16, 8)
+    return response.bitstring_raw_value(13, 11)
+
+
+@pytest.mark.parametrize(
+    ("query", "address", "eep"),
+    [
+        pytest.param(unlisted_4bs_query, SENSOR, EEP("A5-04-02"), id="4bs"),
+        pytest.param(unlisted_ute_query, ACTUATOR, EEP("D2-01-12"), id="ute"),
+    ],
+)
+async def test_teach_in_response_echoes_a_manufacturer_id_that_is_not_listed(
+    module, gateway, taught_in, query, address, eep
+):
+    """The response echoes the requesting device's manufacturer ID (EEP 2.6.8, UTE response)."""
+    assert Manufacturer.from_id(UNLISTED_MANUFACTURER_ID) is None
+
+    module.receive(query())
+    await settle()
+
+    assert taught_in == [(address, eep)]
+    assert len(module.sent_telegrams) == 1
+    assert manufacturer_id_of(module.sent_telegrams[0]) == UNLISTED_MANUFACTURER_ID

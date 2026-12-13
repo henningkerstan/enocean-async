@@ -4,6 +4,7 @@
 
 ### Bug fixes
 - **The `learning_remaining` countdown skipped a second and ended early**: it rounded the remaining time down, so a learning session of 30 s reported 30, 28, 27 … 1, 0 and reported 0 for about the last second while learning was still active. It now reports every second down to 1, and 0 when learning ends.
+- **Teach-in responses to devices of unlisted manufacturers carried manufacturer ID 0**: a bidirectional teach-in (UTE or 4BS) from a manufacturer that `Manufacturer` does not list was answered with the ID of `Manufacturer.RESERVED` instead of the device's own, which the response has to echo; such a device could reject the response and stay untaught although the gateway registered it. The response now echoes the received ID, kept as the new field `manufacturer_id` of `UTEMessage` and `FourBSTeachInTelegram`.
 
 ### Internal / maintenance
 - **Type checking in CI**: mypy checks `enocean_async` on every push and pull request, and every function is annotated; the annotations that did not match the code are fixed, with no change in behaviour.
