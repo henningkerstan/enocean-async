@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.6-dev0] — 2026-12-12
+## [0.20.6] — 2026-12-13
 
 ### Bug fixes
 - **The `learning_remaining` countdown skipped a second and ended early**: it rounded the remaining time down, so a learning session of 30 s reported 30, 28, 27 … 1, 0 and reported 0 for about the last second while learning was still active. It now reports every second down to 1, and 0 when learning ends.
