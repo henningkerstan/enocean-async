@@ -24,6 +24,8 @@ class FakeESP3Module:
         self.base_id = BASE_ID
         """The base ID the module reports; set it before the gateway starts."""
         self.low_latency: bool | None = None
+        self.radio_response = ResponseCode.OK
+        """The return code the module answers a radio telegram with."""
 
     def write(self, data: bytes) -> None:
         data_length = (data[1] << 8) | data[2]
@@ -37,6 +39,7 @@ class FakeESP3Module:
         answer = bytes([ResponseCode.OK])
         optional = b""
         if packet.packet_type == ESP3PacketType.RADIO_ERP1:
+            answer = bytes([self.radio_response])
             self.sent_telegrams.append(ERP1Telegram.from_esp3(packet))
         elif packet.data[0] == CommonCommandCode.CO_RD_IDBASE:
             answer += bytes(self.base_id.bytelist)

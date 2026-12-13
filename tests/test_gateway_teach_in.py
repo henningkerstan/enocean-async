@@ -1,4 +1,4 @@
-"""Tests for 4BS teach-in at the Gateway (module simulated on the serial level)."""
+"""Tests for teach-in at the Gateway (module simulated on the serial level)."""
 
 import asyncio
 
@@ -17,13 +17,16 @@ from enocean_async import (
 from enocean_async.eep.manufacturer import Manufacturer
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
+from enocean_async.protocol.esp3.response import ResponseCode
 
 SENSOR = EURID("01:23:45:67")
 
 
-def teach_in_query(func: int, type_: int, manufacturer: Manufacturer) -> ERP1Telegram:
+def teach_in_query(
+    func: int, type_: int, manufacturer: Manufacturer, sender: EURID = SENSOR
+) -> ERP1Telegram:
     """A 4BS teach-in telegram with EEP and manufacturer ID, as a sensor sends it."""
-    telegram = ERP1Telegram(RORG.RORG_4BS, bytes(4), SENSOR)
+    telegram = ERP1Telegram(RORG.RORG_4BS, bytes(4), sender)
     telegram.set_bitstring_raw_value(0, 6, func)
     telegram.set_bitstring_raw_value(6, 7, type_)
     telegram.set_bitstring_raw_value(13, 11, manufacturer.id)
@@ -193,13 +196,16 @@ async def test_unsupported_eep_is_ignored(module, taught_in):
 ACTUATOR = EURID("01:23:45:68")
 
 
-def ute_teach_in_query(eep: EEP) -> ERP1Telegram:
-    """A UTE teach-in query that expects a response, as a bidirectional device sends it."""
+def ute_teach_in_query(eep: EEP, request: int = 0, command: int = 0) -> ERP1Telegram:
+    """A UTE teach-in query that expects a response, as a bidirectional device sends it.
+
+    request: 0 teach-in, 1 teach-out, 2 teach-in or teach-out; command: 0 query, 1 response.
+    """
     telegram = ERP1Telegram(RORG.RORG_UTE, bytes(7), ACTUATOR)
     telegram.set_bitstring_raw_value(0, 1, 1)  # bidirectional communication
     telegram.set_bitstring_raw_value(1, 1, 0)  # teach-in response expected
-    telegram.set_bitstring_raw_value(2, 2, 0)  # request: teach-in
-    telegram.set_bitstring_raw_value(4, 4, 0)  # command: teach-in query
+    telegram.set_bitstring_raw_value(2, 2, request)
+    telegram.set_bitstring_raw_value(4, 4, command)
     telegram.set_bitstring_raw_value(8, 8, 0xFF)  # all channels
     telegram.set_bitstring_raw_value(16, 8, Manufacturer.ELTAKO.id & 0xFF)
     telegram.set_bitstring_raw_value(24, 8, Manufacturer.ELTAKO.id >> 8)
@@ -218,7 +224,10 @@ def ute_responses(module: FakeESP3Module) -> list[int]:
     ]
 
 
+NOT_ACCEPTED = 0
 ACCEPTED = 1
+DELETED = 2
+EEP_NOT_SUPPORTED = 3
 
 
 async def test_ute_teach_in_registers_the_device(module, gateway, taught_in):
@@ -267,3 +276,225 @@ async def test_ute_re_teach_in_with_the_base_eep_keeps_the_registered_variant(
 
     assert taught_in == []
     assert gateway.device_spec(ACTUATOR).device_type.eep == variant
+
+
+async def test_ute_teach_in_or_teach_out_teaches_in_an_unknown_device(
+    module, gateway, taught_in
+):
+    module.receive(ute_teach_in_query(EEP("D2-01-12"), request=2))
+    await settle()
+
+    assert taught_in == [(ACTUATOR, EEP("D2-01-12"))]
+    assert ute_responses(module) == [ACCEPTED]
+
+
+async def test_ute_teach_in_or_teach_out_teaches_out_a_registered_device(
+    module, gateway
+):
+    await gateway.start_learning(timeout=5, allow_teach_out=True)
+    gateway.add_device(
+        address=ACTUATOR, device_type=DeviceType.generic(EEP("D2-01-12"))
+    )
+
+    module.receive(ute_teach_in_query(EEP("D2-01-12"), request=2))
+    await settle()
+
+    assert gateway.device_spec(ACTUATOR) is None
+    assert ute_responses(module) == [DELETED]
+
+
+@pytest.mark.parametrize("request_type", [1, 2])
+async def test_ute_teach_out_is_refused_unless_the_session_allows_it(
+    module, gateway, request_type
+):
+    gateway.add_device(
+        address=ACTUATOR, device_type=DeviceType.generic(EEP("D2-01-12"))
+    )
+
+    module.receive(ute_teach_in_query(EEP("D2-01-12"), request=request_type))
+    await settle()
+
+    assert gateway.device_spec(ACTUATOR) is not None
+    assert ute_responses(module) == [NOT_ACCEPTED]
+
+
+async def test_ute_teach_out_of_an_unknown_device_is_refused(module, gateway):
+    await gateway.start_learning(timeout=5, allow_teach_out=True)
+
+    module.receive(ute_teach_in_query(EEP("D2-01-12"), request=1))
+    await settle()
+
+    assert ute_responses(module) == [NOT_ACCEPTED]
+
+
+async def test_ute_teach_in_with_an_unsupported_eep_is_refused(
+    module, gateway, taught_in
+):
+    module.receive(ute_teach_in_query(EEP("D2-3F-7F")))
+    await settle()
+
+    assert taught_in == []
+    assert gateway.device_spec(ACTUATOR) is None
+    assert ute_responses(module) == [EEP_NOT_SUPPORTED]
+
+
+async def test_ute_response_of_another_controller_is_not_a_teach_in(
+    module, gateway, taught_in
+):
+    module.receive(ute_teach_in_query(EEP("D2-01-12"), command=1))
+    await settle()
+
+    assert taught_in == []
+    assert module.sent_telegrams == []
+
+
+# --- 4BS teach-in: telegrams that are not taken -----------------------------------------
+
+
+async def test_4bs_teach_in_of_another_device_than_the_one_learned_is_ignored(
+    module, gateway, taught_in
+):
+    await gateway.start_learning(timeout=5, for_device=EURID("01:23:45:69"))
+
+    module.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
+    await settle()
+
+    assert taught_in == []
+    assert module.sent_telegrams == []
+
+
+async def test_4bs_teach_in_response_of_another_controller_is_not_a_teach_in(
+    module, taught_in
+):
+    telegram = teach_in_query(0x02, 0x05, Manufacturer.ELTAKO)
+    telegram.set_bitstring_raw_value(27, 1, 1)  # learn status: response
+    module.receive(telegram)
+    await settle()
+
+    assert taught_in == []
+    assert module.sent_telegrams == []
+
+
+async def test_4bs_teach_in_without_eep_registers_nothing(module, gateway, taught_in):
+    module.receive(ERP1Telegram(RORG.RORG_4BS, bytes(4), SENSOR))  # learn type 0
+    await settle()
+
+    assert taught_in == []
+    assert gateway.device_spec(SENSOR) is None
+    assert module.sent_telegrams == []
+
+
+# --- sender slots of taught-in devices ----------------------------------------------------
+
+SENDER_ADDRESSED = [
+    pytest.param(
+        lambda: teach_in_query(0x38, 0x08, Manufacturer.RESERVED, sender=ACTUATOR),
+        id="4bs",
+    ),
+    pytest.param(lambda: ute_teach_in_query(EEP("A5-38-08")), id="ute"),
+]
+"""Teach-in queries of a sender-addressed device (A5-38-08), which needs a slot of its own."""
+
+
+@pytest.mark.parametrize("query", SENDER_ADDRESSED)
+async def test_sender_addressed_device_gets_the_first_free_slot(module, gateway, query):
+    gateway.add_device(
+        address=EURID("01:00:00:01"),
+        device_type=DeviceType.generic(EEP("A5-38-08")),
+        sender=BaseAddress(int(BASE_ID) + 1),
+    )
+
+    module.receive(query())
+    await settle()
+
+    assert sender_of(gateway, ACTUATOR) == BaseAddress(int(BASE_ID) + 2)
+    assert module.sent_telegrams[-1].sender == BaseAddress(int(BASE_ID) + 2)
+
+
+@pytest.mark.parametrize("query", SENDER_ADDRESSED)
+async def test_sender_addressed_device_gets_the_base_id_if_all_slots_are_taken(
+    module, gateway, query
+):
+    for offset in range(1, 128):
+        gateway.add_device(
+            address=EURID(0x01000000 + offset),
+            device_type=DeviceType.generic(EEP("A5-38-08")),
+            sender=BaseAddress(int(BASE_ID) + offset),
+        )
+
+    module.receive(query())
+    await settle()
+
+    assert sender_of(gateway, ACTUATOR) == BASE_ID
+
+
+# --- learning mode ------------------------------------------------------------------------
+
+
+async def test_learning_needs_the_base_id():
+    with pytest.raises(RuntimeError):
+        await Gateway("/dev/null").start_learning()
+
+
+async def test_learning_refuses_a_sender_of_another_base_id(gateway):
+    with pytest.raises(ValueError):
+        await gateway.start_learning(sender_id=BaseAddress(int(BASE_ID) + 128))
+
+
+async def test_learning_answers_with_the_chosen_sender(module, gateway):
+    chosen = BaseAddress(int(BASE_ID) + 5)
+    await gateway.start_learning(timeout=5, sender_id=chosen)
+
+    module.receive(ute_teach_in_query(EEP("D2-01-12")))
+    await settle()
+
+    assert module.sent_telegrams[-1].sender == chosen
+    assert sender_of(gateway, ACTUATOR) == chosen
+
+
+async def test_learning_ends_after_the_timeout_of_the_last_start(module, gateway):
+    """Restarting learning replaces the timeout; the remaining time counts down each second."""
+    observations: list[Observation] = []
+    gateway.add_observation_callback(observations.append)
+
+    def reported(entity: str) -> list:
+        return [
+            next(iter(o.values.values()))
+            for o in observations
+            if o.device == MODULE_EURID and o.entity == entity
+        ]
+
+    await gateway.start_learning(timeout=1)
+    await gateway.start_learning(timeout=2)
+    await asyncio.sleep(1.2)
+    assert reported("learning_active") == [True, True]
+
+    await asyncio.sleep(1.0)
+    assert reported("learning_active") == [True, True, False]
+    assert reported("learning_remaining")[:3] == [1, 2, 1]
+    assert reported("learning_remaining")[-1] == 0
+
+    module.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
+    await settle()
+    assert gateway.device_spec(SENSOR) is None
+
+
+# --- teach-in responses the module refuses ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        pytest.param(lambda: teach_in_query(0x02, 0x05, Manufacturer.ELTAKO), id="4bs"),
+        pytest.param(lambda: ute_teach_in_query(EEP("D2-01-12")), id="ute"),
+    ],
+)
+async def test_teach_in_response_refused_by_the_module_is_logged(
+    module, gateway, query, caplog
+):
+    module.radio_response = ResponseCode.DUTY_CYCLE_LOCK
+
+    module.receive(query())
+    await settle()
+
+    assert "Failed to send" in caplog.text

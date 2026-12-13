@@ -734,7 +734,7 @@ class Gateway:
     def __tick_learning_remaining(self) -> None:
         if not self.__is_learning:
             return
-        remaining = max(0, int(self.__learning_deadline - time.monotonic()))
+        remaining = max(0, round(self.__learning_deadline - time.monotonic()))
         self.__emit_gateway_observation(
             "learning_remaining", Observable.LEARNING_REMAINING, remaining
         )
