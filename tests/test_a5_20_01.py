@@ -396,6 +396,18 @@ async def test_answer_uses_the_sender_the_device_has_when_it_is_answered(
     assert sent(module) == [(str(other), str(VALVE), "32000008")]
 
 
+async def test_sender_kept_with_a_command_moves_with_the_base_id(gateway, module):
+    """The module refuses to send from the old base ID: the kept sender keeps its slot, 3."""
+    await gateway.send_command(
+        VALVE, SetValvePosition(position=50), sender=BaseAddress("FF:80:12:83")
+    )
+
+    await gateway.change_base_id(BaseAddress("FF:90:00:00"), safety_flag=0x7B)
+    await receive(module, AT_100)
+
+    assert sent(module) == [("FF:90:00:03", str(VALVE), "32000008")]
+
+
 async def test_command_for_another_device_is_still_sent_at_once(gateway, module):
     relay = EURID("01:02:03:05")
     gateway.add_device(relay, DeviceType.generic(EEP("D2-01-00")))

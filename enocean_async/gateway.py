@@ -1711,6 +1711,20 @@ class Gateway:
                 device.sender, new_base_id
             )
             moved.append(f"{device.address} ({device.sender or 'default sender'})")
+        # a sender given to send_command() for a command kept as a device's answer moves too;
+        # without a counterpart, the answer goes out from the device's sender
+        for address, (command, sender) in list(self.__answers.items()):
+            if not isinstance(sender, BaseAddress):
+                continue
+            offset = int(sender) - int(old_base_id)
+            if offset not in old_offsets:
+                continue
+            new_sender = (
+                BaseAddress(int(new_base_id) + offset)
+                if offset in new_offsets
+                else None
+            )
+            self.__answers[address] = (command, new_sender)
         if moved:
             self._logger.warning(
                 f"Base ID changed from {old_base_id} to {new_base_id}: the senders of {len(moved)} device(s) moved to the new base ID; "
