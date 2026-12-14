@@ -186,6 +186,8 @@ Limitations of ESP2:
 - More EEPs (contributions welcome — see [IMPLEMENT_EEP.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/IMPLEMENT_EEP.md) for the step-by-step guide)
 - Logging coverage is partial
 
+See [ROADMAP.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/ROADMAP.md) for what is planned next.
+
 
 ## Implemented EEPs
 See [SUPPORTED_DEVICES.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/SUPPORTED_DEVICES.md).
