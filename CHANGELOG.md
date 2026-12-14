@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.20.7-dev0] — 2026-12-14
+
+### Bug fixes
+- **A5-38-08 blinds commands went out as teach-in telegrams**: the commands of the central command for blinds (command 7: stop, open, close, drive to position) did not set the LRN bit, so an actuator took them for teach-in telegrams and did not move. They are now sent as data telegrams. They also asked the actuator not to report its new status (SSF=1, meant for global central commands), so a position stayed stale; they now ask for it.
+- **A5-38-08 drove a blind fully open when no position was given**: `CoverSetPositionAndAngle` without a position sent position 0, i.e. fully open, although the instruction keeps the current position then. Command 7 cannot keep the position, so such a command now raises `ValueError` and sends nothing; without an angle it sends 0 %, as before, which is now documented.
+- **Eltako dimmers ignored `switch_on=False`**: `CentralDim` with `switch_on=False` switched an `A5-38-08.ELTAKO` dimmer (and `A5-38-08.ELTAKO.FSUD`) on; it now switches it off (`02 xx xx 08`, as `CentralDimOff`). Tested on an Eltako FUD61NPN.
+- **Eltako dimmers accepted blinds commands**: `A5-38-08.ELTAKO` and `A5-38-08.ELTAKO.FSUD` took the blinds commands of the generic A5-38-08 profile, which a dimmer does not understand; `send_command()` now refuses them with `ValueError`.
+
 ## [0.20.6] — 2026-12-13
 
 ### Bug fixes

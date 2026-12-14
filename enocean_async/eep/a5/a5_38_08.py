@@ -181,7 +181,7 @@ def _encode_eltako_central_dim(action: CentralDim, config: dict) -> RawEEPMessag
     )
     msg.raw["EDIMR"] = 0  # lock=0 (unlocked)
     msg.raw["STR"] = 0  # not used in Eltako protocol
-    msg.raw["SW"] = 1
+    msg.raw["SW"] = int(action.switch_on)
     msg.raw["LRNB"] = 1
     return msg
 
@@ -207,7 +207,9 @@ def _cover_msg(func_id: int) -> RawEEPMessage:
         message_type=EEPMessageType(id=7, description="Shutters / Blinds"),
     )
     msg.raw["FUNC"] = func_id
-    msg.raw["SSF"] = 1
+    msg.raw["LRNB"] = 1  # data telegram
+    # a command to one actuator: it reports its new status (1 is for global central commands)
+    msg.raw["SSF"] = 0
     return msg
 
 
@@ -241,13 +243,18 @@ def _encode_cover_close(_action: CoverClose) -> RawEEPMessage:
 def _encode_set_cover_position(action: CoverSetPositionAndAngle) -> RawEEPMessage:
     """Encode FUNC=4 (drive to position with angle).
 
-    P1 = position in % (0–100); None → 0.
+    P1 = position in % (0–100). Command 7 has no value to keep the current position, and 0
+    would open the blind fully, so a missing position raises ValueError.
     P2: Bit7 = sign (always 0 = positive), Bit6-0 = round(angle_pct * 45 / 100)
         mapping 0–100 % → 0–45 (representing 0–90°).
-    angle=None → P2=0 (neutral).
+    angle=None → P2=0 (0°): command 7 cannot keep the current angle either.
     """
+    if action.position is None:
+        raise ValueError(
+            "A5-38-08 cannot keep the current position: give a position (0–100 %)."
+        )
     msg = _cover_msg(4)
-    p1 = max(0, min(100, action.position)) if action.position is not None else 0
+    p1 = max(0, min(100, action.position))
     angle_pct = max(0, min(100, action.angle)) if action.angle is not None else 0
     p2 = round(angle_pct * 45 / 100) & 0x7F  # sign bit = 0 (positive)
     msg.raw["P1"] = p1
@@ -788,8 +795,9 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
         Observable.SWITCH_STATE: _resolve_eltako_switch_state,
         Observable.DIMMER_OUTPUT: _resolve_eltako_dimmer_output,
     },
+    # a dimmer: no blinds commands (command 7) of the generic profile
     encoders={
-        **EEP_A5_38_08.encoders,
+        Instructable.CENTRAL_SWITCH: EEP_A5_38_08.encoders[Instructable.CENTRAL_SWITCH],
         Instructable.CENTRAL_DIM: _encode_eltako_central_dim,
         Instructable.CENTRAL_DIM_OFF: lambda a, _: _encode_eltako_dim_off(a),
     },

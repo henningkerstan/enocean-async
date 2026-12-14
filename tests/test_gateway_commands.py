@@ -1,0 +1,279 @@
+"""Commands sent through the gateway, byte by byte (module simulated on the serial level).
+
+The expected bytes come from the specifications, not from the encoders: EEP 2.6.8 for
+A5-38-08 and D2-05, and Eltako's telegram descriptions for
+the Eltako variants.
+"""
+
+from fake_esp3 import FakeESP3Module, install
+import pytest
+
+from enocean_async import EEP, EURID, DeviceType, Gateway
+from enocean_async.semantics.instruction import Instruction
+from enocean_async.semantics.instructions.central_command import (
+    CentralDim,
+    CentralDimOff,
+    CentralSwitch,
+)
+from enocean_async.semantics.instructions.cover import (
+    CoverClose,
+    CoverOpen,
+    CoverQueryPositionAndAngle,
+    CoverSetParameters,
+    CoverSetPositionAndAngle,
+    CoverStop,
+)
+from enocean_async.semantics.instructions.fan import SetFanSpeed
+from enocean_async.semantics.instructions.switch import (
+    QueryActuatorMeasurement,
+    QueryActuatorStatus,
+    SetSwitchOutput,
+)
+
+DEVICE = EURID("01:23:45:67")
+
+
+@pytest.fixture
+def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
+    return install(monkeypatch)
+
+
+@pytest.fixture
+async def gateway(module: FakeESP3Module):
+    gateway = Gateway("/dev/null")
+    await gateway.start(auto_reconnect=False)
+    yield gateway
+    await gateway.stop()
+
+
+async def sent(
+    gateway: Gateway,
+    module: FakeESP3Module,
+    eep: str,
+    command: Instruction,
+    config: dict | None = None,
+) -> str:
+    """The data bytes of the telegram the gateway sends for a command, as hex."""
+    gateway.add_device(DEVICE, DeviceType.generic(EEP(eep)), config=config)
+    await gateway.send_command(DEVICE, command)
+    return module.sent_telegrams[-1].telegram_data.hex(" ")
+
+
+# --- A5-38-08 central command: switching (command 1) ---------------------------------------
+# DB3 command, DB2..DB1 time in 0.1 s, DB0: LRN (bit 3, 1 = data), LCK (bit 2), DEL (bit 1), SW (bit 0)
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        (CentralSwitch(switch_on=True), "01 00 00 09"),
+        (CentralSwitch(switch_on=False), "01 00 00 08"),
+        (
+            CentralSwitch(switch_on=False, time=50, lock=True, delay=True),
+            "01 00 32 0e",
+        ),
+    ],
+)
+async def test_a5_38_08_switching(gateway, module, command, expected):
+    assert await sent(gateway, module, "A5-38-08", command) == expected
+
+
+# --- A5-38-08 central command: dimming (command 2) -----------------------------------------
+# DB3 command, DB2 dimming value, DB1 ramping time in s,
+# DB0: LRN (bit 3), EDIMR (bit 2, 1 = relative 0...100), STR (bit 1), SW (bit 0)
+
+
+@pytest.mark.parametrize(
+    ("command", "config", "expected"),
+    [
+        pytest.param(CentralDim(dim_value=50), None, "02 32 00 0d", id="relative"),
+        pytest.param(
+            CentralDim(dim_value=50, use_relative=False),
+            None,
+            "02 80 00 09",
+            id="absolute",
+        ),
+        pytest.param(
+            CentralDim(dim_value=50),
+            {"dimming_range": "absolute"},
+            "02 80 00 09",
+            id="absolute_by_config",
+        ),
+        pytest.param(
+            CentralDim(dim_value=100),
+            {"min_brightness": 20.0, "max_brightness": 80.0},
+            "02 50 00 0d",
+            id="scaled_to_max_brightness",
+        ),
+        pytest.param(
+            CentralDim(dim_value=50, ramp_time=5, store=True),
+            None,
+            "02 32 05 0f",
+            id="ramp_and_store",
+        ),
+        pytest.param(
+            CentralDim(dim_value=50, switch_on=False), None, "02 32 00 0c", id="off"
+        ),
+    ],
+)
+async def test_a5_38_08_dimming(gateway, module, command, config, expected):
+    assert await sent(gateway, module, "A5-38-08", command, config) == expected
+
+
+# --- A5-38-08 central command: blinds (command 7) ------------------------------------------
+# DB3 command, DB2 P1, DB1 P2, DB0: FUNC (bits 7...4), LRN (bit 3),
+# SSF (bit 2, 0 = send new status), PAF (bit 1, 1 = position and angle given), SMF (bit 0)
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        (CoverStop(), "07 00 00 18"),
+        (CoverOpen(), "07 00 00 28"),
+        (CoverClose(), "07 00 00 38"),
+        # position 60 %, angle 50 % of 90° = 45° = 22 steps of 2°
+        (CoverSetPositionAndAngle(position=60, angle=50), "07 3c 16 4a"),
+    ],
+)
+async def test_a5_38_08_blinds(gateway, module, command, expected):
+    """A command to one actuator asks for its new status (SSF=0), so the position is reported."""
+    assert await sent(gateway, module, "A5-38-08", command) == expected
+
+
+async def test_a5_38_08_blinds_without_a_position_is_refused(gateway, module):
+    """Command 7 has no value for "keep the position": 0 would open the blind fully."""
+    with pytest.raises(ValueError):
+        await sent(gateway, module, "A5-38-08", CoverSetPositionAndAngle(angle=50))
+    assert module.sent_telegrams == []
+
+
+# --- Eltako dimmers (A5-38-08.ELTAKO) --------------------------------------------------------
+# DB2 dimming value 0...100 %, DB1 dimming speed (0 = the dimmer's own, 1 fastest ... 255
+# slowest), DB0: LRN (bit 3), lock (bit 2), on/off (bit 0)
+
+
+@pytest.mark.parametrize(
+    ("command", "config", "expected"),
+    [
+        pytest.param(CentralDim(dim_value=50), None, "02 32 01 09", id="on_50"),
+        pytest.param(
+            CentralDim(dim_value=50),
+            {"ramp_mode": "hardware"},
+            "02 32 00 09",
+            id="dimmer_speed",
+        ),
+        pytest.param(
+            CentralDim(dim_value=50, ramp_time=10), None, "02 32 0a 09", id="speed_10"
+        ),
+        pytest.param(CentralDimOff(), None, "02 00 00 08", id="off"),
+        pytest.param(
+            CentralDim(dim_value=50, switch_on=False), None, "02 32 01 08", id="dim_off"
+        ),
+    ],
+)
+async def test_eltako_dimmer(gateway, module, command, config, expected):
+    assert await sent(gateway, module, "A5-38-08.ELTAKO", command, config) == expected
+
+
+@pytest.mark.parametrize(
+    ("eep", "command", "expected"),
+    [
+        # Eltako FSR switching actuators: central command switching, as A5-38-08 command 1
+        ("A5-38-08.ELTAKO.FSR", CentralSwitch(switch_on=True), "01 00 00 09"),
+        ("A5-38-08.ELTAKO.FSR", CentralSwitch(switch_on=False), "01 00 00 08"),
+        # Eltako FSUD: dims as the other Eltako dimmers
+        ("A5-38-08.ELTAKO.FSUD", CentralDim(dim_value=50), "02 32 01 09"),
+        ("A5-38-08.ELTAKO.FSUD", CentralDimOff(), "02 00 00 08"),
+    ],
+)
+async def test_eltako_switch_and_fsud(gateway, module, eep, command, expected):
+    assert await sent(gateway, module, eep, command) == expected
+
+
+# --- Eltako roller shutters (A5-3F-7F.ELTAKO.FSB) -------------------------------------------
+# DB2 runtime in s, DB1 direction (0 stop, 1 up, 2 down), DB0: LRN (bit 3)
+
+
+@pytest.mark.parametrize(
+    ("command", "config", "expected"),
+    [
+        pytest.param(CoverOpen(), None, "00 3c 01 08", id="open_60s"),
+        pytest.param(CoverClose(), None, "00 3c 02 08", id="close_60s"),
+        pytest.param(
+            CoverOpen(), {"max_travel_time": 30.0}, "00 1e 01 08", id="open_30s"
+        ),
+        pytest.param(CoverStop(), None, "00 00 00 08", id="stop"),
+    ],
+)
+async def test_eltako_fsb(gateway, module, command, config, expected):
+    assert (
+        await sent(gateway, module, "A5-3F-7F.ELTAKO.FSB", command, config) == expected
+    )
+
+
+# --- D2-05 blinds control (all channels: CHN 15) ---------------------------------------------
+# CMD 1: POS (bits 1...7), ANG (bits 9...15, 127 = do not change), REPO, LOCK, CHN, CMD
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        (CoverOpen(), "00 7f 00 f1"),
+        (CoverClose(), "64 7f 00 f1"),
+        (CoverSetPositionAndAngle(position=60, angle=20), "3c 14 00 f1"),
+        (CoverStop(), "f2"),
+        (CoverQueryPositionAndAngle(), "f3"),
+        # VERT 60 s in 10 ms (6000), ROT 0.5 s in 10 ms (50), alarm action 7 (no change)
+        (
+            CoverSetParameters(vertical_run_time_ms=60000, rotation_time_ms=500),
+            "17 70 32 07 f5",
+        ),
+    ],
+)
+async def test_d2_05(gateway, module, command, expected):
+    assert await sent(gateway, module, "D2-05-00", command) == expected
+
+
+# --- D2-01 switching and dimming actuators -----------------------------------------------------
+# CMD 1: CMD (bits 4...7), DV (bits 8...10), I/O (bits 11...15, 0x1E = all), OV (bits 17...23)
+# CMD 3: CMD, I/O; CMD 6: CMD, qu (bit 10, 1 = power), I/O
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        (SetSwitchOutput(output_value=100), "01 1e 64"),
+        (SetSwitchOutput(output_value=0), "01 1e 00"),
+        (SetSwitchOutput(output_value=40, dim_value=2), "01 5e 28"),
+        # the entity of the second channel: I/O 1
+        (SetSwitchOutput(output_value=100, entity_id="ch2_switch"), "01 01 64"),
+        (QueryActuatorStatus(), "03 1e"),
+        (QueryActuatorMeasurement(), "06 1e"),
+        (QueryActuatorMeasurement(query_power=True), "06 3e"),
+    ],
+)
+async def test_d2_01(gateway, module, command, expected):
+    assert await sent(gateway, module, "D2-01-12", command) == expected
+
+
+async def test_d2_01_is_sent_to_the_device(gateway, module):
+    """D2-01 actuators are addressed by destination, from the shared sender (the base ID)."""
+    await sent(gateway, module, "D2-01-12", SetSwitchOutput(output_value=100))
+
+    assert module.sent_telegrams[-1].destination == DEVICE
+
+
+# --- D2-20-02 fan control ---------------------------------------------------------------------
+# MT (bit 7, 0 = fan control), RSR (bits 10...11), RS (bits 12...15), FS (bits 24...31)
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        # room size and its reference: 3 and 15 = no change
+        (SetFanSpeed(fan_speed=50), "00 3f 00 32"),
+        (SetFanSpeed(fan_speed=253, room_size_reference=0, room_size=2), "00 02 00 fd"),
+    ],
+)
+async def test_d2_20_02(gateway, module, command, expected):
+    assert await sent(gateway, module, "D2-20-02", command) == expected
