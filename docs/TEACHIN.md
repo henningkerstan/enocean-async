@@ -123,8 +123,10 @@ Device sends 4BS teach-in telegram (LRN=0)
     ├─ learn_status == RESPONSE → discard (gateway only processes queries)
     ├─ profileless (no EEP in telegram) → log + discard (no response)
     │
-    ├─ device already registered with same EEP? (re-teach-in, no change)
-    │   └─ respond ACCEPTED / SENDER_ID_STORED
+    ├─ device already registered with same EEP? (re-teach-in)
+    │   ├─ no sender yet (e.g. added from a configuration)? → give it one first:
+    │   │   its own slot if it is sender-addressed, otherwise the learning sender
+    │   └─ respond ACCEPTED / SENDER_ID_STORED, from the device's sender
     │
     ├─ device already registered with different EEP? (EEP change)
     │   ├─ check new EEP is supported
@@ -143,6 +145,8 @@ Device sends 4BS teach-in telegram (LRN=0)
 ```
 
 Unlike UTE, the device is registered at once, also if the response cannot be sent: a sensor sends the same query as a bidirectional device and never listens, so the gateway cannot tell whether the device waits for the response.
+
+A re-teach-in that gives a registered device its sender reports it by no callback: an application that stores the sender slot reads it from the device's config (`sender_slot`) afterwards.
 
 The response echoes the EEP (FUNC, TYPE, manufacturer) back to the device with result bits indicating EEP support (`FourBSEEPResult`) and whether the sender ID was stored (`FourBSTeachInResult`).
 
