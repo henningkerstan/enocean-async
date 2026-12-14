@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.7-dev0] — 2026-12-14
+## [0.20.7] — 2026-12-14
 
 ### New features
 - **Config values per product in the device catalog**: a catalog entry can carry the config values of its product that differ from the defaults of its EEP (`DeviceType.config`, read-only). `add_device()` applies them, unless it is given other values, which still win; an invalid value given to `add_device()` falls back to the product's value. `device_spec()` shows them as the `default` of the config entities, so an integration that builds a setting from the spec starts from the value the device really has. Contributed by eltakoal (#42).
