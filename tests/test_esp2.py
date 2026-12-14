@@ -424,8 +424,11 @@ VLD_DATA = bytes.fromhex("9f95002bcc2b127060")
 VLD_FRAME = bytes.fromhex("a55a10d2" + "9f95002bcc2b127060" + "0123456780" + "6a")
 UTE_DATA = bytes.fromhex("40ff0b004114d2")
 UTE_FRAME = bytes.fromhex("a55a0ed4" + "40ff0b004114d2" + "0123456780" + "a3")
-# a SIGNAL telegram (energy status), a type the library has no RORG for
+# a SIGNAL telegram: energy status, 34 %
+SIGNAL_DATA = bytes.fromhex("0622")
 SIGNAL_FRAME = bytes.fromhex("a55a09d0" + "0622" + "0123456780" + "51")
+# the same frame with a RORG no module was seen to pass (MSC): it is not translated
+MSC_FRAME = bytes.fromhex("a55a09d1" + "0622" + "0123456780" + "52")
 
 
 def with_length_field(length: int, size: int) -> bytes:
@@ -439,7 +442,7 @@ def with_length_field(length: int, size: int) -> bytes:
     [
         pytest.param(VLD_FRAME, RORG.RORG_VLD, VLD_DATA, id="vld"),
         pytest.param(UTE_FRAME, RORG.RORG_UTE, UTE_DATA, id="ute"),
-        pytest.param(SIGNAL_FRAME, 0xD0, bytes.fromhex("0622"), id="signal"),
+        pytest.param(SIGNAL_FRAME, RORG.RORG_SIGNAL, SIGNAL_DATA, id="signal"),
     ],
 )
 def test_from_bytes_parses_a_packet_of_another_length(frame, org, data):
@@ -524,17 +527,25 @@ def test_passed_ute_telegram_translates_to_a_teach_in():
     assert UTEMessage.from_erp1(erp1).eep == EEP("D2-14-41")
 
 
+def test_passed_signal_telegram_translates_to_erp1():
+    erp1 = ERP1Telegram.from_esp3(ESP2Packet.from_bytes(SIGNAL_FRAME).to_esp3())
+
+    assert erp1.rorg == RORG.RORG_SIGNAL
+    assert erp1.telegram_data == SIGNAL_DATA
+    assert erp1.sender == EURID("01:23:45:67")
+
+
 @pytest.mark.parametrize(
     "packet",
     [
-        pytest.param(ESP2Packet.from_bytes(SIGNAL_FRAME), id="signal_has_no_rorg"),
+        pytest.param(ESP2Packet.from_bytes(MSC_FRAME), id="msc"),
         pytest.param(
-            ESP2Packet(ESP2HeaderSequence.RRT, RORG.RORG_MSC, bytes(4), SENDER),
-            id="msc_was_not_seen_from_a_module",
+            ESP2Packet(ESP2HeaderSequence.RRT, 0xC5, bytes(2), SENDER),
+            id="a_type_the_library_has_no_rorg_for",
         ),
     ],
 )
-def test_passed_telegram_of_another_type_than_vld_and_ute_is_not_translated(packet):
+def test_passed_telegram_of_a_type_not_seen_from_a_module_is_not_translated(packet):
     with pytest.raises(ValueError):
         packet.to_esp3()
 
@@ -553,9 +564,12 @@ def test_protocol_emits_a_passed_vld_telegram(protocol, gateway):
 
 
 def test_protocol_handles_back_to_back_packets_of_different_lengths(protocol, gateway):
-    protocol.data_received(RPS_PRESS + VLD_FRAME + UTE_FRAME + RPS_RELEASE)
+    protocol.data_received(
+        RPS_PRESS + VLD_FRAME + UTE_FRAME + SIGNAL_FRAME + RPS_RELEASE
+    )
 
-    assert [packet.data[0] for packet in gateway.packets] == [0xF6, 0xD2, 0xD4, 0xF6]
+    received = [packet.data[0] for packet in gateway.packets]
+    assert received == [0xF6, 0xD2, 0xD4, 0xD0, 0xF6]
 
 
 @pytest.mark.parametrize("split", range(1, len(VLD_FRAME)))
@@ -587,7 +601,7 @@ def test_protocol_reassembles_a_split_packet_with_sync_bytes_in_its_data(
 
 
 def test_protocol_drops_a_telegram_it_cannot_translate_and_goes_on(protocol, gateway):
-    protocol.data_received(SIGNAL_FRAME + RPS_PRESS)
+    protocol.data_received(MSC_FRAME + RPS_PRESS)
 
     assert [packet.data[0] for packet in gateway.packets] == [0xF6]
 
@@ -597,9 +611,9 @@ def test_protocol_takes_a_telegram_it_cannot_translate_as_one_packet(
 ):
     caplog.set_level(logging.DEBUG, logger="enocean_async.protocol.esp2.protocol")
 
-    protocol.data_received(SIGNAL_FRAME)
+    protocol.data_received(MSC_FRAME)
 
-    # said once and without a traceback: such telegrams are everyday traffic
+    # said once and without a traceback: such telegrams may be everyday traffic
     assert len(caplog.records) == 1
     assert "Ignoring ESP2 packet" in caplog.records[0].getMessage()
     assert caplog.records[0].exc_info is None

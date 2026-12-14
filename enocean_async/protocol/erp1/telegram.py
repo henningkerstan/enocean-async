@@ -229,6 +229,12 @@ class ERP1Telegram:
                         f"UTE telegram data must be exactly 7 bytes, got {len(telegram_data)} bytes"
                     )
 
+            case RORG.RORG_SIGNAL:
+                if not 1 <= len(telegram_data) <= 14:
+                    raise ERP1ParseError(
+                        f"SIGNAL telegram data must be 1 to 14 bytes, got {len(telegram_data)} bytes"
+                    )
+
         # determine sender address
         try:
             s = Address(data[-5:-1])

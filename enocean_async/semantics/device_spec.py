@@ -14,7 +14,8 @@ class DeviceSpec:
 
     Built by ``gateway.device_spec(address)``.  An integration can obtain
     this immediately after calling ``gateway.add_device()`` — before any telegrams arrive
-    — and use it to create all required platform entities.
+    — and use it to create all required platform entities. One kind of entity can come later:
+    that for a reading a device first reports in a SIGNAL telegram.
     """
 
     device_type: "DeviceType"
@@ -23,7 +24,8 @@ class DeviceSpec:
     entities: list[Entity]
     """All entities this device type exposes, including the metadata entities
     (rssi, last_seen, telegram_count) and the sender_slot config entity,
-    always added by the gateway.
+    always added by the gateway, and the entities for what the device has
+    reported in SIGNAL telegrams (e.g. energy_level).
     """
 
     gateway_entities: list[Entity] = field(default_factory=list)
