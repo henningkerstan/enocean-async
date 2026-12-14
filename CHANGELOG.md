@@ -19,6 +19,10 @@
 - **After a base ID change, the devices kept the senders of the old base ID**: `change_base_id()` changed the module's base ID, but the devices that send from one of its slots kept the old addresses, from which the module refuses to send, so commands and even the learn telegram to teach them in again failed. Their senders now move to the same slots of the new base ID, and a warning names the devices, which have to be taught in again, as they only know the old senders. A device on slot 127, which the base ID FF:FF:FF:80 does not have, loses its slot and gets a free one with its next learn telegram. The docstring of `change_base_id()`, which promised `True`/`False`, now says what it returns and raises.
 - **Eltako dimmers accepted blinds commands**: `A5-38-08.ELTAKO` and `A5-38-08.ELTAKO.FSUD` took the blinds commands of the generic A5-38-08 profile, which a dimmer does not understand; `send_command()` now refuses them with `ValueError`.
 
+### Internal / maintenance
+- **Gateway tests**: teach-in, connection and reconnect, the commands sent (byte by byte, from the specifications), `gateway_command()` and `change_base_id()`; `gateway.py` from 76 % to 91 % line coverage.
+- **Public roadmap**: `docs/ROADMAP.md`, linked from the README and CONTRIBUTING.md.
+
 ## [0.20.6] — 2026-12-13
 
 ### Bug fixes
