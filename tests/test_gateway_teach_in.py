@@ -11,6 +11,7 @@ from enocean_async import (
     BaseAddress,
     DeviceType,
     Gateway,
+    LearningToggle,
     Observable,
     Observation,
 )
@@ -18,6 +19,7 @@ from enocean_async.eep.manufacturer import Manufacturer
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 from enocean_async.protocol.esp3.response import ResponseCode
+from enocean_async.semantics.instructions.central_command import CentralDimOff
 
 SENSOR = EURID("01:23:45:67")
 
@@ -644,3 +646,110 @@ async def test_teach_in_response_echoes_a_manufacturer_id_that_is_not_listed(
     assert taught_in == [(address, eep)]
     assert len(module.sent_telegrams) == 1
     assert manufacturer_id_of(module.sent_telegrams[0]) == UNLISTED_MANUFACTURER_ID
+
+
+# --- the learning toggle (gateway_command) and the learning sender options -------------------
+
+
+async def test_learning_toggle_stops_and_starts_learning(module, gateway, taught_in):
+    """Started with the gateway's config: learning_timeout and learning_sender."""
+    observations: list[Observation] = []
+    gateway.add_observation_callback(observations.append)
+    gateway.set_gateway_config("learning_timeout", "12")
+
+    await gateway.gateway_command(LearningToggle())  # the fixture's session: stop
+    module.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
+    await settle()
+    assert taught_in == []
+
+    await gateway.gateway_command(LearningToggle())  # start
+    module.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
+    await settle()
+    assert taught_in == [(SENSOR, EEP("A5-02-05"))]
+    remaining = [
+        o.values[Observable.LEARNING_REMAINING]
+        for o in observations
+        if o.entity == "learning_remaining"
+    ]
+    assert remaining[-1] == 12
+
+
+@pytest.mark.parametrize(
+    ("config", "sender"),
+    [
+        ("5", BaseAddress(int(BASE_ID) + 5)),
+        ("eurid", MODULE_EURID),
+    ],
+)
+async def test_learning_toggle_answers_from_the_configured_sender(
+    module, gateway, config, sender
+):
+    gateway.stop_learning()
+    gateway.set_gateway_config("learning_sender", config)
+    await gateway.gateway_command(LearningToggle())
+
+    module.receive(ute_teach_in_query(EEP("D2-01-12")))
+    await settle()
+
+    assert module.sent_telegrams[-1].sender == sender
+    assert sender_of(gateway, ACTUATOR) == sender
+
+
+async def test_learning_toggle_for_one_device_ignores_the_others(
+    module, gateway, taught_in
+):
+    gateway.stop_learning()
+    await gateway.gateway_command(LearningToggle(for_device=EURID("01:23:45:69")))
+
+    module.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
+    await settle()
+
+    assert taught_in == []
+
+
+async def test_gateway_command_other_than_the_learning_toggle_is_refused(gateway):
+    with pytest.raises(ValueError):
+        await gateway.gateway_command(CentralDimOff())
+
+
+async def test_learning_toggle_before_start_raises(module):
+    with pytest.raises(RuntimeError):
+        await Gateway("/dev/null").gateway_command(LearningToggle())
+
+
+def test_learning_sender_options_before_start_offer_auto_only():
+    assert Gateway("/dev/null").learning_sender_options() == [("auto", None, [])]
+
+
+async def test_learning_sender_options_name_the_devices_on_a_slot(gateway):
+    dimmer = EURID("01:00:00:01")
+    gateway.add_device(
+        dimmer,
+        DeviceType.generic(EEP("A5-38-08")),
+        sender=BaseAddress(int(BASE_ID) + 3),
+    )
+
+    options = {
+        value: devices for value, _, devices in gateway.learning_sender_options()
+    }
+
+    assert options["3"] == [dimmer]
+    assert options["4"] == []
+
+
+async def test_learning_sender_options_for_a_device_leave_out_taken_slots(gateway):
+    """For a sender-addressed device: its own slot and the free ones, but not slot 0."""
+    dimmer, other = EURID("01:00:00:01"), EURID("01:00:00:02")
+    for device, offset in ((dimmer, 3), (other, 4)):
+        gateway.add_device(
+            device,
+            DeviceType.generic(EEP("A5-38-08")),
+            sender=BaseAddress(int(BASE_ID) + offset),
+        )
+
+    values = [value for value, _, _ in gateway.learning_sender_options(dimmer)]
+
+    assert "3" in values
+    assert "4" not in values
+    assert "0" not in values
+    assert "5" in values

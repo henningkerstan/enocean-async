@@ -32,6 +32,10 @@ class FakeESP3Module:
         """Whether the serial port can be opened; set it to False to make connecting fail."""
         self.connection_attempts = 0
         self.closed = False
+        self.base_id_write_response = ResponseCode.OK
+        """The return code the module answers a base ID change (CO_WR_IDBASE) with."""
+        self.base_id_writable = True
+        """Whether the module takes a new base ID it answers with OK."""
 
     def write(self, data: bytes) -> None:
         data_length = (data[1] << 8) | data[2]
@@ -53,6 +57,10 @@ class FakeESP3Module:
         if packet.packet_type == ESP3PacketType.RADIO_ERP1:
             answer = bytes([self.radio_response])
             self.sent_telegrams.append(ERP1Telegram.from_esp3(packet))
+        elif packet.data[0] == CommonCommandCode.CO_WR_IDBASE:
+            answer = bytes([self.base_id_write_response])
+            if self.base_id_write_response == ResponseCode.OK and self.base_id_writable:
+                self.base_id = BaseAddress(packet.data[1:5])
         elif packet.data[0] == CommonCommandCode.CO_RD_IDBASE:
             answer += bytes(self.base_id.bytelist)
             optional = b"\x0a"

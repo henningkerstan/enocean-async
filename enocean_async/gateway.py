@@ -1322,7 +1322,10 @@ class Gateway:
             command: A typed Instruction. Currently only ``LearningToggle()`` is supported.
 
         Raises:
-            ValueError: If the command action is not supported.
+            ValueError: If the command action is not supported, or the learning sender is set
+                to a slot or the EURID which the module has not reported yet (before ``start()``).
+            RuntimeError: If learning is started with the learning sender ``"auto"`` before
+                ``start()``, as ``start_learning()`` needs the base ID.
         """
         if isinstance(command, LearningToggle):
             if self.__is_learning:
@@ -1515,9 +1518,17 @@ class Gateway:
     async def change_base_id(
         self, new_base_id: BaseAddress, safety_flag: int = 0
     ) -> BaseAddress | None:
-        """Change the base ID of the connected EnOcean module. Returns True if successful, False otherwise.
+        """Change the base ID of the connected EnOcean module and return the new base ID, as read back from the module.
 
-        To prevent accidental changes, this function requires a safety flag to be provided. The safety_flag must be set to 0x7B, otherwise the function will return False without sending the command."""
+        A module allows only a few changes (see ``base_id_remaining_write_cycles``). To prevent accidental changes, the safety flag must be 0x7B.
+
+        The devices that send from a slot of the old base ID move to the same slot of the new one, as the module refuses to send from the old addresses. A device knows only the senders it has learned, so each of them has to be taught in again; a warning names them.
+
+        Raises:
+            ValueError: If the safety flag is not 0x7B, or the new base ID is the current one.
+            ConnectionError: If the gateway is not connected to the module.
+            BaseIDChangeError: If the module is an ESP2 module, refuses the change, or reports another base ID afterwards.
+        """
 
         if safety_flag != 0x7B:
             raise ValueError(
@@ -1571,6 +1582,7 @@ class Gateway:
         )
         reported_base_id = await self.fetch_base_id()
         if reported_base_id == new_base_id:
+            self.__move_senders_to_base_id(base_id_before_change, new_base_id)
             return reported_base_id
         elif reported_base_id == base_id_before_change:
             raise BaseIDChangeError(
@@ -1579,6 +1591,34 @@ class Gateway:
         else:
             raise BaseIDChangeError(
                 f"Base ID change failed: after sending the command, the module reports a different base ID ({reported_base_id}) than the one we tried to set ({new_base_id}) and the one that was set before ({base_id_before_change}), which is very unexpected and likely indicates a communication error or a bug in the module's firmware."
+            )
+
+    def __move_senders_to_base_id(
+        self, old_base_id: BaseAddress, new_base_id: BaseAddress
+    ) -> None:
+        """Move the devices' senders from slots of the old base ID to the same slots of the new one."""
+        old_offsets = _base_id_offsets(old_base_id)
+        new_offsets = _base_id_offsets(new_base_id)
+        moved: list[str] = []
+        for device in self.__devices.values():
+            if not isinstance(device.sender, BaseAddress):
+                continue
+            offset = int(device.sender) - int(old_base_id)
+            if offset not in old_offsets:
+                continue  # not a slot of this module (e.g. set by hand)
+            if offset in new_offsets:
+                device.sender = BaseAddress(int(new_base_id) + offset)
+            else:
+                # offset 127 does not exist for the base ID FF:FF:FF:80: the default sender then
+                device.sender = None
+            device.config["sender_slot"] = _sender_to_slot_string(
+                device.sender, new_base_id
+            )
+            moved.append(f"{device.address} ({device.sender or 'default sender'})")
+        if moved:
+            self._logger.warning(
+                f"Base ID changed from {old_base_id} to {new_base_id}: the senders of {len(moved)} device(s) moved to the new base ID; "
+                f"teach them in again, as they only know the old senders: {', '.join(moved)}."
             )
 
     @property
