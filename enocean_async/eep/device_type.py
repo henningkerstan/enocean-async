@@ -10,14 +10,44 @@ The catalog is assembled in :mod:`enocean_async.eep` as :data:`DEVICE_TYPES`
 (a ``dict[str, DeviceType]`` keyed by :attr:`DeviceType.id`) and is exported
 from the top-level ``enocean_async`` package.  Integrations (e.g. Home
 Assistant) use it to let users choose a device by name rather than entering an
-EEP code directly.
+EEP code directly.  An entry of a product can also carry config values that
+differ from the defaults of its EEP; the gateway applies them when the device
+is added.
 """
 
-from dataclasses import dataclass
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
 from functools import partial
+from typing import Any
 
 from .id import EEP
 from .manufacturer import Manufacturer
+
+
+class _ReadOnlyConfig(Mapping[str, Any]):
+    """The config values of a catalog entry: a mapping that cannot be changed.
+
+    The entries of the catalog are shared, so changing the config of one must not change what
+    every later ``add_device()`` gets. Unlike ``types.MappingProxyType``, it can be copied and
+    pickled, as a ``DeviceType`` can.
+    """
+
+    __slots__ = ("_values",)
+
+    def __init__(self, values: Mapping[str, Any] | None = None) -> None:
+        self._values = dict(values or {})
+
+    def __getitem__(self, key: str) -> Any:
+        return self._values[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+    def __repr__(self) -> str:
+        return repr(self._values)
 
 
 @dataclass(frozen=True)
@@ -42,6 +72,15 @@ class DeviceType:
     """Short name of the operating mode this entry describes, e.g. the EEP the product is
     switched to, or the EEP the product sends from a second sender ID; ``None`` for the
     factory setting. Part of :attr:`id` when set."""
+    config: Mapping[str, Any] = field(default_factory=_ReadOnlyConfig, hash=False)
+    """Config values of this product that differ from the defaults of its EEP, by the ID of
+    the config entity: e.g. ``{"release_timeout": 0}`` for a contact that stays closed. They
+    apply when the device is added, unless ``add_device()`` is given other values. Read-only:
+    the mapping given is copied."""
+
+    def __post_init__(self) -> None:
+        # frozen dataclass: set the field once, as a copy that cannot be changed
+        object.__setattr__(self, "config", _ReadOnlyConfig(self.config))
 
     @property
     def id(self) -> str:
@@ -131,6 +170,11 @@ def _fms55(model: str, name: str) -> list[DeviceType]:
         )
         for eep, reports in _FMS55_EEPS.items()
     ]
+
+
+# A contact, key card or key switch can stay closed for long, so its button is not counted as
+# released when the release timeout of its EEP has passed without a release telegram.
+_STAYS_PRESSED: Mapping[str, Any] = {"release_timeout": 0}
 
 
 _MANUFACTURER_TYPES: list[DeviceType] = [
@@ -457,16 +501,19 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FSM61",
         EEP("F6-02-01"),
         "Wireless 2-fold transmitter module; input A1 is button b0, input A3 button b1, opening the contact releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FASM60",
         EEP("F6-02-01"),
         "Wireless outdoor transmitter module 2 channels; input A1 is button b0, input A3 button b1, opening the contact releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FSMTB",
         EEP("F6-02-01"),
         "Wireless transmitter module for key switches and industrial pushbuttons, with battery; key right is button b0, key left button b1, the centre position releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FZS65",
@@ -477,6 +524,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "F4USM61B",
         EEP("F6-02-01"),
         "Wireless 4-way universal transmitter module (factory setting); inputs E1 to E4 are buttons b0, b1, a0 and a1, opening a contact releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "F4USM61B",
@@ -508,12 +556,16 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless mini handheld transmitter, waterproof, without battery or wire",
     ),
     _Eltako(
-        "FPE-1", EEP("F6-01-01"), "Wireless position switch without battery or wire"
+        "FPE-1",
+        EEP("F6-01-01"),
+        "Wireless position switch without battery or wire",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FKF65",
         EEP("F6-01-01"),
         "Key card switch in E-Design65; inserting a card presses the push button, removing it releases it",
+        config=_STAYS_PRESSED,
     ),
     _Eltako(
         "FNSN55EB",

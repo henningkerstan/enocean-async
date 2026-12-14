@@ -422,6 +422,7 @@ class DeviceType:
     eep: EEP
     description: str = ""
     mode: str | None = None  # operating mode; None = factory setting
+    config: Mapping[str, Any] = {}  # config values that differ from the EEP's defaults
 
     @property
     def id(self) -> str: ...  # stable NAMESPACE/CODE string
