@@ -152,7 +152,7 @@ def test_rps_status_byte() -> None:
 
 @pytest.mark.parametrize(
     ("configured_id", "address_type"),
-    [([0x05, 0x96, 0xBA, 0x33], EURID), ([0xFF, 0x80, 0x00, 0x01], BaseAddress)],
+    [([0x01, 0x23, 0x45, 0x67], EURID), ([0xFF, 0x80, 0x00, 0x01], BaseAddress)],
 )
 def test_configured_id_is_matched_against_the_sender(
     configured_id: list[int], address_type: type[EURID] | type[BaseAddress]
