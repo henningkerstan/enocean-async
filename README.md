@@ -7,7 +7,7 @@ A light-weight, asynchronous, fully typed Python library for communicating with 
 - **Broad profile support:** more than 130 EnOcean Equipment Profiles, standard ones and manufacturer variants, written from the specification and each covered by tests. Profiles are declarative data, so a new one is mostly a field table.
 - **Devices by name, teach-in built in:** a catalog of more than 90 products from 8 manufacturers, including the operating modes of devices that send different profiles depending on a setting; UTE and 4BS teach-in with automatic answers, and sender addresses managed per device.
 - **ESP3 and ESP2 behind one API:** current ESP3 modules and older ESP2 modules such as the Eltako FAM-USB.
-- **asyncio-native, fully typed, well tested:** one runtime dependency ([serialx](https://pypi.org/project/serialx/)), every function annotated and checked by mypy in CI, and more than 1,700 test cases, including telegrams captured from real devices.
+- **asyncio-native, fully typed, well tested:** one runtime dependency ([serialx](https://pypi.org/project/serialx/)), every function annotated and checked by mypy in CI, and more than 1,900 test cases, including telegrams captured from real devices.
 
 > **Note:** The API may still change (even significantly!). Feedback and contributions are welcome.
 
@@ -204,7 +204,7 @@ Limitations of ESP2:
 - Per-device `sender_slot` config entity; runtime slot change updates `device.sender` with collision detection
 - `DeviceSpec.gateway_entities` for gateway-sourced entities rendered on device config pages
 - Parsing of all EEPs listed in [SUPPORTED_DEVICES.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/SUPPORTED_DEVICES.md)
-- Sending instructions for: D2-05-00 (covers), D2-20-02 (fan), A5-38-08 (dim gateway + cover status receive + teach-in), A5-3F-7F Eltako FSB (shutter + teach-in), D2-01 (switches/dimmers)
+- Sending instructions for: D2-05-00 (covers), D2-20-02 (fan), A5-38-08 (dim gateway + cover status receive + teach-in), A5-3F-7F Eltako FSB (shutter + teach-in), D2-01 (switches/dimmers), A5-20-01 (valve position, set point, service; sent as the answer to the valve's telegrams)
 
 
 ## What is missing / not yet implemented

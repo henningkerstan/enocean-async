@@ -102,13 +102,11 @@ module, and ESP2 modules (their protocol does not carry secure telegrams).
 ## 7. Other large features
 
 - **Telegram chaining**: messages longer than one telegram, receiving and sending.
-- **Heating valves** A5-20-04 and A5-20-06, after the command direction of A5-20-01 (#39).
+- **Heating valves** A5-20-04 and A5-20-06, building on the command direction of A5-20-01.
 - **Ventilation units and heaters** D2-50 and D2-33-00 (need chaining); needs someone who owns one.
 
 ## In progress elsewhere
 
-- Command direction of A5-20-01, valve actuators (#39).
-- SIGNAL telegrams: energy level, backup battery and harvester (#46).
 - FSB61 roller shutters: position from travel time (#12), second motor speed (#13).
 
 ## Help wanted
