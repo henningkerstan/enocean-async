@@ -15,13 +15,39 @@ differ from the defaults of its EEP; the gateway applies them when the device
 is added.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
 
 from .id import EEP
 from .manufacturer import Manufacturer
+
+
+class _ReadOnlyConfig(Mapping[str, Any]):
+    """The config values of a catalog entry: a mapping that cannot be changed.
+
+    The entries of the catalog are shared, so changing the config of one must not change what
+    every later ``add_device()`` gets. Unlike ``types.MappingProxyType``, it can be copied and
+    pickled, as a ``DeviceType`` can.
+    """
+
+    __slots__ = ("_values",)
+
+    def __init__(self, values: Mapping[str, Any] | None = None) -> None:
+        self._values = dict(values or {})
+
+    def __getitem__(self, key: str) -> Any:
+        return self._values[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+    def __repr__(self) -> str:
+        return repr(self._values)
 
 
 @dataclass(frozen=True)
@@ -46,10 +72,15 @@ class DeviceType:
     """Short name of the operating mode this entry describes, e.g. the EEP the product is
     switched to, or the EEP the product sends from a second sender ID; ``None`` for the
     factory setting. Part of :attr:`id` when set."""
-    config: Mapping[str, Any] = field(default_factory=dict, hash=False)
+    config: Mapping[str, Any] = field(default_factory=_ReadOnlyConfig, hash=False)
     """Config values of this product that differ from the defaults of its EEP, by the ID of
     the config entity: e.g. ``{"release_timeout": 0}`` for a contact that stays closed. They
-    apply when the device is added, unless ``add_device()`` is given other values."""
+    apply when the device is added, unless ``add_device()`` is given other values. Read-only:
+    the mapping given is copied."""
+
+    def __post_init__(self) -> None:
+        # frozen dataclass: set the field once, as a copy that cannot be changed
+        object.__setattr__(self, "config", _ReadOnlyConfig(self.config))
 
     @property
     def id(self) -> str:

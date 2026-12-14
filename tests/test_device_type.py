@@ -2,7 +2,9 @@
 
 import asyncio
 from collections import defaultdict
+import copy
 import logging
+import pickle
 
 from fake_esp3 import FakeESP3Module, install, settle
 import pytest
@@ -172,6 +174,21 @@ def test_config_is_no_part_of_the_hash():
     assert hash(PUSH_BUTTON) == hash(
         DeviceType(Manufacturer.ELTAKO, "Push button", EEP("F6-01-01"))
     )
+
+
+def test_config_of_a_product_cannot_be_changed():
+    """The catalog entries are shared: changing one must not change every later add_device()."""
+    values = {"release_timeout": 0}
+    device_type = DeviceType(
+        Manufacturer.ELTAKO, "Key card", EEP("F6-01-01"), config=values
+    )
+    values["release_timeout"] = 5
+
+    with pytest.raises(TypeError):
+        device_type.config["release_timeout"] = 5  # type: ignore[index]
+    assert device_type.config == {"release_timeout": 0}
+    assert copy.deepcopy(device_type) == device_type
+    assert pickle.loads(pickle.dumps(device_type)) == device_type
 
 
 async def test_gateway_applies_the_config_of_a_product(gateway, module):
