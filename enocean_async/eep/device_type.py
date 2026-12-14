@@ -83,11 +83,13 @@ class DeviceType:
     """Entities of its EEP that this product does not have: it never sends a value for them,
     or one that means nothing for it, such as the brightness 0 of a module without a light
     sensor. The gateway leaves them out of the device's spec and passes on no observation of
-    them."""
+    them. Any iterable of entity IDs is taken and stored as a frozenset."""
 
     def __post_init__(self) -> None:
-        # frozen dataclass: set the field once, as a copy that cannot be changed
+        # frozen dataclass: set the fields once, as copies that cannot be changed; a frozenset
+        # also keeps the device type hashable if it is given a set
         object.__setattr__(self, "config", _ReadOnlyConfig(self.config))
+        object.__setattr__(self, "absent_entities", frozenset(self.absent_entities))
 
     @property
     def id(self) -> str:

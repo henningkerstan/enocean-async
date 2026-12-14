@@ -181,6 +181,18 @@ def test_config_is_no_part_of_the_hash():
     )
 
 
+def test_absent_entities_given_as_a_set_keep_the_device_type_hashable():
+    device_type = DeviceType(
+        Manufacturer.ELTAKO,
+        "2-way pushbutton",
+        EEP("F6-02-01"),
+        absent_entities={"a0", "a1"},  # type: ignore[arg-type]
+    )
+
+    assert device_type.absent_entities == frozenset({"a0", "a1"})
+    assert {device_type: 1}[device_type] == 1
+
+
 def test_config_of_a_product_cannot_be_changed():
     """The catalog entries are shared: changing one must not change every later add_device()."""
     values = {"release_timeout": 0}
