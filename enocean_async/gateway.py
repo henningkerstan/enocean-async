@@ -184,7 +184,7 @@ class SendResult:
 
     response: ResponseTelegram | None
     """Response of the module; ``None`` if it did not answer within 500 ms, or if nothing was sent
-    (also when a command is kept as a device's answer, see ``EEPSpecification.answers_on_receipt``)."""
+    (also when a command is kept as a device's answer, see ``EEPSpecification.listens_only_after_sending``)."""
 
     duration_ms: float | None
     """Time from sending to the response (or to the timeout) in ms; ``None`` if nothing was sent:
@@ -311,7 +311,7 @@ class Gateway:
         # the device is registered only once the response is out, and its slot is not given away meanwhile
         self.__pending_ute_senders: dict[DeviceAddress, SenderAddress] = {}
         # commands kept as the answer for devices that listen only right after they have sent
-        # (answers_on_receipt), with the sender given to send_command(), if any
+        # (listens_only_after_sending), with the sender given to send_command(), if any
         self.__answers: dict[
             DeviceAddress, tuple[Instruction, SenderAddress | None]
         ] = {}
@@ -886,7 +886,7 @@ class Gateway:
 
         Returns:
             SendResult with the response and duration. For a device that listens only right after
-            it has sent (``EEPSpecification.answers_on_receipt``), nothing is sent at once: the
+            it has sent (``EEPSpecification.listens_only_after_sending``), nothing is sent at once: the
             command is kept and sent as the answer to each of the device's telegrams; the result
             then has neither a response nor a duration. The command is kept in memory only: after
             a restart of the gateway it has to be sent again. A sender given here stays with the
@@ -988,11 +988,11 @@ class Gateway:
         message.sender = sender
         # Only set a device-specific destination for addressed EEPs (e.g. VLD/D2), and for an
         # answer, which goes to the one device that has just sent.
-        if spec.uses_addressed_sending or spec.answers_on_receipt:
+        if spec.uses_addressed_sending or spec.listens_only_after_sending:
             message.destination = destination
 
         erp1 = self.__eep_handlers[eep_id].encode(message)
-        if spec.answers_on_receipt:
+        if spec.listens_only_after_sending:
             # Encoded above to refuse a wrong command now; encoded again for each answer, with
             # the device's sender at that time.
             # a copy, so that a later change to the caller's command does not change the kept one

@@ -2,7 +2,7 @@
 
 The actuator reports its status (telegram 0) and takes a command (telegram 1) only right after
 it has sent: the gateway answers each status telegram with the command it keeps for the device
-(see ``EEPSpecification.answers_on_receipt``). The command sets either a valve position (set
+(see ``EEPSpecification.listens_only_after_sending``). The command sets either a valve position (set
 point selection 0: the controller regulates) or a temperature set point together with the room
 temperature (set point selection 1: the actuator regulates itself); both may set the summer bit
 and the inverted set point. A service command puts the actuator into service mode, with a run to
@@ -268,7 +268,7 @@ EEP_A5_20_01 = EEPSpecification(
         Entity(id="valve_service", actions=frozenset({Instructable.SET_VALVE_SERVICE})),
     ],
     uses_addressed_sending=False,
-    answers_on_receipt=True,
+    listens_only_after_sending=True,
 )
 
 __all__ = ["EEP_A5_20_01"]

@@ -440,7 +440,7 @@ EEP_XX_YY_ZZ = SimpleProfileSpecification(
 
 The gateway then allocates a dedicated BaseID+n sender slot per device (see `add_device()`).
 
-### `answers_on_receipt = True`
+### `listens_only_after_sending = True`
 
 Set this on the spec when the device listens only right after it has sent, as a battery powered
 valve actuator (A5-20-01) does:
@@ -448,7 +448,7 @@ valve actuator (A5-20-01) does:
 ```python
 EEP_A5_20_01 = EEPSpecification(
     ...
-    answers_on_receipt=True,
+    listens_only_after_sending=True,
 )
 ```
 

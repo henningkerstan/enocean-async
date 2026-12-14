@@ -239,9 +239,9 @@ def test_valve_position_entity_is_a_valve():
     assert INSTRUCTION_FOR[Instructable.SET_VALVE_POSITION] is SetValvePosition
 
 
-def test_profile_answers_on_receipt():
-    assert SPEC.answers_on_receipt
-    assert not EEP_SPECIFICATIONS[EEP("A5-38-08")].answers_on_receipt
+def test_profile_listens_only_after_sending():
+    assert SPEC.listens_only_after_sending
+    assert not EEP_SPECIFICATIONS[EEP("A5-38-08")].listens_only_after_sending
 
 
 # --- the gateway's answer ------------------------------------------------------------------
