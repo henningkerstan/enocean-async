@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.20.8-dev0] — 2026-12-16
+
+### New features
+- **Eltako FTAF temperature controllers with their night setback**: new variant `A5-10-06.ELTAKO.FTAF` for the controllers that send the telegram of the FTR family with data byte 3 in use. It reports the set point and temperature as `A5-10-06.ELTAKO` does, the night setback (0 to 5 K in steps of 1 K) as the new observable `night_setback` on the entity `night_setback`, and the confirmations of the FTAF55ED's contact (0x70 on, 0x50 off) as `switch_state` on the entity `heating`; a night setback code that Eltako's telegram list does not give, and any other RPS telegram, give no value. Their teach-in names `A5-10-06.ELTAKO`, so the catalog entry has to be picked by hand. Device catalog: `ELTAKO/FTAF55ED` (no night setback: it has a night temperature of its own), `ELTAKO/FTAF55D`, `ELTAKO/FTAF65D` and `ELTAKO/FTR65HS` (no `heating`: no manual tells whether they confirm their contact). Tested with telegrams captured from a controller that was an FTAF55ED by its send behaviour; its confirmations rest on its manual. Contributed by eltakoal (#50).
+
 ## [0.20.7] — 2026-12-14
 
 ### New features
