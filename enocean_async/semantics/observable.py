@@ -130,6 +130,7 @@ class Observable(str, Enum):
     )  # a step of a fan speed switch, not a speed
     SET_POINT = ("set_point", None, _S)
     TEMPERATURE_SETPOINT = ("temperature_setpoint", "°C", _S)
+    NIGHT_SETBACK = ("night_setback", "K", _S)  # lowering of the set point at night
 
     # HVAC actuator
     VALVE_POSITION = ("valve_position", "%", _S)

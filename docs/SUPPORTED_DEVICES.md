@@ -100,6 +100,9 @@ These entries represent known physical products.
 | Eltako | FSUD | A5-38-08.ELTAKO.FSUD | Wireless actuator socket universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
 | Eltako | FT4F | F6-02-01 | Wireless flat pushbutton without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FT55 | F6-02-01 | Wireless pushbutton 55x55mm without battery and wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FTAF55D | A5-10-06.ELTAKO.FTAF | Wireless temperature controller Air+Floor | `temperature_setpoint`, `temperature`, `night_setback` | — |
+| Eltako | FTAF55ED | A5-10-06.ELTAKO.FTAF | Wireless temperature controller Air+Floor in E-Design55 | `temperature_setpoint`, `temperature`, `heating` | — |
+| Eltako | FTAF65D | A5-10-06.ELTAKO.FTAF | Wireless temperature controller Air+Floor | `temperature_setpoint`, `temperature`, `night_setback` | — |
 | Eltako | FTFB | A5-04-02 | Wireless temperature+humidity sensor (factory setting) | `humidity`, `temperature` | — |
 | Eltako | FTFB | A5-04-03 | Wireless temperature+humidity sensor, jumper on both pins (A5-04-03) | `humidity`, `temperature` | — |
 | Eltako | FTFSB | A5-04-02 | Wireless temperature+humidity sensor with solar cell and battery (factory setting) | `humidity`, `temperature` | — |
@@ -109,6 +112,7 @@ These entries represent known physical products.
 | Eltako | FTKE | F6-10-00.ELTAKO | Wireless window/door contact with energy generator | `window_state` | — |
 | Eltako | FTR55EHB | A5-10-06.ELTAKO | Wireless temperature controller 55x55mm with hand wheel and battery in E-Design55 (operating mode FHK) | `temperature_setpoint`, `temperature` | — |
 | Eltako | FTR55ESB | A5-10-06.ELTAKO | Wireless temperature controller in E-Design55 (operating mode FHK) | `temperature_setpoint`, `temperature` | — |
+| Eltako | FTR65HS | A5-10-06.ELTAKO.FTAF | Wireless temperature controller | `temperature_setpoint`, `temperature`, `night_setback` | — |
 | Eltako | FUD61NP | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch without N | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
 | Eltako | FUD61NPN | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
 | Eltako | FUD71 | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
@@ -187,6 +191,7 @@ These entries cover any device implementing the given EEP.
 | A5-10-05 | Room operating panel – temperature sensor, set point and occupancy control | `set_point`, `temperature`, `occupancy_button` | — |
 | A5-10-06 | Room operating panel – temperature sensor, set point and day/night control | `set_point`, `temperature`, `day_night` | — |
 | A5-10-06.ELTAKO | Room operating panel – temperature sensor and temperature set point (Eltako FTR) | `temperature_setpoint`, `temperature` | — |
+| A5-10-06.ELTAKO.FTAF | Room operating panel – temperature sensor, temperature set point and night setback (Eltako FTAF, FTR65HS) | `temperature_setpoint`, `temperature`, `night_setback`, `heating` | — |
 | A5-10-07 | Room operating panel – temperature sensor and fan speed control | `fan_stage`, `temperature` | — |
 | A5-10-08 | Room operating panel – temperature sensor, fan speed and occupancy control | `fan_stage`, `temperature`, `occupancy_button` | — |
 | A5-10-09 | Room operating panel – temperature sensor, fan speed and day/night control | `fan_stage`, `temperature`, `day_night` | — |

@@ -416,6 +416,34 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("A5-10-06", Manufacturer.ELTAKO),
         "Wireless temperature controller 55x55mm with hand wheel and battery in E-Design55 (operating mode FHK)",
     ),
+    # Its manual (devices from production week 02/23) has a night temperature of its own, 8 to
+    # 40°C, not a setback of 0 to 5 K: until it is known what data byte 3 carries, it is left out.
+    _Eltako(
+        "FTAF55ED",
+        EEP("A5-10-06.ELTAKO.FTAF"),
+        "Wireless temperature controller Air+Floor in E-Design55",
+        absent_entities=frozenset({"night_setback"}),
+    ),
+    # Older models that the telegram list names with the same telegram; no manual tells whether
+    # they confirm a contact, so they are given none.
+    _Eltako(
+        "FTAF55D",
+        EEP("A5-10-06.ELTAKO.FTAF"),
+        "Wireless temperature controller Air+Floor",
+        absent_entities=frozenset({"heating"}),
+    ),
+    _Eltako(
+        "FTAF65D",
+        EEP("A5-10-06.ELTAKO.FTAF"),
+        "Wireless temperature controller Air+Floor",
+        absent_entities=frozenset({"heating"}),
+    ),
+    _Eltako(
+        "FTR65HS",
+        EEP("A5-10-06.ELTAKO.FTAF"),
+        "Wireless temperature controller",
+        absent_entities=frozenset({"heating"}),
+    ),
     # --- windows and doors
     _Eltako(
         "FFG7B",
