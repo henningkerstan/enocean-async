@@ -23,13 +23,13 @@ TIMEOUT = 0.1
 class Rocker:
     """An F6-02-01 rocker switch and the button events its observer emits."""
 
-    def __init__(self) -> None:
+    def __init__(self, hold: float = HOLD, timeout: float = TIMEOUT) -> None:
         self.observations: list[Observation] = []
         self.observer = F6_02_01_02_ButtonObserver(
             device_address=SENDER,
             on_observation=self.observations.append,
-            _HOLD_THRESHOLD=HOLD,
-            _RELEASE_TIMEOUT=TIMEOUT,
+            _HOLD_THRESHOLD=hold,
+            _RELEASE_TIMEOUT=timeout,
         )
 
     async def press(self) -> None:
@@ -171,6 +171,33 @@ async def test_stop_forgets_a_held_button(rocker):
     await rocker.press()
 
     assert rocker.events == ["pressed", "held", "pressed"]
+
+
+# --- a hold threshold of 0: no hold ---------------------------------------------------------
+
+
+async def test_press_without_hold_threshold_is_neither_held_nor_timed_out_but_clicked():
+    """Pressed longer than the release timeout: with no hold, there is nothing for it to end."""
+    rocker = Rocker(hold=0, timeout=TIMEOUT)
+    await rocker.press()
+    await asyncio.sleep(TIMEOUT * 2)
+    await rocker.release()
+
+    assert rocker.events == ["pressed", "clicked"]
+    assert rocker.observer._release_timers == {}
+
+
+async def test_switch_without_hold_and_timeout_reports_only_its_presses():
+    """A switch that stays where it is put and sends no release: one pressed per switching."""
+    rocker = Rocker(hold=0, timeout=0)
+    await rocker.press()
+    await asyncio.sleep(HOLD * 3)
+    await rocker.press()
+    await asyncio.sleep(HOLD * 3)
+
+    assert rocker.events == ["pressed", "pressed"]
+    assert rocker.observer._hold_timers == {}
+    assert rocker.observer._release_timers == {}
 
 
 # --- thresholds from the device config ----------------------------------------------------

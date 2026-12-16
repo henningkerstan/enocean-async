@@ -181,8 +181,9 @@ def _fms55(model: str, name: str) -> list[DeviceType]:
     ]
 
 
-# A contact, key card or key switch can stay closed for long, so its button is not counted as
-# released when the release timeout of its EEP has passed without a release telegram.
+# A contact, key card or key switch can stay closed for long, and a hand can stay at a proximity
+# sensor, so its button is not counted as released when the release timeout of its EEP has passed
+# without a release telegram.
 _STAYS_PRESSED: Mapping[str, Any] = {"release_timeout": 0}
 
 # In A5-07-01 these products send 0x08 in data byte 0, "supply voltage not supported"
@@ -572,6 +573,8 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-02-01"),
         "Wireless switch without battery or wire in E-Design55; top is button b0, bottom button b1, with no release telegram",
         absent_entities=_B_ROCKER_ONLY,
+        # its rocker stays where it is put: one pressed per switching, never held or released
+        config={"hold_threshold": 0, "release_timeout": 0},
     ),
     _Eltako(
         "FSM61",
@@ -655,6 +658,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FNSN55EB",
         EEP("F6-01-01"),
         "Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed",
+        config=_STAYS_PRESSED,
     ),
     # --- energy meters (A5-12-01)
     _Eltako(
