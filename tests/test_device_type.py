@@ -286,6 +286,12 @@ ABSENT = [
     pytest.param("ELTAKO/FZS65", {"a1", "b0", "b1"}, id="FZS65"),
     # total VOC in ppb only
     pytest.param("ELTAKO/FLGTF55E", {"tvoc_mass"}, id="FLGTF55E"),
+    # its manual has a night temperature of its own, not a setback of 0 to 5 K
+    pytest.param("ELTAKO/FTAF55ED", {"night_setback"}, id="FTAF55ED"),
+    # no manual tells whether these older models confirm their contact
+    pytest.param("ELTAKO/FTAF55D", {"heating"}, id="FTAF55D"),
+    pytest.param("ELTAKO/FTAF65D", {"heating"}, id="FTAF65D"),
+    pytest.param("ELTAKO/FTR65HS", {"heating"}, id="FTR65HS"),
 ]
 
 

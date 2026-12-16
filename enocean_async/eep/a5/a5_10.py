@@ -1,11 +1,18 @@
 """A5-10-XX: Room Operating Panel (4BS telegram)."""
 
+from ...protocol.erp1.rorg import RORG
 from ...semantics.observable import Observable
 from ...semantics.observers.scalar import scalar_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
 from ..message import ValueWithContext
-from ..profile import EEPDataField, Entity, SemanticResolver, SimpleProfileSpecification
+from ..profile import (
+    EEPDataField,
+    EEPTelegram,
+    Entity,
+    SemanticResolver,
+    SimpleProfileSpecification,
+)
 from ._supply_voltage import SUPPLY_VOLTAGE_MAX, supply_voltage_resolver
 
 # ---------------------------------------------------------------------------
@@ -151,6 +158,22 @@ def _tmp_inv() -> EEPDataField:
         scale_max_fn=lambda _: 40.0,
         unit_fn=lambda _: "°C",
         observable=Observable.TEMPERATURE,
+    )
+
+
+def _eltako_tmpsp() -> EEPDataField:
+    """Set point of the Eltako temperature controllers: 0→255 raw ↦ 0→40°C."""
+    return EEPDataField(
+        id="TMPSP",
+        name="Temperature set point",
+        offset=8,
+        size=8,
+        range_min=0,
+        range_max=255,
+        scale_min_fn=lambda _: 0.0,
+        scale_max_fn=lambda _: 40.0,
+        unit_fn=lambda _: "°C",
+        observable=Observable.TEMPERATURE_SETPOINT,
     )
 
 
@@ -636,6 +659,7 @@ EEP_A5_10_06 = _spec(
     [_E_SP, _E_TMP, _E_SLSW],
 )
 
+
 # Eltako temperature controllers with a hand wheel in the operating mode FHK (FTR55ESB and
 # its siblings) send A5-10-06 with their own reading of two bytes: the set point is a
 # temperature, 0→255 raw ↦ 0→40°C (adjustable from 12 to 28°C; the frost position sends
@@ -645,24 +669,92 @@ EEP_A5_10_06 = _spec(
 EEP_A5_10_06_ELTAKO = SimpleProfileSpecification(
     eep=EEP("A5-10-06", Manufacturer.ELTAKO),
     name="Room operating panel – temperature sensor and temperature set point (Eltako FTR)",
+    datafields=[_eltako_tmpsp(), _tmp_inv(), _lrnb()],
+    observers=[_CAP_TMPSP, _CAP_TMP],
+    entities=[_E_TMPSP, _E_TMP],
+)
+
+# Eltako temperature controllers with a night setback (FTAF55ED, FTAF55D, FTAF65D, FTR65HS) send
+# the telegram of the FTR family above with data byte 3 in use: the night setback, 0 to 5 K in
+# steps of 1 K, given as six codes. The set point has the same scale, 0→255 raw ↦ 0→40°C, also
+# where a device can be set beyond 12 to 28°C (the FTAF55ED: 8 to 40°C in steps of 0.5°C).
+# The FTAF55ED switches the heating with its contact (1 NO contact); by its manual it confirms
+# that by an RPS telegram, 0x70 on and 0x50 off, which this profile reads from the device's ID
+# (the manual does not say which ID sends it).
+# Learn telegram: 0x40300D87, the same as the FTR family's, so a teach-in by radio gives the FTR
+# variant; this variant comes with the product chosen from the device catalog.
+# References: Eltako "Inhalte der Eltako-Funktelegramme", p. T-13 ("A5-10-06 plus Data_byte3");
+# Eltako, operating instructions FTAF55ED, 30 055 797 - 2.
+_NIGHT_SETBACK_OF_CODE: dict[int, int] = {
+    0x00: 0,
+    0x06: 1,
+    0x0C: 2,
+    0x13: 3,
+    0x19: 4,
+    0x1F: 5,
+}
+
+
+def _resolve_night_setback(
+    raw: dict[str, int], _scaled: dict[str, ValueWithContext], _config: dict
+) -> ValueWithContext | None:
+    """Night setback in whole kelvin from its code; none for a code the telegram list does not give."""
+    code = raw.get("NSB")
+    kelvin = _NIGHT_SETBACK_OF_CODE.get(code) if code is not None else None
+    if kelvin is None:
+        return None
+    return ValueWithContext(name="Night setback", value=kelvin, unit="K")
+
+
+EEP_A5_10_06_ELTAKO_FTAF = SimpleProfileSpecification(
+    eep=EEP("A5-10-06.ELTAKO.FTAF"),
+    name="Room operating panel – temperature sensor, temperature set point and night setback (Eltako FTAF, FTR65HS)",
     datafields=[
         EEPDataField(
-            id="TMPSP",
-            name="Temperature set point",
-            offset=8,
+            id="NSB",
+            name="Night setback",
+            offset=0,
             size=8,
-            range_min=0,
-            range_max=255,
-            scale_min_fn=lambda _: 0.0,
-            scale_max_fn=lambda _: 40.0,
-            unit_fn=lambda _: "°C",
-            observable=Observable.TEMPERATURE_SETPOINT,
+            range_enum={
+                code: f"{kelvin} K" for code, kelvin in _NIGHT_SETBACK_OF_CODE.items()
+            },
         ),
+        _eltako_tmpsp(),
         _tmp_inv(),
         _lrnb(),
     ],
-    observers=[_CAP_TMPSP, _CAP_TMP],
-    entities=[_E_TMPSP, _E_TMP],
+    observers=[
+        _CAP_TMPSP,
+        _CAP_TMP,
+        scalar_factory(Observable.NIGHT_SETBACK),
+        scalar_factory(Observable.SWITCH_STATE, entity_id="heating"),
+    ],
+    entities=[
+        _E_TMPSP,
+        _E_TMP,
+        Entity(
+            id=Observable.NIGHT_SETBACK.value,
+            observables=frozenset({Observable.NIGHT_SETBACK}),
+        ),
+        Entity(id="heating", observables=frozenset({Observable.SWITCH_STATE})),
+    ],
+    semantic_resolvers={Observable.NIGHT_SETBACK: _resolve_night_setback},
+    other_rorg_telegrams={
+        RORG.RORG_RPS: EEPTelegram(
+            name="Confirmation",
+            datafields=[
+                EEPDataField(
+                    id="CONF",
+                    name="Confirmation",
+                    offset=0,
+                    size=8,
+                    range_enum={0x70: "Heating on", 0x50: "Heating off"},
+                    observable=Observable.SWITCH_STATE,
+                    true_values=frozenset({0x70}),
+                )
+            ],
+        )
+    },
 )
 
 EEP_A5_10_07 = _spec(
