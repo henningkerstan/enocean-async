@@ -74,7 +74,8 @@ PUSH_BUTTON = DeviceType(
     config={"hold_threshold": 0.1, "release_timeout": 0.3},
 )
 
-# Contacts, a key card switch and a key switch: they can stay closed for long
+# Contacts, a key card switch and a key switch: they can stay closed for long; and a proximity
+# sensor, at which a hand can stay
 STAY_PRESSED = [
     "ELTAKO/FKF65",
     "ELTAKO/FPE-1",
@@ -82,6 +83,7 @@ STAY_PRESSED = [
     "ELTAKO/FASM60",
     "ELTAKO/FSMTB",
     "ELTAKO/F4USM61B",
+    "ELTAKO/FNSN55EB",
 ]
 
 
@@ -145,9 +147,6 @@ async def test_contact_that_stays_closed_is_added_without_release_timeout(
     "device_type_id",
     [
         pytest.param("ELTAKO/F1T55E", id="pushbutton"),
-        # some of its release telegrams were lost in the captures
-        pytest.param("ELTAKO/FNSN55EB", id="proximity_sensor"),
-        pytest.param("ELTAKO/FS55E", id="switch_without_release_telegram"),
         pytest.param("ELTAKO/FZS65", id="pull_switch"),
         pytest.param("EEP/F6-01-01", id="generic_profile"),
     ],
@@ -159,6 +158,32 @@ async def test_other_device_is_added_with_the_release_timeout_of_its_profile(
 
     assert release_timeout(gateway) == 10.0
     assert release_timeout_entity(gateway).config_spec.default == 10.0
+
+
+async def test_switch_that_stays_where_it_is_put_reports_one_pressed_per_switching(
+    gateway, module: FakeESP3Module
+):
+    """An FS55E sends 0x76 at the top (b0) and 0x56 at the bottom (b1), never a release."""
+    events: list[tuple[str, str]] = []
+    gateway.add_observation_callback(
+        lambda o: (
+            events.append((o.entity, o.values[Observable.BUTTON_EVENT]))
+            if o.device == SENDER and Observable.BUTTON_EVENT in o.values
+            else None
+        )
+    )
+    gateway.add_device(SENDER, DEVICE_TYPES["ELTAKO/FS55E"])
+
+    for data in (0x76, 0x56, 0x76):
+        module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([data]), SENDER, 0x30))
+        # longer than the hold threshold of its profile, 0.4 s
+        await asyncio.sleep(0.5)
+
+    assert DEVICE_TYPES["ELTAKO/FS55E"].config == {
+        "hold_threshold": 0,
+        "release_timeout": 0,
+    }
+    assert events == [("b0", "pressed"), ("b1", "pressed"), ("b0", "pressed")]
 
 
 def test_config_of_a_product_fits_its_profile():

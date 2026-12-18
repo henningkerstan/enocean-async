@@ -23,10 +23,10 @@ CLICKED = "clicked"
 HELD = "held"
 
 HOLD_THRESHOLD = "hold_threshold"
-"""Config entity: seconds after which a press is a hold."""
+"""Config entity: seconds after which a press is a hold; 0 for no hold."""
 
 RELEASE_TIMEOUT = "release_timeout"
-"""Config entity: seconds after which a held button counts as released, if no release telegram arrives."""
+"""Config entity: seconds after which a held button counts as released, if no release telegram arrives; 0 for no timeout."""
 
 DEFAULT_HOLD_THRESHOLD = 0.4
 DEFAULT_RELEASE_TIMEOUT = 10.0
@@ -35,7 +35,7 @@ BUTTON_CONFIG_ENTITIES = (
     Entity(
         id=HOLD_THRESHOLD,
         config_spec=NumberRange(
-            min_value=0.1,
+            min_value=0.0,
             max_value=2.0,
             step=0.1,
             unit="s",
@@ -57,6 +57,10 @@ BUTTON_CONFIG_ENTITIES = (
 )
 """Config entities ``hold_threshold`` and ``release_timeout``; every profile with button events lists them.
 
+A ``hold_threshold`` of 0 means no hold: a press is never held, its release telegram makes it a click,
+and the release timeout does not apply, as it ends a hold. A switch whose rocker stays where it is put
+and that sends no release telegram then reports one ``pressed`` per switching.
+
 A ``release_timeout`` of 0 means no timeout: a button stays pressed until its release telegram comes,
 as needed for a switch or contact that stays closed, such as a key card in a card switch.
 """
@@ -72,15 +76,15 @@ class ButtonObserver(Observer):
     Provides timing-based state machine behavior for:
     - pressed: Initial press event (fires immediately on button press)
     - clicked: Short press (fires upon release if the hold threshold has not elapsed yet)
-    - held: Long press — emitted when hold threshold is exceeded while button is still pressed
+    - held: Long press — emitted when hold threshold is exceeded while button is still pressed (never with a threshold of 0)
     - released: Button released after a hold (fires on release telegram or after timeout)
     """
 
     _HOLD_THRESHOLD: float = DEFAULT_HOLD_THRESHOLD
-    """Time in seconds to consider a press as a "hold"; set from the config entity ``hold_threshold``."""
+    """Time in seconds to consider a press as a "hold"; 0 for no hold. Set from the config entity ``hold_threshold``."""
 
     _RELEASE_TIMEOUT: float = DEFAULT_RELEASE_TIMEOUT
-    """Time in seconds after which a button is considered released, if no release telegram was received; 0 for no timeout. Set from the config entity ``release_timeout``."""
+    """Time in seconds after which a button is considered released, if no release telegram was received; 0 for no timeout, and none with a hold threshold of 0. Set from the config entity ``release_timeout``."""
 
     _last_pressed_timestamps: dict[str, float] = field(default_factory=dict)
     """Timestamp of the last press event (for each button ID)."""
@@ -184,18 +188,21 @@ class ButtonObserver(Observer):
         self._last_pressed_timestamps[button_id] = current_time
         self._button_was_held[button_id] = False
 
-        # restart hold timer
+        # restart hold timer; with a threshold of 0 a press is never held
         if button_id in self._hold_timers:
             self._hold_timers[button_id].cancel()
-        self._hold_timers[button_id] = loop.call_later(
-            self._HOLD_THRESHOLD, self._emit_held, button_id
-        )
+            del self._hold_timers[button_id]
+        if self._HOLD_THRESHOLD > 0:
+            self._hold_timers[button_id] = loop.call_later(
+                self._HOLD_THRESHOLD, self._emit_held, button_id
+            )
 
-        # restart release timeout timer; with a timeout of 0 the button waits for its release telegram
+        # restart release timeout timer; with a timeout of 0 the button waits for its release telegram,
+        # and with a hold threshold of 0 there is no hold for the timeout to end
         if button_id in self._release_timers:
             self._release_timers[button_id].cancel()
             del self._release_timers[button_id]
-        if self._RELEASE_TIMEOUT > 0:
+        if self._RELEASE_TIMEOUT > 0 and self._HOLD_THRESHOLD > 0:
             self._release_timers[button_id] = loop.call_later(
                 self._RELEASE_TIMEOUT, self._emit_released, button_id
             )

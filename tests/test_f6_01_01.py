@@ -240,6 +240,23 @@ async def test_captured_long_press_of_an_f1t55e_is_held_and_released(gateway, mo
     assert events == [("button", "pressed"), ("button", "held"), ("button", "released")]
 
 
+async def test_push_button_without_hold_threshold_gives_pressed_and_clicked(
+    gateway, module
+):
+    """A hold threshold of 0 means no hold, also for a press longer than the default 0.4 s."""
+    events = button_events(gateway)
+    gateway.add_device(
+        SENDER, DEVICE_TYPES["ELTAKO/F1T55E"], config={"hold_threshold": 0}
+    )
+
+    module.receive(telegram(0x10, 0x20))
+    await asyncio.sleep(0.5)
+    module.receive(telegram(0x00, 0x20))
+    await settle()
+
+    assert events == [("button", "pressed"), ("button", "clicked")]
+
+
 # --- Eltako FNSN55EB, captured from a device on 2026-12-08 --------------------------------
 
 # An FNSN55EB-wg sends 0x10 with status 0x30 when a hand comes within reach and 0x00 with status
@@ -286,6 +303,7 @@ async def test_captured_press_after_a_press_of_an_fnsn55eb_releases_it_first(
 async def test_a_missed_release_of_an_fnsn55eb_is_ended_by_the_release_timeout(
     gateway, module
 ):
+    """When a user sets a release timeout; its catalog entry has none."""
     events = button_events(gateway)
     gateway.add_device(
         SENDER,

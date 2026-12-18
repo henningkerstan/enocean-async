@@ -103,7 +103,7 @@ gateway.add_device(address=device_address, device_type=...,
 gateway.set_device_config(device_address, "ramp_time", 5)
 
 # Rocker switches: when a press counts as held, and when a held button counts as released without a release telegram
-gateway.set_device_config(rocker_address, "hold_threshold", 0.6)  # seconds, default 0.4
+gateway.set_device_config(rocker_address, "hold_threshold", 0.6)  # seconds, default 0.4; 0 = no hold
 gateway.set_device_config(rocker_address, "release_timeout", 15)  # seconds, default 10; 0 = no timeout
 ```
 
