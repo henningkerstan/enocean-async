@@ -5,6 +5,12 @@
 ### New features
 - **Eltako FTAF temperature controllers with their night setback**: new variant `A5-10-06.ELTAKO.FTAF` for the controllers that send the telegram of the FTR family with data byte 3 in use. It reports the set point and temperature as `A5-10-06.ELTAKO` does, the night setback (0 to 5 K in steps of 1 K) as the new observable `night_setback` on the entity `night_setback`, and the confirmations of the FTAF55ED's contact (0x70 on, 0x50 off) as `switch_state` on the entity `heating`; a night setback code that Eltako's telegram list does not give, and any other RPS telegram, give no value. Their teach-in names `A5-10-06.ELTAKO`, so the catalog entry has to be picked by hand. Device catalog: `ELTAKO/FTAF55ED` (no night setback: it has a night temperature of its own), `ELTAKO/FTAF55D`, `ELTAKO/FTAF65D` and `ELTAKO/FTR65HS` (no `heating`: no manual tells whether they confirm their contact). Tested with telegrams captured from a controller that was an FTAF55ED by its send behaviour; its confirmations rest on its manual. Contributed by eltakoal (#50).
 
+### Improvements
+- **A hold threshold of 0 means no hold**: as a `release_timeout` of 0 means no timeout, a `hold_threshold` of 0 now means no hold (the config entity's minimum is now 0 instead of 0.1). A press is then never `held`, its release telegram makes it `clicked`, and the release timeout does not apply, since it ends a hold. Contributed by eltakoal (#51).
+
+### Bug fixes
+- **The Eltako FS55E and FNSN55EB reported button events they did not send**: the FS55E's rocker stays where it is put and sends no release telegram, but each switching was reported as `pressed`, then `held` and, after 10 s, `released`. It now has a `hold_threshold` and `release_timeout` of 0, and reports one `pressed` per switching. A hand held at an FNSN55EB for longer than 10 s was reported as `released` by the timeout, and its real release telegram was then ignored; it now has a `release_timeout` of 0. With a lost release telegram, an FNSN55EB stays `held` until the next hand. Device catalog: `ELTAKO/FS55E`, `ELTAKO/FNSN55EB`. Contributed by eltakoal (#51).
+
 ## [0.20.7] — 2026-12-14
 
 ### New features
