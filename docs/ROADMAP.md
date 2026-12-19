@@ -16,42 +16,24 @@ modules through `serialx`). Out of scope:
 - ERP2 profiles (F6-02-04, F6-04-02, F6-10-01).
 - D1 (manufacturer-specific) profiles, unless someone brings a concrete device.
 - A5-13-03 to A5-13-06 (date, time, sun position and location from weather stations).
+- A5-12-04 and A5-12-05 (fridge sensors with weight and egg slots).
 
-## 1. Toward a stable API (1.0)
+## 1. Documentation
 
-- **Gateway tests**: test the error, reconnect, teach-in and sending paths of the gateway through
-  the public API. Mostly done.
-- **Contract tests** for the API that Home Assistant's EnOcean integration uses (`Gateway`
-  methods, `DeviceSpec`, `Observation`, entity types, observable names), so that changes to it
-  are deliberate.
-- **Deprecations instead of breaking changes** from then on, then 1.0.
-
-## 2. Documentation
-
-- Network modules: document the URLs the gateway accepts (`socket://host:port`, `rfc2217://`,
-  `esphome://`).
-- State the scope (above) in the README.
 - A generated EEP reference (fields, units, ranges, observables and entities per profile), built
   from the library's own specifications like [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md).
-- A `SECURITY.md` that says how to report a vulnerability.
 
-## 3. Profiles that need no new observables
+## 2. Profiles that need no new observables
 
 Sensors whose values map to observables the library already has. Each needs checking field by
 field against the EEP and tests; they go in batches by family.
 
 | Family | Profiles |
 |---|---|
-| Temperature and humidity, CO2 | A5-04-04, A5-09-08, A5-09-09 |
 | Occupancy | A5-07-02 |
-| Metering | A5-12-04, A5-12-05 |
-| Weather | A5-13-07 (wind), A5-13-08 (rain) |
 | Contacts and windows | A5-14-01, A5-14-02, A5-14-03, A5-14-04, A5-14-06 |
-| Digital inputs | A5-30-02, A5-30-05, A5-30-06 |
-| Multisensors, leak | D2-14-00, D2-14-24, D2-14-53, D2-14-54 |
-| Switches and buttons | F6-02-03, F6-03-01, F6-03-02 (four rockers), D2-03-0A (single push button) |
 
-## 4. Profiles that need new observables
+## 3. Profiles that need new observables
 
 These need a short design decision on the new observables first, then the profiles are quick.
 Each new observable also needs a mapping in Home Assistant's EnOcean integration.
@@ -59,9 +41,11 @@ Each new observable also needs a mapping in Home Assistant's EnOcean integration
 - Observables `smoke`, `key_card` (or a more general one) and `lock_state`.
 - F6-05-02 (smoke detector) and F6-04-01 (key card switch).
 - A5-14-07 and A5-14-08 (door contact with lock state, with vibration).
-- Later, for the D2-14-5x multisensors and others: pressure, particulate matter, noise, CO.
+- A5-13-08 (rain sensor with rainfall) and D2-03-0A (single push button with double press and
+  battery level).
+- Later, for the D2-14-5x multisensors and others: particulate matter, noise, CO.
 
-## 5. Larger profiles
+## 4. Larger profiles
 
 - D2-14-30 (smoke detector with air quality).
 - D2-06-01 (multisensor window handle, several message types).
@@ -69,7 +53,7 @@ Each new observable also needs a mapping in Home Assistant's EnOcean integration
 - More A5-38-08 central commands (setpoint shift, HVAC, fan, blinds), as far as actuators use them.
 - D2-41-00 (luminaires with status, sensor and maintenance data); needs someone who owns one.
 
-## 6. Secure telegrams (experimental)
+## 5. Secure telegrams (experimental)
 
 Receive, decrypt and authenticate secure telegrams in software, as an opt-in feature. Devices
 without a key behave exactly as today. The detailed plan is in
@@ -96,16 +80,15 @@ the gateway, then the security teach-in.
 - Keys sent encrypted with a pre-shared key during the security teach-in.
 - Secure UTE and 4BS teach-in of devices other than switches.
 
-**Not planned for now**: sending secure telegrams (needs actuator hardware), decryption inside the
-module, and ESP2 modules (their protocol does not carry secure telegrams).
+**Not planned for now**: sending secure telegrams (needs actuator hardware) and ESP2 modules (their protocol does not carry secure telegrams).
 
-## 7. Other large features
+## 6. Other large features
 
 - **Telegram chaining**: messages longer than one telegram, receiving and sending.
 - **Heating valves** A5-20-04 and A5-20-06, building on the command direction of A5-20-01.
 - **Ventilation units and heaters** D2-50 and D2-33-00 (need chaining); needs someone who owns one.
 
-## In progress elsewhere
+## Documented elsewhere
 
 - FSB61 roller shutters: position from travel time (#12), second motor speed (#13).
 
