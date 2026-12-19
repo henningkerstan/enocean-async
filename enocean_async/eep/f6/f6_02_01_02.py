@@ -106,9 +106,6 @@ EEP_F6_02_02 = SimpleProfileSpecification(
     entities=_F6_02_ENTITIES,
 )
 
-# F6-02-03 gives the whole data byte as one field with four values: 0x30 (A0: automatic mode),
-# 0x10 (AI: manual mode, toggling the light), 0x70 (B0: dim up) and 0x50 (BI: dim down). These
-# are the codes of the buttons A0, AI, B0 and BI pressed in F6-02-01, which reads them as well.
 EEP_F6_02_03 = SimpleProfileSpecification(
     eep=EEP("F6-02-03"),
     name="Light control – application style 1",
