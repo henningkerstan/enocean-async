@@ -84,12 +84,17 @@ def _parser_for(
 async def detect_serial_protocol(port: str) -> SerialProtocol | None:
     """Return the serial protocol the EnOcean module on the port speaks, or ``None`` if no module answers.
 
+    The port can also be the URL of a module reachable over the network, as for the gateway. Over ``socket://`` the bridge sets the baudrate; it has to be the one of the module's serial protocol (57600 for ESP3, 9600 for ESP2).
+
     The port is opened once. Each serial protocol is tried at its own baudrate by asking the module for its base ID; ESP3 first, then ESP2. A port that cannot be opened, does not open within two seconds, or fails while the module is being asked, counts as "no module".
 
     Opening the port once matters: on a port whose output never reaches a module, the operating system can hold a close for about 30 seconds, and a second open waits behind it. The same happens to a detection that follows another one on such a port; it gives up after two seconds, and the port is closed again as soon as it has opened. Until then, further detections on that port report no module at once.
     """
+    # for log messages: a URL's secrets replaced
+    redacted_port = serialx.redact_uri(port)
+
     if port in _ports_in_use:
-        _LOGGER.debug(f"{port} is still being opened by an earlier detection.")
+        _LOGGER.debug(f"{redacted_port} is still being opened by an earlier detection.")
         return None
 
     loop = asyncio.get_running_loop()
@@ -107,13 +112,13 @@ async def detect_serial_protocol(port: str) -> SerialProtocol | None:
         _close_when_opened(port, open_task)
         raise
     if not done:
-        _LOGGER.debug(f"{port} did not open within {_OPEN_TIMEOUT} s.")
+        _LOGGER.debug(f"{redacted_port} did not open within {_OPEN_TIMEOUT} s.")
         _close_when_opened(port, open_task)
         return None
     try:
         transport, _ = open_task.result()
     except Exception as e:
-        _LOGGER.debug(f"Cannot open {port} to detect the serial protocol: {e}")
+        _LOGGER.debug(f"Cannot open {redacted_port} to detect the serial protocol: {e}")
         return None
 
     detected: SerialProtocol | None = None
@@ -135,14 +140,14 @@ async def detect_serial_protocol(port: str) -> SerialProtocol | None:
                 async with asyncio.timeout(_ANSWER_TIMEOUT):
                     await probe.ok_received.wait()
             except TimeoutError:
-                _LOGGER.debug(f"No {protocol} module answered on {port}.")
+                _LOGGER.debug(f"No {protocol} module answered on {redacted_port}.")
                 continue
 
             detected = protocol
             break
     except OSError as e:
         # e.g. the module was unplugged during the detection
-        _LOGGER.debug(f"Serial port {port} failed during the detection: {e}")
+        _LOGGER.debug(f"Serial port {redacted_port} failed during the detection: {e}")
     finally:
         transport.close()
 
@@ -153,7 +158,7 @@ async def detect_serial_protocol(port: str) -> SerialProtocol | None:
                 await asyncio.shield(transport.wait_closed())
         except TimeoutError:
             _LOGGER.debug(
-                f"Serial port {port} was not released within {_PORT_RELEASE_TIMEOUT} s."
+                f"Serial port {redacted_port} was not released within {_PORT_RELEASE_TIMEOUT} s."
             )
 
     return detected

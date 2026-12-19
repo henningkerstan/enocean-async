@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.20.9-dev0] — 2026-12-19
+
+### Bug fixes
+- **Secrets of a network module's URL in log messages**: the gateway and `detect_serial_protocol()` put the port into their log messages and into the `ConnectionError` of a failed start, and so the key of an ESPHome serial proxy (`esphome://…?key=…`, also `password` and `noise_psk`) as well. These are now replaced with `REDACTED`.
+
+### Improvements
+- **Network modules documented**: the port can be the URL of a module behind a serial-to-network bridge such as ser2net (`socket://`, `rfc2217://`), which serialx opens; tested with an ESP3 module, including the detection. The README's new section "Network modules" says what the bridge needs; it also has a new section "Scope". serialx 1.12.0 or later is required (was 1.11.0).
+
 ## [0.20.8] — 2026-12-19
 
 ### New features

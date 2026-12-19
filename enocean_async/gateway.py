@@ -276,7 +276,7 @@ class Gateway:
         """Create an instance of an EnOcean gateway that connects to the supplied port and processes incoming packets.
 
         Args:
-            port: The serial port of the EnOcean module.
+            port: The serial port of the EnOcean module, or the URL of a module reachable over the network, which serialx opens (e.g. ``socket://`` or ``rfc2217://``). Secrets in the URL's query (``key``, ``password``, ``noise_psk``) are left out of log messages and exceptions.
             baudrate: The baudrate of the serial connection. Defaults to the baudrate the serial protocol specifies (57600 for ESP3, 9600 for ESP2).
             protocol: The serial protocol the EnOcean module speaks. Defaults to ESP3.
         """
@@ -284,10 +284,14 @@ class Gateway:
         self._logger = logging.getLogger(__name__)
         from enocean_async import __version__
 
-        self._logger.info(f"enocean-async v{__version__} Gateway init on {port}.")
-
         # serial connection, transport and protocol parameters
         self.__port: str = port
+        self.__redacted_port: str = serialx.redact_uri(port)
+        """The port for log messages and exceptions: a URL's secrets replaced."""
+
+        self._logger.info(
+            f"enocean-async v{__version__} Gateway init on {self.__redacted_port}."
+        )
         self.__serial_protocol: SerialProtocol = SerialProtocol(protocol)
         self.__baudrate: int = (
             baudrate
@@ -496,7 +500,7 @@ class Gateway:
             self.__transport.close()
             self.__transport = None
             self._logger.info(
-                f"Serial connection to EnOcean module on {self.__port} closed"
+                f"Serial connection to EnOcean module on {self.__redacted_port} closed"
             )
 
     async def __disconnect_and_wait(self) -> None:
@@ -514,7 +518,7 @@ class Gateway:
                 await asyncio.shield(transport.wait_closed())
         except TimeoutError:
             self._logger.debug(
-                f"Serial port {self.__port} was not released within {_PORT_RELEASE_TIMEOUT} s."
+                f"Serial port {self.__redacted_port} was not released within {_PORT_RELEASE_TIMEOUT} s."
             )
 
     async def start(self, auto_reconnect: bool = True) -> None:
@@ -548,15 +552,15 @@ class Gateway:
             )
 
             self._logger.info(
-                f"Successfully connected to EnOcean module on {self.__port} at baudrate {self.__baudrate}"
+                f"Successfully connected to EnOcean module on {self.__redacted_port} at baudrate {self.__baudrate}"
             )
         except Exception as e:
             self._logger.warning(
-                f"Failed to connect to EnOcean module on {self.__port} at baudrate {self.__baudrate}: {e}."
+                f"Failed to connect to EnOcean module on {self.__redacted_port} at baudrate {self.__baudrate}: {e}."
             )
             self.__disconnect()
             raise ConnectionError(
-                f"Failed to connect to EnOcean module on {self.__port} at baudrate {self.__baudrate}: {e}"
+                f"Failed to connect to EnOcean module on {self.__redacted_port} at baudrate {self.__baudrate}: {e}"
             )
 
         # 2. read the base ID, also if it is known from an earlier start: a module must answer, and
@@ -566,11 +570,11 @@ class Gateway:
             base_id, remaining_write_cycles = await self.__read_base_id()
         except Exception as e:
             self._logger.warning(
-                f"Failed to fetch base ID from EnOcean module on {self.__port}: {e}. Connection will be closed."
+                f"Failed to fetch base ID from EnOcean module on {self.__redacted_port}: {e}. Connection will be closed."
             )
             await self.__disconnect_and_wait()
             raise ConnectionError(
-                f"Failed to fetch base ID from EnOcean module on {self.__port}: {e}"
+                f"Failed to fetch base ID from EnOcean module on {self.__redacted_port}: {e}"
             )
 
         # 3. read the version info (as the base ID); if this fails, the connection is likely unusable and we close it immediately instead of leaving it open in a broken state
@@ -578,16 +582,16 @@ class Gateway:
             version_info = await self.__read_version_info()
         except Exception as e:
             self._logger.warning(
-                f"Failed to fetch version info from EnOcean module on {self.__port}: {e}. Connection will be closed."
+                f"Failed to fetch version info from EnOcean module on {self.__redacted_port}: {e}. Connection will be closed."
             )
             await self.__disconnect_and_wait()
             raise ConnectionError(
-                f"Failed to fetch version info from EnOcean module on {self.__port}: {e}"
+                f"Failed to fetch version info from EnOcean module on {self.__redacted_port}: {e}"
             )
 
         if self.__base_id is not None and base_id != self.__base_id:
             self._logger.warning(
-                f"The EnOcean module on {self.__port} has another base ID than before ({self.__base_id} → {base_id}), e.g. another module: "
+                f"The EnOcean module on {self.__redacted_port} has another base ID than before ({self.__base_id} → {base_id}), e.g. another module: "
                 "the sender slots of the devices belong to the old base ID, so the module refuses to send from them."
             )
         self.__base_id = base_id

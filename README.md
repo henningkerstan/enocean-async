@@ -1,5 +1,5 @@
 # enocean-async
-A light-weight, asynchronous, fully typed Python library for communicating with EnOcean devices over a USB gateway. Based on [serialx](https://pypi.org/project/serialx/) and the [EnOcean Serial Protocol Version 3 (ESP3)](https://www.enocean.com/wp-content/uploads/Knowledge-Base/EnOceanSerialProtocol3-1.pdf). Modules which speak the older ESP2 are supported as well, see [ESP2 modules](#esp2-modules).
+A light-weight, asynchronous, fully typed Python library for communicating with EnOcean devices through a USB gateway or a module on the network. Based on [serialx](https://pypi.org/project/serialx/) and the [EnOcean Serial Protocol Version 3 (ESP3)](https://www.enocean.com/wp-content/uploads/Knowledge-Base/EnOceanSerialProtocol3-1.pdf). Modules which speak the older ESP2 are supported as well, see [ESP2 modules](#esp2-modules).
 
 ## At a glance
 
@@ -189,6 +189,24 @@ Limitations of ESP2:
 - The sender of a telegram must be in the base ID range of the module (base ID … base ID+127). Observed with the Eltako FAM-USB: another base address is refused with an error, and any other address is replaced by the module's own EURID.
 
 
+## Network modules
+The port can also be the URL of a module that is reachable over the network through a serial-to-network bridge such as ser2net. [serialx](https://puddly.github.io/serialx/) opens the URL. Tested with an ESP3 USB module behind ser2net, including `detect_serial_protocol()`:
+
+```python
+gateway = Gateway("socket://192.0.2.10:3333")  # raw TCP
+gateway = Gateway("rfc2217://192.0.2.10:3333")  # Telnet with RFC 2217
+```
+
+- With `socket://` the bridge sets the baudrate: set it to 57600 for an ESP3 module and 9600 for an ESP2 module. With `rfc2217://` the gateway passes its baudrate to the bridge.
+- The bridge has to give the module to one connection at a time and release it when the connection closes, as ser2net does. socat with `fork` does not: after `detect_serial_protocol()` its earlier connection still holds the port, and the gateway's start fails.
+- Not tested: ESP2 modules over the network, and the other URLs serialx opens, such as the serial proxy of an ESPHome device (`esphome://`, needs `serialx[esphome]`). Secrets in such a URL (`key`, `password`, `noise_psk`) are replaced with `REDACTED` in the gateway's log messages and exceptions. Reports are welcome.
+
+## Scope
+enocean-async talks to EnOcean devices over the radio, through an EnOcean module that speaks ESP3 or ESP2. It does not cover:
+- the functions of a master on the wired Eltako bus (Series 14): polling the bus, and reading or writing the memory of bus devices or an FAM14, as PCT14 does. Whether a bus gateway such as the FGW14-USB passes telegrams to the gateway with `SerialProtocol.ESP2` has not been tested;
+- the manufacturer-specific D1 profiles.
+
+
 ## What works
 - Full receive pipeline: raw serial bytes → ESP3 → ERP1 → EEP decode → observers → `Observation` callbacks
 - ESP2 modules (e.g. Eltako FAM-USB): receiving and sending RPS, 1BS and 4BS telegrams, receiving VLD, UTE and SIGNAL telegrams the module passes, base ID and firmware version retrieval (see [ESP2 modules](#esp2-modules))
@@ -308,3 +326,8 @@ This library has one dependency:
 Copyright 2026 Henning Kerstan and contributors
 
 Licensed under the Apache License, Version 2.0 (the "License"). See [LICENSE](./LICENSE) file for details.
+
+### EnOcean Equipment Profiles
+The profiles are implemented from the EnOcean Equipment Profiles (EEP) of the [EnOcean Alliance](https://www.enocean-alliance.org/specifications/). According to the notice in each profile document, the EEP are free for non-commercial purposes, but "no part of this specification may be used in development of a product or service for sale without being a participant or promoter member of the EnOcean Alliance and/or joint owner of the appropriate joint IPR."
+
+The Apache License covers the code of this library; it cannot grant rights in the specification. If you develop a product or service for sale with this library, check these terms with the EnOcean Alliance.
