@@ -57,6 +57,8 @@ class Observable(str, Enum):
     VOC_INDEX = ("voc_index", None, _S)  # an index of the VOC level, without unit
     ILLUMINATION = ("illumination", "lx", _S)
     ATMOSPHERIC_PRESSURE = ("atmospheric_pressure", "hPa", _S)
+    # accumulated since the device started; a sensor of state class total_increasing
+    PRECIPITATION = ("precipitation", "mm", _S)
     # along one axis; the entity names the axis (e.g. acceleration_x)
     ACCELERATION = ("acceleration", "g", _S)
     ACCELERATION_STATUS = (
@@ -96,25 +98,39 @@ class Observable(str, Enum):
     )
 
     # Button / occupancy / contact
+    # press and release of a switch, as its telegrams report them; clicked and held are
+    # inferred by the library from the time between the two
     BUTTON_EVENT = (
         "button_event",
         None,
         _E,
         ["pressed", "clicked", "held", "released"],
     )
+    # the press as the device classifies it and reports it in one telegram
+    BUTTON_GESTURE = (
+        "button_gesture",
+        None,
+        _E,
+        ["clicked", "double_clicked", "held", "released"],
+    )
     CONTACT_STATE = ("contact_state", None, _B)  # True = open
     DAY_NIGHT = ("day_night", None, _B)  # True = day
     OCCUPANCY_BUTTON = ("occupancy_button", None, _B)  # True = pressed / occupied
     OCCUPANCY = ("occupancy", None, _B)  # True = occupied (a presence detector)
+    KEY_CARD_INSERTED = ("key_card_inserted", None, _B)  # True = card inserted
+    UNLOCKED = ("unlocked", None, _B)  # True = unlocked (Home Assistant's lock: on)
 
     # Detectors
     WATER_DETECTED = ("water_detected", None, _B)  # True = water / leakage
+    SMOKE_DETECTED = ("smoke_detected", None, _B)  # True = smoke
     VIBRATION = ("vibration", None, _B)  # True = vibration detected
     RAIN = ("rain", None, _B)  # True = rain
     ALARM_ARMED = ("alarm_armed", None, _B)  # True = alarm readiness switched on
 
     # Power supply of the device
     BATTERY_LOW = ("battery_low", None, _B)  # True = battery low
+    # remaining charge, as a profile reports it
+    BATTERY_LEVEL = ("battery_level", "%", _S)
     # ... as a device reports it in SIGNAL telegrams, whatever its EEP
     ENERGY_LEVEL = ("energy_level", "%", _S)  # 0 = last message before power loss
     BACKUP_BATTERY_LEVEL = ("backup_battery_level", "%", _S)

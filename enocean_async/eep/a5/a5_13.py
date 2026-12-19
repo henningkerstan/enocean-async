@@ -219,3 +219,78 @@ EEP_A5_13_07 = SimpleProfileSpecification(
         Entity(id="battery_low", observables=frozenset({Observable.BATTERY_LOW})),
     ],
 )
+
+# A5-13-08: the device counts rain drops since it started and sends the count with a
+# correction of up to ±3.9 %; the rainfall is count × 0.6875 mm × (1 ± correction), as the
+# profile gives it. A correction of 40...63 is reserved and gives no rainfall.
+_MM_PER_DROP = 0.6875
+_RAINFALL_ADJUST_MAX = 39  # 3.9 %
+
+
+def _resolve_precipitation(
+    raw: dict, _scaled: dict, _config: dict
+) -> ValueWithContext | None:
+    """Give the rainfall in mm from the drop count and its correction."""
+    adjust = raw.get("RFA", _RAINFALL_ADJUST_MAX + 1)
+    if adjust > _RAINFALL_ADJUST_MAX:
+        return None
+    sign = 1 if raw.get("RAS") == 1 else -1
+    return ValueWithContext(
+        name="Rainfall",
+        value=raw["RFC"] * _MM_PER_DROP * (1 + sign * adjust / 1000),
+        unit="mm",
+    )
+
+
+EEP_A5_13_08 = SimpleProfileSpecification(
+    eep=EEP("A5-13-08"),
+    name="Rain sensor",
+    datafields=[
+        EEPDataField(
+            id="RAS",
+            name="Rainfall adjust sign",
+            offset=1,
+            size=1,
+            range_enum={0: "Negative", 1: "Positive"},
+        ),
+        EEPDataField(
+            id="RFA",
+            name="Rainfall adjust",
+            offset=2,
+            size=6,
+            range_min=0,
+            range_max=_RAINFALL_ADJUST_MAX,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 3.9,
+            unit_fn=lambda _: "%",
+        ),
+        EEPDataField(
+            id="RFC",
+            name="Rainfall count",
+            offset=8,
+            size=16,
+            range_min=0,
+            range_max=65535,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 65535.0,
+        ),
+        EEPDataField(
+            id="BS",
+            name="Battery status",
+            offset=31,
+            size=1,
+            range_enum={0: "Battery okay", 1: "Battery low"},
+            observable=Observable.BATTERY_LOW,
+            true_values=frozenset({1}),
+        ),
+    ],
+    semantic_resolvers={Observable.PRECIPITATION: _resolve_precipitation},
+    observers=[
+        scalar_factory(Observable.PRECIPITATION),
+        scalar_factory(Observable.BATTERY_LOW),
+    ],
+    entities=[
+        Entity(id="precipitation", observables=frozenset({Observable.PRECIPITATION})),
+        Entity(id="battery_low", observables=frozenset({Observable.BATTERY_LOW})),
+    ],
+)

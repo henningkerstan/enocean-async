@@ -180,7 +180,7 @@ class Entity:
 
         1. Actuator types driven by specific Instructables (DIMMER, FAN, SWITCH, COVER, VALVE,
            CLIMATE).
-        2. Physical button event (identified by ``Observable.BUTTON_EVENT``).
+        2. Physical button event (``Observable.BUTTON_EVENT`` or ``BUTTON_GESTURE``).
         3. ``CONFIG_ENUM`` — ``config_spec`` is an ``EnumOptions`` instance.
         4. ``CONFIG_NUMBER`` — ``config_spec`` is a ``NumberRange`` instance.
         5. ``TRIGGER`` — entity has outbound actions but no observables.
@@ -201,7 +201,7 @@ class Entity:
             return EntityType.VALVE
         if Instructable.SET_VALVE_SETPOINT in act:
             return EntityType.CLIMATE
-        if Observable.BUTTON_EVENT in obs:
+        if Observable.BUTTON_EVENT in obs or Observable.BUTTON_GESTURE in obs:
             return EntityType.BUTTON
         if isinstance(self.config_spec, EnumOptions):
             return EntityType.CONFIG_ENUM

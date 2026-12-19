@@ -209,3 +209,41 @@ def test_a5_13_07_wind_direction_in_degrees(data: str, point: str, degrees: floa
     assert message.values[Observable.WIND_DIRECTION].unit == "°"
     # the two wind speeds share their observable, so it has no single value
     assert Observable.WIND_SPEED not in message.values
+
+
+# --- A5-13-08: rain sensor, rainfall = count × 0.6875 mm × (1 ± correction) -----------------
+
+A5_13_08 = EEP("A5-13-08")
+
+
+# DB3.6 = sign of the correction, DB3.5...0 = correction (0...39 for 0...3.9 %),
+# DB2...DB1 = drop count, DB0.0 = battery low
+@pytest.mark.parametrize(
+    ("data", "rainfall", "battery_low"),
+    [
+        # the example of the profile: count 10, correction +2.6 %
+        pytest.param("5A000A08", 7.05375, False, id="example_of_the_profile"),
+        pytest.param("2703E809", 1000 * 0.6875 * 0.961, True, id="negative_correction"),
+        pytest.param("00000008", 0.0, False, id="no_rain"),
+        pytest.param("40FFFF08", 65535 * 0.6875, False, id="highest_count"),
+        pytest.param("DA000A08", 7.05375, False, id="unused_bit_ignored"),
+    ],
+)
+async def test_a5_13_08_rainfall(data: str, rainfall: float, battery_low: bool):
+    assert await observe(A5_13_08, data) == {
+        "precipitation": pytest.approx(rainfall),
+        "battery_low": battery_low,
+    }
+
+
+def test_a5_13_08_reserved_correction_gives_no_rainfall():
+    message = EEPHandler(EEP_SPECIFICATIONS[A5_13_08]).decode(telegram("28000A08"))
+
+    assert Observable.PRECIPITATION not in message.values
+    assert message.values[Observable.BATTERY_LOW].value is False
+
+
+def test_a5_13_08_rainfall_is_in_mm():
+    message = EEPHandler(EEP_SPECIFICATIONS[A5_13_08]).decode(telegram("5A000A08"))
+
+    assert message.values[Observable.PRECIPITATION].unit == "mm"

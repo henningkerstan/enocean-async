@@ -229,7 +229,10 @@ These entries cover any device implementing the given EEP.
 | A5-13-01 | Weather station | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain`, `day_night` | — |
 | A5-13-01.ELTAKO | Weather station (Eltako FWS61) | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain` | — |
 | A5-13-07 | Wind sensor | `wind_speed`, `wind_speed_maximum`, `wind_direction`, `battery_low` | — |
+| A5-13-08 | Rain sensor | `precipitation`, `battery_low` | — |
 | A5-14-05 | Vibration/tilt sensor, supply voltage monitor | `supply_voltage`, `vibration` | — |
+| A5-14-07 | Dual door contact with states open/closed and locked/unlocked, supply voltage monitor | `supply_voltage`, `contact_state`, `unlocked` | — |
+| A5-14-08 | Dual door contact with states open/closed and locked/unlocked, supply voltage monitor and vibration detection | `supply_voltage`, `contact_state`, `unlocked`, `vibration` | — |
 | A5-14-09 | Window/door sensor with states open/closed/tilt, supply voltage monitor | `supply_voltage`, `window_state` | — |
 | A5-14-0A | Window/door sensor with states open/closed/tilt, supply voltage monitor and vibration detection | `supply_voltage`, `window_state`, `vibration` | — |
 | A5-20-01 | HVAC component – battery powered actuator (BI-DIR) | `valve_position`, `temperature`, `climate`, `valve_service` | `set_valve_position`, `set_valve_setpoint`, `set_valve_service` |
@@ -270,6 +273,7 @@ These entries cover any device implementing the given EEP.
 | D2-01-14 | Electronic switches and dimmers with local control – Type 0x14 – 8 channels, switching | `ch1_switch_state`, `ch1_error_level`, `ch2_switch_state`, `ch2_error_level`, `ch3_switch_state`, `ch3_error_level`, `ch4_switch_state`, `ch4_error_level`, `ch5_switch_state`, `ch5_error_level`, `ch6_switch_state`, `ch6_error_level`, `ch7_switch_state`, `ch7_error_level`, `ch8_switch_state`, `ch8_error_level`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-01-15 | Electronic switches and dimmers with local control – Type 0x15 – 4 channels, switching | `ch1_switch_state`, `ch1_error_level`, `ch2_switch_state`, `ch2_error_level`, `ch3_switch_state`, `ch3_error_level`, `ch4_switch_state`, `ch4_error_level`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-01-16 | Electronic switches and dimmers with local control – Type 0x16 – 2 channels, dimming with configurable limits | `ch1_switch_state`, `ch1_error_level`, `ch1_output_value`, `ch2_switch_state`, `ch2_error_level`, `ch2_output_value`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
+| D2-03-0A | Push button – single button | `button`, `battery_level` | — |
 | D2-05-00 | Blinds control for position and angle – Type 0x00 – 1 channel | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
 | D2-05-01 | Blinds control for position and angle – Type 0x01 – 4 channels | `ch1_cover` (angle, cover_state, position), `ch2_cover` (angle, cover_state, position), `ch3_cover` (angle, cover_state, position), `ch4_cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
 | D2-05-02 | Blinds control for position and angle – Type 0x02 – 1 channel, reduced command set | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle` |
@@ -315,7 +319,9 @@ These entries cover any device implementing the given EEP.
 | F6-02-03 | Light control – application style 1 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | F6-03-01 | Light and blind control – application style 1 | `a0`, `a1`, `b0`, `b1`, `c0`, `c1`, `d0`, `d1`, `hold_threshold`, `release_timeout` | — |
 | F6-03-02 | Light and blind control – application style 2 | `a0`, `a1`, `b0`, `b1`, `c0`, `c1`, `d0`, `d1`, `hold_threshold`, `release_timeout` | — |
+| F6-04-01 | Key card activated switch | `key_card_inserted` | — |
 | F6-05-01 | Liquid leakage sensor (mechanic harvester) | `water_detected` | — |
 | F6-05-01.ELTAKO | Liquid leakage sensor (Eltako FWS81) | `water_detected` | — |
+| F6-05-02 | Smoke detector | `smoke_detected`, `battery_low` | — |
 | F6-10-00 | Window handle | `window_state` | — |
 | F6-10-00.ELTAKO | Window handle (Eltako FFG7B and others) | `window_state` | — |
