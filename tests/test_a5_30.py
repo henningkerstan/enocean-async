@@ -6,6 +6,7 @@ from enocean_async import EEP, EURID, Observable
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
+from enocean_async.eep.message import EEPMessage
 from enocean_async.protocol.erp1.fourbs import FourBSTeachInTelegram
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
@@ -13,10 +14,20 @@ from enocean_async.protocol.erp1.telegram import ERP1Telegram
 SENDER = EURID("01:02:03:04")
 
 
-def decode(eep: str, data: str) -> dict:
+def message(eep: str, data: str) -> EEPMessage:
     telegram = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
-    message = EEPHandler(EEP_SPECIFICATIONS[EEP(eep)]).decode(telegram)
-    return {observable: value.value for observable, value in message.values.items()}
+    return EEPHandler(EEP_SPECIFICATIONS[EEP(eep)]).decode(telegram)
+
+
+def values(eep: str, data: str) -> dict:
+    """The observable values of a telegram, by observable."""
+    return {o: v.value for o, v in message(eep, data).values.items()}
+
+
+def fields(eep: str, data: str, names: tuple[str, ...]) -> dict:
+    """The decoded values of the named fields of a telegram, by field ID."""
+    decoded = message(eep, data).decoded
+    return {name: decoded[name].value for name in names}
 
 
 @pytest.mark.parametrize(
@@ -29,9 +40,7 @@ def decode(eep: str, data: str) -> dict:
     ],
 )
 def test_a5_30_01_contact_and_battery(data: str, is_open: bool, battery_low: bool):
-    values = decode("A5-30-01", data)
-
-    assert values == {
+    assert values("A5-30-01", data) == {
         Observable.CONTACT_STATE: is_open,
         Observable.BATTERY_LOW: battery_low,
     }
@@ -46,7 +55,7 @@ def test_a5_30_01_contact_and_battery(data: str, is_open: bool, battery_low: boo
     ],
 )
 def test_a5_30_02_contact(data: str, is_open: bool):
-    assert decode("A5-30-02", data) == {Observable.CONTACT_STATE: is_open}
+    assert values("A5-30-02", data) == {Observable.CONTACT_STATE: is_open}
 
 
 @pytest.mark.parametrize(
@@ -57,21 +66,20 @@ def test_a5_30_02_contact(data: str, is_open: bool):
     ],
 )
 def test_a5_30_03_temperature(data: str, temperature: float):
-    values = decode("A5-30-03", data)
-
-    assert values == {Observable.TEMPERATURE: pytest.approx(temperature)}
+    assert values("A5-30-03", data) == {
+        Observable.TEMPERATURE: pytest.approx(temperature)
+    }
 
 
 def test_a5_30_03_inputs_are_decoded_but_not_interpreted():
-    telegram = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex("00001508"), SENDER)
-
-    message = EEPHandler(EEP_SPECIFICATIONS[EEP("A5-30-03")]).decode(telegram)
-
-    assert {
-        field: message.decoded[field].value
-        for field in ("WA0", "DI3", "DI2", "DI1", "DI0")
-    } == {"WA0": "High", "DI3": "Low", "DI2": "High", "DI1": "Low", "DI0": "High"}
-    assert set(message.values) == {Observable.TEMPERATURE}
+    assert fields("A5-30-03", "00001508", ("WA0", "DI3", "DI2", "DI1", "DI0")) == {
+        "WA0": "High",
+        "DI3": "Low",
+        "DI2": "High",
+        "DI1": "Low",
+        "DI0": "High",
+    }
+    assert set(values("A5-30-03", "00001508")) == {Observable.TEMPERATURE}
 
 
 @pytest.mark.parametrize(
@@ -84,9 +92,7 @@ def test_a5_30_03_inputs_are_decoded_but_not_interpreted():
     ],
 )
 def test_fsm60b_a5_30_03_reports_water(data: str, water: bool):
-    values = decode("A5-30-03.ELTAKO.FSM60B", data)
-
-    assert values == {Observable.WATER_DETECTED: water}
+    assert values("A5-30-03.ELTAKO.FSM60B", data) == {Observable.WATER_DETECTED: water}
 
 
 @pytest.mark.parametrize(
@@ -100,9 +106,7 @@ def test_fsm60b_a5_30_03_reports_water(data: str, water: bool):
 def test_fsm60b_a5_30_01_reports_water_and_battery(
     data: str, water: bool, battery_low: bool
 ):
-    values = decode("A5-30-01.ELTAKO.FSM60B", data)
-
-    assert values == {
+    assert values("A5-30-01.ELTAKO.FSM60B", data) == {
         Observable.WATER_DETECTED: water,
         Observable.BATTERY_LOW: battery_low,
     }
@@ -134,11 +138,11 @@ def test_fsm60b_a5_30_01_reports_water_and_battery(
 )
 def test_fsm60b_telegrams_of_a_device(eep: str, data: str, water: bool):
     """The listed A5-30-03 variant reads the water state of either jumper setting."""
-    assert decode(eep, data)[Observable.WATER_DETECTED] is water
+    assert values(eep, data)[Observable.WATER_DETECTED] is water
 
 
 def test_fsm60b_battery_of_a_device_is_not_low():
-    assert decode("A5-30-01.ELTAKO.FSM60B", "0090000E")[Observable.BATTERY_LOW] is False
+    assert values("A5-30-01.ELTAKO.FSM60B", "0090000E")[Observable.BATTERY_LOW] is False
 
 
 @pytest.mark.parametrize(
@@ -174,3 +178,93 @@ def test_fsm60b_is_listed_with_its_factory_setting():
         and d.eep == EEP("A5-30-03.ELTAKO.FSM60B")
         for d in DEVICE_TYPES.values()
     )
+
+
+def entity_ids(eep: str) -> set[str]:
+    return {entity.id for entity in EEP_SPECIFICATIONS[EEP(eep)].entities}
+
+
+# --- A5-30-04: 3 digital inputs and an 8-bit value, not interpreted ------------------------
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        pytest.param(
+            "00007F0D",
+            {"DV0": 127.0, "DI2": "High", "DI1": "Low", "DI0": "High"},
+            id="mixed",
+        ),
+        pytest.param(
+            "FFFFFF0A",
+            {"DV0": 255.0, "DI2": "Low", "DI1": "High", "DI0": "Low"},
+            id="unused_bits_ignored",
+        ),
+    ],
+)
+def test_a5_30_04_inputs_are_decoded_but_not_interpreted(data: str, expected: dict):
+    assert fields("A5-30-04", data, ("DV0", "DI2", "DI1", "DI0")) == expected
+    assert values("A5-30-04", data) == {}
+    assert entity_ids("A5-30-04") == set()
+
+
+# --- A5-30-05: supply voltage 0...3.3 V, signal type and index, no input state -------------
+
+
+@pytest.mark.parametrize(
+    ("data", "voltage", "signal_type", "index"),
+    [
+        pytest.param("00000008", 0.0, "Normal signal", 0.0, id="lowest"),
+        pytest.param("00FF8508", 3.3, "Heartbeat signal", 5.0, id="highest_heartbeat"),
+        pytest.param(
+            "FF807F08", 128 / 255 * 3.3, "Normal signal", 127.0, id="last_index"
+        ),
+    ],
+)
+def test_a5_30_05_supply_voltage_and_signal(
+    data: str, voltage: float, signal_type: str, index: float
+):
+    assert values("A5-30-05", data) == {Observable.VOLTAGE: pytest.approx(voltage)}
+    assert fields("A5-30-05", data, ("ST", "IOS")) == {
+        "ST": signal_type,
+        "IOS": index,
+    }
+
+
+def test_a5_30_05_has_a_supply_voltage_entity():
+    assert entity_ids("A5-30-05") == {"supply_voltage"}
+
+
+# --- A5-30-06: contact (0 = open), index, type and retransmission --------------------------
+
+
+@pytest.mark.parametrize(
+    ("data", "is_open", "expected"),
+    [
+        pytest.param(
+            "00000008",
+            True,
+            {"IDX": 0.0, "TYP": "Trigger event", "RT": 0.0},
+            id="open_first_telegram",
+        ),
+        pytest.param(
+            "0000F308",
+            False,
+            {"IDX": 7.0, "TYP": "Trigger event", "RT": 3.0},
+            id="closed_retransmission",
+        ),
+        pytest.param(
+            "FFFF58F8",
+            True,
+            {"IDX": 5.0, "TYP": "Heartbeat", "RT": 0.0},
+            id="heartbeat_has_the_state_unused_bits_ignored",
+        ),
+    ],
+)
+def test_a5_30_06_contact(data: str, is_open: bool, expected: dict):
+    assert values("A5-30-06", data) == {Observable.CONTACT_STATE: is_open}
+    assert fields("A5-30-06", data, ("IDX", "TYP", "RT")) == expected
+
+
+def test_a5_30_06_has_a_contact_entity():
+    assert entity_ids("A5-30-06") == {"contact_state"}

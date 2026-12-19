@@ -177,3 +177,117 @@ EEP_A5_30_01_ELTAKO_FSM60B = SimpleProfileSpecification(
     ],
     entities=[_BATTERY_ENTITY, _WATER_ENTITY],
 )
+
+# Like A5-30-03, the profile leaves the meaning of the inputs to the application.
+EEP_A5_30_04 = SimpleProfileSpecification(
+    eep=EEP("A5-30-04"),
+    name="3 digital inputs, 1 digital input 8 bits",
+    datafields=[
+        EEPDataField(
+            id="DV0",
+            name="Digital value-input",
+            offset=16,
+            size=8,
+            range_min=0,
+            range_max=255,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 255.0,
+        ),
+        _digital_input("DI2", "Digital input 2", 29),
+        _digital_input("DI1", "Digital input 1", 30),
+        _digital_input("DI0", "Digital input 0", 31),
+    ],
+    observers=[],
+    entities=[],
+)
+
+# Despite its name, the profile has no field for the state of the input: a telegram with the
+# signal type "normal" reports that the input triggered, a heartbeat that the device is alive.
+EEP_A5_30_05 = SimpleProfileSpecification(
+    eep=EEP("A5-30-05"),
+    name="Single input contact, retransmission, battery monitor",
+    datafields=[
+        EEPDataField(
+            id="VDD",
+            name="Supply voltage",
+            offset=8,
+            size=8,
+            range_min=0,
+            range_max=255,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 3.3,
+            unit_fn=lambda _: "V",
+            observable=Observable.VOLTAGE,
+        ),
+        EEPDataField(
+            id="ST",
+            name="Signal type",
+            offset=16,
+            size=1,
+            range_enum={0: "Normal signal", 1: "Heartbeat signal"},
+        ),
+        EEPDataField(
+            id="IOS",
+            name="Index of signals",
+            offset=17,
+            size=7,
+            range_min=0,
+            range_max=127,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 127.0,
+        ),
+    ],
+    observers=[scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage")],
+    entities=[Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE}))],
+)
+
+# The profile gives no shortcuts; IPS follows A5-30-01/02.
+EEP_A5_30_06 = SimpleProfileSpecification(
+    eep=EEP("A5-30-06"),
+    name="Single alternate input contact, retransmission, heartbeat",
+    datafields=[
+        EEPDataField(
+            id="IPS",
+            name="Contact",
+            offset=16,
+            size=1,
+            range_enum={0: "Open", 1: "Close"},
+            observable=Observable.CONTACT_STATE,
+            true_values=frozenset({0}),
+        ),
+        EEPDataField(
+            id="IDX",
+            name="Index",
+            offset=17,
+            size=3,
+            range_min=0,
+            range_max=7,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 7.0,
+        ),
+        EEPDataField(
+            id="TYP",
+            name="Type",
+            offset=20,
+            size=1,
+            range_enum={0: "Trigger event", 1: "Heartbeat"},
+        ),
+        EEPDataField(
+            id="RT",
+            name="Retransmission",
+            offset=21,
+            size=3,
+            range_min=0,
+            range_max=7,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 7.0,
+        ),
+    ],
+    observers=[scalar_factory(Observable.CONTACT_STATE)],
+    entities=[
+        Entity(
+            id=Observable.CONTACT_STATE.value,
+            observables=frozenset({Observable.CONTACT_STATE}),
+        ),
+    ],
+)

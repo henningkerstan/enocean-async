@@ -10,6 +10,10 @@
 - **D2-14-53 and D2-14-54 leak detectors**: `water_detected` (True = leak; a leak sensor error gives no value), and for D2-14-54 also `temperature` (0 to 50 °C) and `humidity`. The past leak detection (a leak since it was reset on the device) is decoded, but has no observable.
 - **F6-02-03 light control switches** (application style 1): their four codes (automatic mode, manual mode toggle, dim up, dim down) are the codes of the buttons A0, AI, B0 and BI of F6-02-01, and are reported as `button_event` of `a0`, `a1`, `b0` and `b1`.
 - **F6-03-01 and F6-03-02 rocker switches with 4 rockers** (application styles 1 and 2): `button_event` on the entities `a0`, `a1` … `d0`, `d1`, with a second button at the same time as for F6-02. A U-message (NU = 0 in the status) gives the number of buttons pressed, not which ones: its press is ignored, and its release ends the press of the buttons that are pressed.
+- **A5-30-04, A5-30-05 and A5-30-06 digital inputs**:
+  - **A5-30-04** (3 digital inputs and an 8-bit value): the inputs and the value are decoded but have no observable, as for A5-30-03, since the profile leaves their meaning to the application.
+  - **A5-30-05** (single input contact with a battery monitor): the supply voltage (0 to 3.3 V) as `voltage` on the entity `supply_voltage`. The profile has no field for the state of the input; the signal type (normal or heartbeat) and the index are decoded.
+  - **A5-30-06** (single contact with retransmission and heartbeat): `contact_state` on the entity `contact_state` (True = open), from event and heartbeat telegrams alike. The index, the telegram type and the retransmission counter are decoded.
 - **A5-13-07 wind sensors**: the average and the maximum wind speed as `wind_speed` on the entities `wind_speed` and `wind_speed_maximum` (the profile gives 1 to 199.9 mph, converted to m/s), the wind direction as the new observable `wind_direction` in degrees (where the wind comes from, 0° = north; one of 16 compass points, so in steps of 22.5°), and the battery state as `battery_low`.
 
 ### Bug fixes
