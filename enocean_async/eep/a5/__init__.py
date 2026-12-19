@@ -27,7 +27,7 @@ from .a5_02 import (
     EEP_A5_02_20,
     EEP_A5_02_30,
 )
-from .a5_04 import EEP_A5_04_01, EEP_A5_04_02, EEP_A5_04_03
+from .a5_04 import EEP_A5_04_01, EEP_A5_04_02, EEP_A5_04_03, EEP_A5_04_04
 from .a5_06 import (
     EEP_A5_06_01,
     EEP_A5_06_01_ELTAKO,
@@ -91,6 +91,7 @@ from .a5_20_01 import EEP_A5_20_01
 from .a5_30 import (
     EEP_A5_30_01,
     EEP_A5_30_01_ELTAKO_FSM60B,
+    EEP_A5_30_02,
     EEP_A5_30_03,
     EEP_A5_30_03_ELTAKO_FSM60B,
 )
@@ -131,6 +132,7 @@ __all__ = [
     "EEP_A5_04_01",
     "EEP_A5_04_02",
     "EEP_A5_04_03",
+    "EEP_A5_04_04",
     "EEP_A5_06_01",
     "EEP_A5_06_01_ELTAKO",
     "EEP_A5_06_02",
@@ -194,6 +196,7 @@ __all__ = [
     "EEP_A5_20_01",
     "EEP_A5_30_01",
     "EEP_A5_30_01_ELTAKO_FSM60B",
+    "EEP_A5_30_02",
     "EEP_A5_30_03",
     "EEP_A5_30_03_ELTAKO_FSM60B",
     "EEP_A5_38_08",

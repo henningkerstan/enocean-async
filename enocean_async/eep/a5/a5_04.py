@@ -105,4 +105,41 @@ EEP_A5_04_03 = SimpleProfileSpecification(
 )
 
 
-__all__ = ["EEP_A5_04_01", "EEP_A5_04_02", "EEP_A5_04_03"]
+# The IP representation of the profile gives steps of 0.5 % and 0.1 K. The table's scale
+# column gives 0 % ... 100 % and -40 °C ... +120 °C for raw values up to 199 and 1599, which
+# cannot both hold; the steps are taken, so the highest values are 99.5 % and 119.9 °C.
+EEP_A5_04_04 = SimpleProfileSpecification(
+    eep=EEP("A5-04-04"),
+    name="Temperature and humidity sensor, range -40°C to 120°C 12bit-measurement and 0% to 100%",
+    datafields=[
+        EEPDataField(
+            id="HUM",
+            name="Humidity",
+            offset=0,
+            size=8,
+            range_min=0,
+            range_max=199,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 99.5,
+            unit_fn=lambda _: "%",
+            observable=Observable.HUMIDITY,
+        ),
+        EEPDataField(
+            id="TMP",
+            name="Temperature",
+            offset=12,
+            size=12,
+            range_min=0,
+            range_max=1599,
+            scale_min_fn=lambda _: -40.0,
+            scale_max_fn=lambda _: 119.9,
+            unit_fn=lambda _: "°C",
+            observable=Observable.TEMPERATURE,
+        ),
+    ],
+    observers=_TEMP_HUM_FACTORIES,
+    entities=_TEMP_HUM_ENTITIES,
+)
+
+
+__all__ = ["EEP_A5_04_01", "EEP_A5_04_02", "EEP_A5_04_03", "EEP_A5_04_04"]

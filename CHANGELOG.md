@@ -2,6 +2,10 @@
 
 ## [0.20.9-dev0] — 2026-12-19
 
+### New features
+- **A5-04-04 temperature and humidity sensors** (−40 °C to +120 °C in 12 bits, 0 % to 100 %): `humidity` and `temperature`, in the steps of 0.5 % and 0.1 K that the profile gives, so the highest values are 99.5 % and 119.9 °C; the reserved values give no reading.
+- **A5-30-02 single input contacts**: `contact_state` on the entity `contact_state` (True = open).
+
 ### Bug fixes
 - **Secrets of a network module's URL in log messages**: the gateway and `detect_serial_protocol()` put the port into their log messages and into the `ConnectionError` of a failed start, and so the key of an ESPHome serial proxy (`esphome://…?key=…`, also `password` and `noise_psk`) as well. These are now replaced with `REDACTED`.
 

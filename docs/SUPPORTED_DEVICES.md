@@ -168,6 +168,7 @@ These entries cover any device implementing the given EEP.
 | A5-04-01 | Temperature and humidity sensor, range 0.0°C to 40.0°C and 0% to 100% | `humidity`, `temperature` | — |
 | A5-04-02 | Temperature and humidity sensor, range -20.0°C to 60.0°C and 0% to 100% | `humidity`, `temperature` | — |
 | A5-04-03 | Temperature and humidity sensor, range -20°C to 60°C 10bit-measurement and 0% to 100% | `humidity`, `temperature` | — |
+| A5-04-04 | Temperature and humidity sensor, range -40°C to 120°C 12bit-measurement and 0% to 100% | `humidity`, `temperature` | — |
 | A5-06-01 | Light sensor, range 300.0lx to 60000.0lx | `supply_voltage`, `illumination` | — |
 | A5-06-01.ELTAKO | Light sensor, range 0lx to 100lx and 300lx to 30000lx (Eltako FAH65S and others) | `illumination` | — |
 | A5-06-02 | Light sensor, range 0.0lx to 1020.0lx | `supply_voltage`, `illumination` | — |
@@ -231,6 +232,7 @@ These entries cover any device implementing the given EEP.
 | A5-20-01 | HVAC component – battery powered actuator (BI-DIR) | `valve_position`, `temperature`, `climate`, `valve_service` | `set_valve_position`, `set_valve_setpoint`, `set_valve_service` |
 | A5-30-01 | Single input contact, battery monitor | `battery_low`, `contact_state` | — |
 | A5-30-01.ELTAKO.FSM60B | Water sensor, battery monitor (Eltako FSM60B with FWS60, jumper set to A5-30-01) | `battery_low`, `water_detected` | — |
+| A5-30-02 | Single input contact | `contact_state` | — |
 | A5-30-03 | 4 digital inputs, wake and temperature | `temperature` | — |
 | A5-30-03.ELTAKO.FSM60B | Water sensor (Eltako FSM60B with FWS60, factory setting) | `water_detected` | — |
 | A5-38-08 | Central command – gateway | `light`, `cover` (angle, cover_state, position), `dimming_range`, `min_brightness`, `max_brightness`, `ramp_time`, `store` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle` |

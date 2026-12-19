@@ -1,4 +1,4 @@
-"""Tests for A5-04-02/03 with telegrams of an Eltako FTFSB."""
+"""Tests for A5-04: A5-04-02/03 with telegrams of an Eltako FTFSB, and A5-04-04."""
 
 import pytest
 
@@ -32,6 +32,39 @@ def decode(eep: EEP, data: str) -> EEPMessage:
 )
 def test_telegram_type_is_db0_bit_0(data: str, telegram_type: str):
     assert decode(EEP("A5-04-03"), data).decoded["TTP"].value == telegram_type
+
+
+# --- A5-04-04: 12-bit temperature, steps of 0.5 % and 0.1 K ----------------------------------
+
+
+def values(eep: str, data: str) -> dict:
+    message = decode(EEP(eep), data)
+    return {observable: value.value for observable, value in message.values.items()}
+
+
+@pytest.mark.parametrize(
+    ("data", "humidity", "temperature"),
+    [
+        pytest.param("00000008", 0.0, -40.0, id="lowest"),
+        pytest.param("64025808", 50.0, 20.0, id="middle"),
+        pytest.param("C7063F08", 99.5, 119.9, id="highest"),
+        # the temperature starts at offset 12, as corrected in version 1.1 of the profile
+        pytest.param("00040008", 0.0, 62.4, id="temperature_bit_10"),
+        pytest.param("00F25808", 0.0, 20.0, id="unused_bits_ignored"),
+    ],
+)
+def test_a5_04_04_humidity_and_temperature(
+    data: str, humidity: float, temperature: float
+):
+    assert values("A5-04-04", data) == {
+        Observable.HUMIDITY: pytest.approx(humidity),
+        Observable.TEMPERATURE: pytest.approx(temperature),
+    }
+
+
+def test_a5_04_04_reserved_values_are_no_readings():
+    # humidity 200 and temperature 1600 are reserved
+    assert values("A5-04-04", "C8064008") == {}
 
 
 # --- Eltako FTFSB, captured from a device on 2026-12-08 ------------------------------------

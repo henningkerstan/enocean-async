@@ -74,6 +74,29 @@ EEP_A5_30_01 = SimpleProfileSpecification(
     ],
 )
 
+EEP_A5_30_02 = SimpleProfileSpecification(
+    eep=EEP("A5-30-02"),
+    name="Single input contact",
+    datafields=[
+        EEPDataField(
+            id="IPS",
+            name="Input state",
+            offset=31,
+            size=1,
+            range_enum={0: "Contact closed", 1: "Contact open"},
+            observable=Observable.CONTACT_STATE,
+            true_values=frozenset({1}),
+        ),
+    ],
+    observers=[scalar_factory(Observable.CONTACT_STATE)],
+    entities=[
+        Entity(
+            id=Observable.CONTACT_STATE.value,
+            observables=frozenset({Observable.CONTACT_STATE}),
+        ),
+    ],
+)
+
 # The digital inputs and the wake signal have no observable: what they mean depends on
 # the application and is not defined by the profile.
 EEP_A5_30_03 = SimpleProfileSpecification(

@@ -38,6 +38,18 @@ def test_a5_30_01_contact_and_battery(data: str, is_open: bool, battery_low: boo
 
 
 @pytest.mark.parametrize(
+    ("data", "is_open"),
+    [
+        pytest.param("00000008", False, id="closed"),
+        pytest.param("00000009", True, id="open"),
+        pytest.param("FFFFFFF8", False, id="unused_bits_ignored"),
+    ],
+)
+def test_a5_30_02_contact(data: str, is_open: bool):
+    assert decode("A5-30-02", data) == {Observable.CONTACT_STATE: is_open}
+
+
+@pytest.mark.parametrize(
     ("data", "temperature"),
     [
         pytest.param("00FF0008", 0.0, id="coldest"),
