@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Problem with Home Assistant's EnOcean integration
+    url: https://github.com/home-assistant/core/issues/new?template=bug_report.yml
+    about: Setup, devices or entities in Home Assistant. Please report it to Home Assistant; if the library turns out to be the cause, it is followed up here.
+  - name: Security vulnerability
+    url: https://github.com/henningkerstan/enocean-async/security/advisories/new
+    about: Please report it privately, not as an issue (see SECURITY.md).

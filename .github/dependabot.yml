@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # the actions of the CI and publish workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # the pinned tools of the "dev" extra in pyproject.toml (ruff, mypy); the range of serialx is left alone
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dev-tools:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: serialx
