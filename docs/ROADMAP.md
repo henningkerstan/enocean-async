@@ -32,18 +32,14 @@ field against the EEP and tests; they go in batches by family.
 |---|---|
 | Occupancy | A5-07-02 |
 | Contacts and windows | A5-14-01, A5-14-02, A5-14-03, A5-14-04, A5-14-06 |
+| Weather | A5-13-02 (sun intensity of three directions) |
 
 ## 3. Profiles that need new observables
 
 These need a short design decision on the new observables first, then the profiles are quick.
 Each new observable also needs a mapping in Home Assistant's EnOcean integration.
 
-- Observables `smoke`, `key_card` (or a more general one) and `lock_state`.
-- F6-05-02 (smoke detector) and F6-04-01 (key card switch).
-- A5-14-07 and A5-14-08 (door contact with lock state, with vibration).
-- A5-13-08 (rain sensor with rainfall) and D2-03-0A (single push button with double press and
-  battery level).
-- Later, for the D2-14-5x multisensors and others: particulate matter, noise, CO.
+- For the D2-14-5x multisensors and others: particulate matter, noise, CO.
 
 ## 4. Larger profiles
 
