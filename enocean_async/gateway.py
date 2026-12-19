@@ -561,7 +561,7 @@ class Gateway:
             self.__disconnect()
             raise ConnectionError(
                 f"Failed to connect to EnOcean module on {self.__redacted_port} at baudrate {self.__baudrate}: {e}"
-            )
+            ) from e
 
         # 2. read the base ID, also if it is known from an earlier start: a module must answer, and
         # it may be another one than before; if this fails, the connection is likely unusable and we
@@ -575,7 +575,7 @@ class Gateway:
             await self.__disconnect_and_wait()
             raise ConnectionError(
                 f"Failed to fetch base ID from EnOcean module on {self.__redacted_port}: {e}"
-            )
+            ) from e
 
         # 3. read the version info (as the base ID); if this fails, the connection is likely unusable and we close it immediately instead of leaving it open in a broken state
         try:
@@ -587,7 +587,7 @@ class Gateway:
             await self.__disconnect_and_wait()
             raise ConnectionError(
                 f"Failed to fetch version info from EnOcean module on {self.__redacted_port}: {e}"
-            )
+            ) from e
 
         if self.__base_id is not None and base_id != self.__base_id:
             self._logger.warning(
