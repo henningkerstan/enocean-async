@@ -271,6 +271,30 @@ These entries cover any device implementing the given EEP.
 | D2-05-01 | Blinds control for position and angle – Type 0x01 – 4 channels | `ch1_cover` (angle, cover_state, position), `ch2_cover` (angle, cover_state, position), `ch3_cover` (angle, cover_state, position), `ch4_cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
 | D2-05-02 | Blinds control for position and angle – Type 0x02 – 1 channel, reduced command set | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle` |
 | D2-14-00 | Sensor for temperature and humidity, line-powered | `temperature`, `humidity` | — |
+| D2-14-01 | Sensor for temperature, humidity and buttons A and B, line-powered | `temperature`, `humidity` | — |
+| D2-14-02 | Sensor for VOC, line-powered | `voc_co2_equivalent` | — |
+| D2-14-03 | Sensor for temperature, humidity and VOC, line-powered | `temperature`, `humidity`, `voc_co2_equivalent` | — |
+| D2-14-04 | Sensor for temperature, humidity and illumination, line-powered | `temperature`, `humidity`, `illumination` | — |
+| D2-14-05 | Sensor for temperature, humidity, illumination and VOC, line-powered | `temperature`, `humidity`, `illumination`, `voc_co2_equivalent` | — |
+| D2-14-06 | Sensor for CO2, line-powered | `co2` | — |
+| D2-14-07 | Sensor for temperature, humidity and CO2, line-powered | `temperature`, `humidity`, `co2` | — |
+| D2-14-08 | Sensor for temperature, humidity, illumination and CO2, line-powered | `temperature`, `humidity`, `illumination`, `co2` | — |
+| D2-14-09 | Sensor for temperature, humidity, VOC and CO2, line-powered | `temperature`, `humidity`, `voc_co2_equivalent`, `co2` | — |
+| D2-14-0A | Sensor for temperature, humidity, illumination, VOC and CO2, line-powered | `temperature`, `humidity`, `illumination`, `voc_co2_equivalent`, `co2` | — |
+| D2-14-0B | Sensor for temperature, humidity and TVOC, line-powered | `temperature`, `humidity`, `tvoc` | — |
+| D2-14-0C | Sensor for CO2 up to 5000 ppm, line-powered | `co2` | — |
+| D2-14-0D | Sensor for temperature, humidity, VOC and button A, line-powered | `temperature`, `humidity`, `voc_co2_equivalent` | — |
+| D2-14-0E | Sensor for temperature, humidity, VOC, CO2 and button A, line-powered | `temperature`, `humidity`, `voc_co2_equivalent`, `co2` | — |
+| D2-14-0F | Sensor for temperature, humidity and barometric pressure, line-powered | `temperature`, `humidity`, `atmospheric_pressure` | — |
+| D2-14-10 | Sensor for temperature, humidity, VOC and presence, line-powered | `temperature`, `humidity`, `voc_co2_equivalent`, `occupancy` | — |
+| D2-14-1A | Sensor for temperature, humidity and energy storage | `temperature`, `humidity` | — |
+| D2-14-1B | Sensor for temperature, humidity, illumination and energy storage | `temperature`, `humidity`, `illumination` | — |
+| D2-14-1C | Sensor for temperature, humidity, energy storage and barometric pressure | `temperature`, `humidity`, `atmospheric_pressure` | — |
+| D2-14-1D | Sensor for temperature, humidity, illumination, energy storage and barometric pressure | `temperature`, `humidity`, `illumination`, `atmospheric_pressure` | — |
+| D2-14-20 | Outdoor sensor for temperature, humidity, illumination and energy storage | `temperature`, `humidity`, `illumination` | — |
+| D2-14-21 | Outdoor sensor for temperature and energy storage | `temperature` | — |
+| D2-14-22 | Outdoor sensor for temperature, humidity and energy storage | `temperature`, `humidity` | — |
+| D2-14-23 | Outdoor sensor for temperature, illumination and energy storage | `temperature`, `illumination` | — |
 | D2-14-24 | Outdoor sensor for illumination and energy storage | `illumination` | — |
 | D2-14-40 | Indoor temperature, humidity, XYZ acceleration and illumination sensor | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | D2-14-41 | Indoor temperature, humidity, XYZ acceleration, illumination sensor and window contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |

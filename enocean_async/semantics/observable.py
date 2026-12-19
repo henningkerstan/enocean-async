@@ -50,10 +50,13 @@ class Observable(str, Enum):
     TEMPERATURE = ("temperature", "°C", _S)
     HUMIDITY = ("humidity", "%", _S)
     CO2 = ("co2", "ppm", _S)
+    # VOC as an estimated CO2 equivalent: neither a CO2 measurement nor a VOC concentration
+    VOC_CO2_EQUIVALENT = ("voc_co2_equivalent", "ppm", _S)
     TVOC = ("tvoc", "ppb", _S)  # total volatile organic compounds
     TVOC_MASS = ("tvoc_mass", "µg/m³", _S)  # total volatile organic compounds by mass
     VOC_INDEX = ("voc_index", None, _S)  # an index of the VOC level, without unit
     ILLUMINATION = ("illumination", "lx", _S)
+    ATMOSPHERIC_PRESSURE = ("atmospheric_pressure", "hPa", _S)
     # along one axis; the entity names the axis (e.g. acceleration_x)
     ACCELERATION = ("acceleration", "g", _S)
     ACCELERATION_STATUS = (
@@ -102,6 +105,7 @@ class Observable(str, Enum):
     CONTACT_STATE = ("contact_state", None, _B)  # True = open
     DAY_NIGHT = ("day_night", None, _B)  # True = day
     OCCUPANCY_BUTTON = ("occupancy_button", None, _B)  # True = pressed / occupied
+    OCCUPANCY = ("occupancy", None, _B)  # True = occupied (a presence detector)
 
     # Detectors
     WATER_DETECTED = ("water_detected", None, _B)  # True = water / leakage

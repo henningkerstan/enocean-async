@@ -1,7 +1,6 @@
 """D2-14: Multi function sensors.
 
-D2-14-00: Sensor for temperature and humidity, line-powered.
-D2-14-24: Outdoor sensor for illumination and energy storage.
+D2-14-00...24: A family of indoor and outdoor sensors built from the same parameters.
 D2-14-40: Indoor multisensor with temperature, humidity, illumination and XYZ acceleration.
 D2-14-41: The same, with a window contact.
 D2-14-53: Leak detector.
@@ -190,14 +189,20 @@ EEP_D2_14_41 = _spec(
 
 
 # ---------------------------------------------------------------------------
-# D2-14-00 and D2-14-24: members of the family D2-14-00...24 (submitter: Perfactory), built
-# from the parameters of the family. A reserved value or the error value of a sensor
-# (501...511 of TMP9, 201...255 of HUM, 100001...131071 of ILL) gives no reading.
+# D2-14-00...24: a family of indoor and outdoor sensors (submitter: Perfactory). Each member
+# sends some of the family's parameters, one after the other from offset 0. A reserved value or
+# the error value of a sensor gives no reading.
+#
+# Decoded, but without an observable: the energy storage status (the profile leaves what its
+# four steps mean to the manual of the device) and the freely programmable buttons A and B (a
+# state that the device also sends periodically, not an event).
 # ---------------------------------------------------------------------------
 
 
-def _temperature_9_bits(offset: int) -> EEPDataField:
-    # TMP9: 0...500 for 0...50 °C, 511 = error
+def _temperature_9_bits(
+    offset: int, low: float = 0.0, high: float = 50.0
+) -> EEPDataField:
+    # TMP9: 0...500 for the range of the type, 501...510 reserved, 511 = error
     return EEPDataField(
         id="TMP",
         name="Temperature",
@@ -205,8 +210,8 @@ def _temperature_9_bits(offset: int) -> EEPDataField:
         size=9,
         range_min=0,
         range_max=500,
-        scale_min_fn=lambda _: 0.0,
-        scale_max_fn=lambda _: 50.0,
+        scale_min_fn=lambda _: low,
+        scale_max_fn=lambda _: high,
         unit_fn=lambda _: "°C",
         observable=Observable.TEMPERATURE,
     )
@@ -228,49 +233,283 @@ def _humidity(offset: int) -> EEPDataField:
     )
 
 
+def _byte_scaled(
+    id: str, name: str, offset: int, high: float, unit: str, observable: Observable
+) -> EEPDataField:
+    # 0...250 linear, 251...254 reserved, 255 = error
+    return EEPDataField(
+        id=id,
+        name=name,
+        offset=offset,
+        size=8,
+        range_min=0,
+        range_max=250,
+        scale_min_fn=lambda _: 0.0,
+        scale_max_fn=lambda _: high,
+        unit_fn=lambda _: unit,
+        observable=observable,
+    )
+
+
+def _illumination(offset: int) -> EEPDataField:
+    # ILL: 0...100000 lx, 100001...131070 reserved, 131071 = error
+    return EEPDataField(
+        id="ILL",
+        name="Illumination",
+        offset=offset,
+        size=17,
+        range_min=0,
+        range_max=100000,
+        scale_min_fn=lambda _: 0.0,
+        scale_max_fn=lambda _: 100000.0,
+        unit_fn=lambda _: "lx",
+        observable=Observable.ILLUMINATION,
+    )
+
+
+def _voc(offset: int) -> EEPDataField:
+    return _byte_scaled(
+        "VOC",
+        "VOC in CO2 equivalents",
+        offset,
+        2000.0,
+        "ppm",
+        Observable.VOC_CO2_EQUIVALENT,
+    )
+
+
+def _tvoc(offset: int) -> EEPDataField:
+    return _byte_scaled("TVOC", "TVOC", offset, 1150.0, "ppb", Observable.TVOC)
+
+
+def _co2(offset: int, high: float = 2000.0) -> EEPDataField:
+    return _byte_scaled("CO2", "CO2", offset, high, "ppm", Observable.CO2)
+
+
+def _barometer(offset: int) -> EEPDataField:
+    # BAR: 0...500, 501...510 reserved, 511 = error. The table of the family's parameters gives
+    # 600...1000 hPa, the pages of D2-14-0F, 1C and 1D give 600...1100 hPa; the latter is taken,
+    # as it gives steps of exactly 1 hPa.
+    return EEPDataField(
+        id="BAR",
+        name="Barometer",
+        offset=offset,
+        size=9,
+        range_min=0,
+        range_max=500,
+        scale_min_fn=lambda _: 600.0,
+        scale_max_fn=lambda _: 1100.0,
+        unit_fn=lambda _: "hPa",
+        observable=Observable.ATMOSPHERIC_PRESSURE,
+    )
+
+
+def _presence(offset: int) -> EEPDataField:
+    # "not detectable" and an error of the presence detector give no value
+    return EEPDataField(
+        id="PR",
+        name="Presence detector",
+        offset=offset,
+        size=2,
+        range_enum={
+            0: "Present",
+            1: "Not present",
+            2: "Not detectable",
+            3: "Presence detector error",
+        },
+        observable=Observable.OCCUPANCY,
+        true_values=frozenset({0}),
+        false_values=frozenset({1}),
+    )
+
+
+def _button(id: str, letter: str, offset: int) -> EEPDataField:
+    return EEPDataField(
+        id=id,
+        name=f"Button {letter}",
+        offset=offset,
+        size=2,
+        range_enum={
+            0: f"Button {letter} released",
+            1: f"Button {letter} pressed",
+            3: f"Button {letter} error (state not detectable)",
+        },
+    )
+
+
+def _energy_storage(offset: int) -> EEPDataField:
+    return EEPDataField(
+        id="ES",
+        name="Energy storage status",
+        offset=offset,
+        size=2,
+        range_enum={0: "High", 1: "Medium", 2: "Low", 3: "Critical"},
+    )
+
+
 def _entities(*observables: Observable) -> list[Entity]:
     return [Entity(id=o.value, observables=frozenset({o})) for o in observables]
 
 
-EEP_D2_14_00 = SimpleProfileSpecification(
-    eep=EEP("D2-14-00"),
-    name="Sensor for temperature and humidity, line-powered",
-    datafields=[_temperature_9_bits(0), _humidity(9)],
-    observers=[
-        scalar_factory(Observable.TEMPERATURE),
-        scalar_factory(Observable.HUMIDITY),
-    ],
-    entities=_entities(Observable.TEMPERATURE, Observable.HUMIDITY),
-)
+def _family_member(
+    type_: int, name: str, datafields: list[EEPDataField]
+) -> SimpleProfileSpecification:
+    observables = [f.observable for f in datafields if f.observable is not None]
+    return SimpleProfileSpecification(
+        eep=EEP(f"D2-14-{type_:02X}"),
+        name=name,
+        datafields=datafields,
+        observers=[scalar_factory(o) for o in observables],
+        entities=_entities(*observables),
+    )
 
-# The energy storage status has no observable: the profile leaves what its four steps mean
-# to the manual of the device.
-EEP_D2_14_24 = SimpleProfileSpecification(
-    eep=EEP("D2-14-24"),
-    name="Outdoor sensor for illumination and energy storage",
-    datafields=[
-        EEPDataField(
-            id="ILL",
-            name="Illumination",
-            offset=0,
-            size=17,
-            range_min=0,
-            range_max=100000,
-            scale_min_fn=lambda _: 0.0,
-            scale_max_fn=lambda _: 100000.0,
-            unit_fn=lambda _: "lx",
-            observable=Observable.ILLUMINATION,
-        ),
-        EEPDataField(
-            id="ES",
-            name="Energy storage status",
-            offset=17,
-            size=2,
-            range_enum={0: "High", 1: "Medium", 2: "Low", 3: "Critical"},
-        ),
+
+_LINE = ", line-powered"
+_OUTDOOR = (-40.0, 60.0)  # temperature range of the outdoor sensors
+
+EEP_D2_14_00 = _family_member(
+    0x00,
+    "Sensor for temperature and humidity" + _LINE,
+    [_temperature_9_bits(0), _humidity(9)],
+)
+# The title of the profile also names illumination, but neither its layout nor the family
+# table has it.
+EEP_D2_14_01 = _family_member(
+    0x01,
+    "Sensor for temperature, humidity and buttons A and B" + _LINE,
+    [
+        _temperature_9_bits(0),
+        _humidity(9),
+        _button("BA", "A", 17),
+        _button("BB", "B", 19),
     ],
-    observers=[scalar_factory(Observable.ILLUMINATION)],
-    entities=_entities(Observable.ILLUMINATION),
+)
+EEP_D2_14_02 = _family_member(0x02, "Sensor for VOC" + _LINE, [_voc(0)])
+EEP_D2_14_03 = _family_member(
+    0x03,
+    "Sensor for temperature, humidity and VOC" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _voc(17)],
+)
+EEP_D2_14_04 = _family_member(
+    0x04,
+    "Sensor for temperature, humidity and illumination" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _illumination(17)],
+)
+EEP_D2_14_05 = _family_member(
+    0x05,
+    "Sensor for temperature, humidity, illumination and VOC" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _illumination(17), _voc(34)],
+)
+EEP_D2_14_06 = _family_member(0x06, "Sensor for CO2" + _LINE, [_co2(0)])
+EEP_D2_14_07 = _family_member(
+    0x07,
+    "Sensor for temperature, humidity and CO2" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _co2(17)],
+)
+EEP_D2_14_08 = _family_member(
+    0x08,
+    "Sensor for temperature, humidity, illumination and CO2" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _illumination(17), _co2(34)],
+)
+EEP_D2_14_09 = _family_member(
+    0x09,
+    "Sensor for temperature, humidity, VOC and CO2" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _voc(17), _co2(25)],
+)
+EEP_D2_14_0A = _family_member(
+    0x0A,
+    "Sensor for temperature, humidity, illumination, VOC and CO2" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _illumination(17), _voc(34), _co2(42)],
+)
+EEP_D2_14_0B = _family_member(
+    0x0B,
+    "Sensor for temperature, humidity and TVOC" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _tvoc(17)],
+)
+EEP_D2_14_0C = _family_member(
+    0x0C, "Sensor for CO2 up to 5000 ppm" + _LINE, [_co2(0, high=5000.0)]
+)
+EEP_D2_14_0D = _family_member(
+    0x0D,
+    "Sensor for temperature, humidity, VOC and button A" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _voc(17), _button("BA", "A", 25)],
+)
+EEP_D2_14_0E = _family_member(
+    0x0E,
+    "Sensor for temperature, humidity, VOC, CO2 and button A" + _LINE,
+    [
+        _temperature_9_bits(0),
+        _humidity(9),
+        _voc(17),
+        _co2(25),
+        _button("BA", "A", 33),
+    ],
+)
+EEP_D2_14_0F = _family_member(
+    0x0F,
+    "Sensor for temperature, humidity and barometric pressure" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _barometer(17)],
+)
+EEP_D2_14_10 = _family_member(
+    0x10,
+    "Sensor for temperature, humidity, VOC and presence" + _LINE,
+    [_temperature_9_bits(0), _humidity(9), _voc(17), _presence(25)],
+)
+EEP_D2_14_1A = _family_member(
+    0x1A,
+    "Sensor for temperature, humidity and energy storage",
+    [_temperature_9_bits(0), _humidity(9), _energy_storage(17)],
+)
+EEP_D2_14_1B = _family_member(
+    0x1B,
+    "Sensor for temperature, humidity, illumination and energy storage",
+    [_temperature_9_bits(0), _humidity(9), _illumination(17), _energy_storage(34)],
+)
+EEP_D2_14_1C = _family_member(
+    0x1C,
+    "Sensor for temperature, humidity, energy storage and barometric pressure",
+    [_temperature_9_bits(0), _humidity(9), _energy_storage(17), _barometer(19)],
+)
+EEP_D2_14_1D = _family_member(
+    0x1D,
+    "Sensor for temperature, humidity, illumination, energy storage and barometric pressure",
+    [
+        _temperature_9_bits(0),
+        _humidity(9),
+        _illumination(17),
+        _energy_storage(34),
+        _barometer(36),
+    ],
+)
+EEP_D2_14_20 = _family_member(
+    0x20,
+    "Outdoor sensor for temperature, humidity, illumination and energy storage",
+    [
+        _temperature_9_bits(0, *_OUTDOOR),
+        _humidity(9),
+        _illumination(17),
+        _energy_storage(34),
+    ],
+)
+EEP_D2_14_21 = _family_member(
+    0x21,
+    "Outdoor sensor for temperature and energy storage",
+    [_temperature_9_bits(0, *_OUTDOOR), _energy_storage(9)],
+)
+EEP_D2_14_22 = _family_member(
+    0x22,
+    "Outdoor sensor for temperature, humidity and energy storage",
+    [_temperature_9_bits(0, *_OUTDOOR), _humidity(9), _energy_storage(17)],
+)
+EEP_D2_14_23 = _family_member(
+    0x23,
+    "Outdoor sensor for temperature, illumination and energy storage",
+    [_temperature_9_bits(0, *_OUTDOOR), _illumination(9), _energy_storage(26)],
+)
+EEP_D2_14_24 = _family_member(
+    0x24,
+    "Outdoor sensor for illumination and energy storage",
+    [_illumination(0), _energy_storage(17)],
 )
 
 # ---------------------------------------------------------------------------
@@ -323,6 +562,30 @@ EEP_D2_14_54 = SimpleProfileSpecification(
 
 __all__ = [
     "EEP_D2_14_00",
+    "EEP_D2_14_01",
+    "EEP_D2_14_02",
+    "EEP_D2_14_03",
+    "EEP_D2_14_04",
+    "EEP_D2_14_05",
+    "EEP_D2_14_06",
+    "EEP_D2_14_07",
+    "EEP_D2_14_08",
+    "EEP_D2_14_09",
+    "EEP_D2_14_0A",
+    "EEP_D2_14_0B",
+    "EEP_D2_14_0C",
+    "EEP_D2_14_0D",
+    "EEP_D2_14_0E",
+    "EEP_D2_14_0F",
+    "EEP_D2_14_10",
+    "EEP_D2_14_1A",
+    "EEP_D2_14_1B",
+    "EEP_D2_14_1C",
+    "EEP_D2_14_1D",
+    "EEP_D2_14_20",
+    "EEP_D2_14_21",
+    "EEP_D2_14_22",
+    "EEP_D2_14_23",
     "EEP_D2_14_24",
     "EEP_D2_14_40",
     "EEP_D2_14_41",
