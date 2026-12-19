@@ -1,11 +1,12 @@
 """F6-02: Rocker Switch, 2 Rocker - Application Styles 1 & 2.
 
-This module contains F6-02-01 and F6-02-02 profiles, which share identical
+This module contains F6-02-01, F6-02-02 and F6-02-03 profiles, which share identical
 telegram structures and only differ in their application-level interpretation.
 
 Profiles in this module:
 - F6-02-01: Light and blind control – application style 1
 - F6-02-02: Light and blind control – application style 2
+- F6-02-03: Light control – application style 1
 - F6-02-01.ELTAKO.FABH130: Motion sensor (Eltako FABH130), which sends rocker codes for motion
 - F6-02-01.ELTAKO.FSM60B: Water sensor (Eltako FSM60B), which sends rocker codes for water
 - F6-02-01.ELTAKO.FSSG: Signal generator (Eltako FSSG-230V), whose confirmations are rocker codes
@@ -21,6 +22,18 @@ from ..profile import (
     EEPTelegram,
     Entity,
     SimpleProfileSpecification,
+)
+
+# NU in the status: an N-message (1) names the buttons in R1 and R2, a U-message (0) gives in R1
+# the number of buttons pressed at the same time ("3 or 4 buttons" for F6-02), or no button
+# when released. The button observer ignores a pressed U-message.
+MESSAGE_TYPE = EEPDataField(
+    id="NU",
+    name="Message type",
+    offset=3,
+    size=1,
+    in_status=True,
+    range_enum={0: "U-message", 1: "N-message"},
 )
 
 # Shared datafields definition for all F6-02-xx profiles
@@ -63,6 +76,7 @@ _F6_02_DATAFIELDS = [
         size=1,
         range_enum={0: "No 2nd action", 1: "2nd action valid"},
     ),
+    MESSAGE_TYPE,
 ]
 
 _F6_02_FACTORIES = [f6_button_factory()]
@@ -87,6 +101,17 @@ EEP_F6_02_01 = SimpleProfileSpecification(
 EEP_F6_02_02 = SimpleProfileSpecification(
     eep=EEP("F6-02-02"),
     name="Light and blind control – application style 2",
+    datafields=_F6_02_DATAFIELDS,
+    observers=_F6_02_FACTORIES,
+    entities=_F6_02_ENTITIES,
+)
+
+# F6-02-03 gives the whole data byte as one field with four values: 0x30 (A0: automatic mode),
+# 0x10 (AI: manual mode, toggling the light), 0x70 (B0: dim up) and 0x50 (BI: dim down). These
+# are the codes of the buttons A0, AI, B0 and BI pressed in F6-02-01, which reads them as well.
+EEP_F6_02_03 = SimpleProfileSpecification(
+    eep=EEP("F6-02-03"),
+    name="Light control – application style 1",
     datafields=_F6_02_DATAFIELDS,
     observers=_F6_02_FACTORIES,
     entities=_F6_02_ENTITIES,

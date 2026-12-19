@@ -40,6 +40,10 @@ class Rocker:
         """Release (data 0x00, only T21 set)."""
         await self.__receive(0x00, 0x20)
 
+    async def press_three_or_four(self) -> None:
+        """A U-message: 3 or 4 buttons pressed (R1 = 3, EB = 1; NU not set)."""
+        await self.__receive(0x70, 0x20)
+
     async def __receive(self, data: int, status: int) -> None:
         telegram = ERP1Telegram(RORG.RORG_RPS, bytes([data]), SENDER, status)
         self.observer.decode(HANDLER.decode(telegram))
@@ -62,6 +66,25 @@ async def test_short_press_is_a_click(rocker):
     await rocker.release()
 
     assert rocker.events == ["pressed", "clicked"]
+
+
+async def test_pressed_u_message_tells_no_button(rocker):
+    # R1 = 3 would be b0 in an N-message
+    await rocker.press_three_or_four()
+    await rocker.release()
+
+    assert rocker.events == []
+
+
+async def test_pressed_u_message_during_a_press_adds_no_button(rocker):
+    await rocker.press()
+    await rocker.press_three_or_four()
+    await rocker.release()
+
+    assert [(o.entity, e) for o, e in zip(rocker.observations, rocker.events)] == [
+        ("a0", "pressed"),
+        ("a0", "clicked"),
+    ]
 
 
 async def test_long_press_is_held_and_released(rocker):

@@ -309,6 +309,9 @@ These entries cover any device implementing the given EEP.
 | F6-02-01.ELTAKO.FSM60B | Water sensor (Eltako FSM60B) | `water_detected` | — |
 | F6-02-01.ELTAKO.FSSG | Signal generator (Eltako FSSG-230V) | `alarm_armed`, `relay` | — |
 | F6-02-02 | Light and blind control – application style 2 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| F6-02-03 | Light control – application style 1 | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| F6-03-01 | Light and blind control – application style 1 | `a0`, `a1`, `b0`, `b1`, `c0`, `c1`, `d0`, `d1`, `hold_threshold`, `release_timeout` | — |
+| F6-03-02 | Light and blind control – application style 2 | `a0`, `a1`, `b0`, `b1`, `c0`, `c1`, `d0`, `d1`, `hold_threshold`, `release_timeout` | — |
 | F6-05-01 | Liquid leakage sensor (mechanic harvester) | `water_detected` | — |
 | F6-05-01.ELTAKO | Liquid leakage sensor (Eltako FWS81) | `water_detected` | — |
 | F6-10-00 | Window handle | `window_state` | — |

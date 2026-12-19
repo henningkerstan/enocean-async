@@ -273,9 +273,10 @@ class ButtonObserver(Observer):
 
 @dataclass
 class F6_02_01_02_ButtonObserver(ButtonObserver):
-    """Button observer for F6-02-01/02 rocker switches.
+    """Button observer for the rocker switches of F6-02 and F6-03.
 
-    Handles R1/EB/R2/SA fields from F6-02-01 and F6-02-02 telegrams.
+    Handles the R1/EB/R2/SA fields and NU from the status. A pressed U-message (NU = 0) is
+    ignored: it gives the number of buttons pressed, not which ones.
     """
 
     def _decode_impl(self, message: EEPMessage) -> None:
@@ -288,7 +289,12 @@ class F6_02_01_02_ButtonObserver(ButtonObserver):
         r2 = message.decoded["R2"].value
 
         current_time = time()
+        u_message = (
+            "NU" in message.decoded and message.decoded["NU"].value == "U-message"
+        )
 
+        if eb == "pressed" and u_message:
+            return
         if eb == "pressed" and r1 is not None:
             self._button_pressed(button_id=r1, current_time=current_time)
             if sa == "2nd action valid" and r2 is not None and r2 != r1:
