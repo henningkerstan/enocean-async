@@ -30,7 +30,7 @@ dev = [
   "pre-commit",
   "pytest",
   "pytest-asyncio",
-  "ruff==0.17.6",  # the version pre-commit and CI use; required-version in [tool.ruff] is the oldest one accepted
+  "ruff==0.17.7",  # the version pre-commit and CI use; required-version in [tool.ruff] is the oldest one accepted
 ]
 
 [project.urls]
