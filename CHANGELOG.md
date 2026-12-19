@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.9-dev0] — 2026-12-19
+## [0.20.9] — 2026-12-19
 
 ### New features
 - **A5-04-04 temperature and humidity sensors** (−40 °C to +120 °C in 12 bits, 0 % to 100 %): `humidity` and `temperature`, in the steps of 0.5 % and 0.1 K that the profile gives, so the highest values are 99.5 % and 119.9 °C; the reserved values give no reading.
