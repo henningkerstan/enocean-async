@@ -6,6 +6,8 @@
 - **A5-04-04 temperature and humidity sensors** (−40 °C to +120 °C in 12 bits, 0 % to 100 %): `humidity` and `temperature`, in the steps of 0.5 % and 0.1 K that the profile gives, so the highest values are 99.5 % and 119.9 °C; the reserved values give no reading.
 - **A5-30-02 single input contacts**: `contact_state` on the entity `contact_state` (True = open).
 - **A5-09-08 and A5-09-09 pure CO2 sensors** (0 to 2000 ppm): `co2`. The power failure detection of A5-09-09 is decoded, but has no observable.
+- **D2-14-00 and D2-14-24**, two members of the family D2-14-00…24: the line-powered temperature and humidity sensor (`temperature`, 0 to 50 °C in 9 bits, and `humidity`), and the outdoor sensor for illumination and energy storage (`illumination`, 0 to 100,000 lx). The energy storage status of D2-14-24 is decoded, but has no observable: the profile leaves the meaning of its four steps to the device's manual. The error and reserved values of a sensor give no reading.
+- **D2-14-53 and D2-14-54 leak detectors**: `water_detected` (True = leak; a leak sensor error gives no value), and for D2-14-54 also `temperature` (0 to 50 °C) and `humidity`. The past leak detection (a leak since it was reset on the device) is decoded, but has no observable.
 - **A5-13-07 wind sensors**: the average and the maximum wind speed as `wind_speed` on the entities `wind_speed` and `wind_speed_maximum` (the profile gives 1 to 199.9 mph, converted to m/s), the wind direction as the new observable `wind_direction` in degrees (where the wind comes from, 0° = north; one of 16 compass points, so in steps of 22.5°), and the battery state as `battery_low`.
 
 ### Bug fixes

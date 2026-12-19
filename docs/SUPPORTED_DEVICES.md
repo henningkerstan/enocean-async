@@ -270,8 +270,12 @@ These entries cover any device implementing the given EEP.
 | D2-05-00 | Blinds control for position and angle – Type 0x00 – 1 channel | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
 | D2-05-01 | Blinds control for position and angle – Type 0x01 – 4 channels | `ch1_cover` (angle, cover_state, position), `ch2_cover` (angle, cover_state, position), `ch3_cover` (angle, cover_state, position), `ch4_cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
 | D2-05-02 | Blinds control for position and angle – Type 0x02 – 1 channel, reduced command set | `cover` (angle, cover_state, position), `query_position`, `repositioning_mode` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle` |
+| D2-14-00 | Sensor for temperature and humidity, line-powered | `temperature`, `humidity` | — |
+| D2-14-24 | Outdoor sensor for illumination and energy storage | `illumination` | — |
 | D2-14-40 | Indoor temperature, humidity, XYZ acceleration and illumination sensor | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | D2-14-41 | Indoor temperature, humidity, XYZ acceleration, illumination sensor and window contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| D2-14-53 | Leak detector | `water_detected` | — |
+| D2-14-54 | Leak detector with temperature and humidity sensing | `water_detected`, `temperature`, `humidity` | — |
 | D2-20-02 | Fan control, type 0x02 | `fan` | `set_fan_speed` |
 | D5-00-01 | Single Input Contact | `contact_state` | — |
 | D5-00-01.ELTAKO | Single input contact (Eltako FFKB, FTKB) | `contact_state`, `battery_voltage`, `energy_storage_voltage` | — |
