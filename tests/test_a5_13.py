@@ -1,4 +1,4 @@
-"""Tests for A5-13-01 (weather station) and its Eltako variant for the FWS61."""
+"""Tests for A5-13-01 (weather station) and its Eltako variant for the FWS61, and A5-13-07."""
 
 import asyncio
 
@@ -158,3 +158,54 @@ async def test_fws61_teach_in_selects_the_eltako_variant(gateway, module):
     await asyncio.sleep(0.05)
 
     assert taught_in == [(SENDER, FWS61)]
+
+
+# --- A5-13-07: wind sensor, wind speeds in mph (0...255 for 1...199.9 mph) given in m/s -----
+
+MPH = 0.44704  # m/s
+A5_13_07 = EEP("A5-13-07")
+
+
+@pytest.mark.parametrize(
+    ("data", "average_mph", "maximum_mph", "direction", "battery_low"),
+    [
+        pytest.param("0F000008", 1.0, 1.0, 0.0, False, id="calm_north"),
+        pytest.param(
+            "0B80FF09", 1 + 128 * 198.9 / 255, 199.9, 270.0, True, id="gusts_west"
+        ),
+        pytest.param("F0000008", 1.0, 1.0, 22.5, False, id="unused_bits_ignored"),
+    ],
+)
+async def test_a5_13_07_wind_sensor(
+    data: str,
+    average_mph: float,
+    maximum_mph: float,
+    direction: float,
+    battery_low: bool,
+):
+    assert await observe(A5_13_07, data) == {
+        "wind_speed": pytest.approx(average_mph * MPH),
+        "wind_speed_maximum": pytest.approx(maximum_mph * MPH),
+        "wind_direction": direction,
+        "battery_low": battery_low,
+    }
+
+
+@pytest.mark.parametrize(
+    ("data", "point", "degrees"),
+    [
+        pytest.param("00000008", "NNE", 22.5, id="first"),
+        pytest.param("01000008", "NE", 45.0, id="second"),
+        pytest.param("07000008", "S", 180.0, id="south"),
+        pytest.param("0E000008", "NNW", 337.5, id="second_to_last"),
+        pytest.param("FF000008", "N", 0.0, id="last_unused_bits_ignored"),
+    ],
+)
+def test_a5_13_07_wind_direction_in_degrees(data: str, point: str, degrees: float):
+    message = EEPHandler(EEP_SPECIFICATIONS[A5_13_07]).decode(telegram(data))
+
+    assert message.decoded["WD"].value == point
+    assert message.values[Observable.WIND_DIRECTION].value == degrees
+    assert message.values[Observable.WIND_DIRECTION].unit == "°"
+    # the two wind speeds share their observable, so it has no single value
+    assert Observable.WIND_SPEED not in message.values

@@ -1,4 +1,4 @@
-"""A5-13: Environmental applications, A5-13-01: Weather station.
+"""A5-13: Environmental applications, A5-13-01: Weather station, A5-13-07: Wind sensor.
 
 A device with A5-13-01 also sends the telegrams of A5-13-02 to A5-13-06 from the same ID; the
 identifier in DB0.7...DB0.4 tells them apart. These profiles read the weather station telegram
@@ -9,7 +9,14 @@ from ...semantics.observable import Observable
 from ...semantics.observers.scalar import scalar_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
-from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
+from ..message import ValueWithContext
+from ..profile import (
+    EEPDataField,
+    EEPSpecification,
+    EEPTelegram,
+    Entity,
+    SimpleProfileSpecification,
+)
 
 _WEATHER_STATION = 0x1
 _SUN_INTENSITY = 0x2
@@ -138,4 +145,77 @@ EEP_A5_13_01_ELTAKO = _spec(
     "Weather station (Eltako FWS61)",
     1000.0,
     day_night=False,
+)
+
+# A5-13-07: the wind speeds are given in mph, 0...255 for 1...199.9 mph, and given here in m/s
+# like every wind speed. The average and the maximum wind speed share one observable: each
+# observer reads its own field. The wind direction is one of 16 compass points, from NNE (0)
+# clockwise to N (15), and given in degrees.
+_MPH = 0.44704  # m/s
+_COMPASS_POINTS = "NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW N".split()
+
+
+def _resolve_wind_direction(
+    raw: dict, _scaled: dict, _config: dict
+) -> ValueWithContext | None:
+    """Give the compass point of the wind direction in degrees: NNE 22.5° ... NNW 337.5°, N 0°."""
+    return ValueWithContext(
+        name="Wind direction", value=(raw["WD"] + 1) % 16 * 22.5, unit="°"
+    )
+
+
+EEP_A5_13_07 = SimpleProfileSpecification(
+    eep=EEP("A5-13-07"),
+    name="Wind sensor",
+    datafields=[
+        EEPDataField(
+            id="WD",
+            name="Wind direction",
+            offset=4,
+            size=4,
+            range_enum=dict(enumerate(_COMPASS_POINTS)),
+        ),
+        _scaled(
+            "AWS",
+            "Average wind speed",
+            8,
+            1 * _MPH,
+            199.9 * _MPH,
+            "m/s",
+            Observable.WIND_SPEED,
+        ),
+        _scaled(
+            "MWS",
+            "Maximum wind speed",
+            16,
+            1 * _MPH,
+            199.9 * _MPH,
+            "m/s",
+            Observable.WIND_SPEED,
+        ),
+        EEPDataField(
+            id="BS",
+            name="Battery status",
+            offset=31,
+            size=1,
+            range_enum={0: "Battery okay", 1: "Battery low"},
+            observable=Observable.BATTERY_LOW,
+            true_values=frozenset({1}),
+        ),
+    ],
+    semantic_resolvers={Observable.WIND_DIRECTION: _resolve_wind_direction},
+    observers=[
+        scalar_factory(Observable.WIND_SPEED, entity_id="wind_speed", field_id="AWS"),
+        scalar_factory(
+            Observable.WIND_SPEED, entity_id="wind_speed_maximum", field_id="MWS"
+        ),
+        scalar_factory(Observable.WIND_DIRECTION),
+        scalar_factory(Observable.BATTERY_LOW),
+    ],
+    entities=[
+        Entity(id="wind_speed", observables=frozenset({Observable.WIND_SPEED})),
+        Entity(id="wind_speed_maximum", observables=frozenset({Observable.WIND_SPEED})),
+        Entity(id="wind_direction", observables=frozenset({Observable.WIND_DIRECTION})),
+        Entity(id="battery_low", observables=frozenset({Observable.BATTERY_LOW})),
+    ],
 )

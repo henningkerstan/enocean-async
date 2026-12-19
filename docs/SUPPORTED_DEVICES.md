@@ -184,6 +184,8 @@ These entries cover any device implementing the given EEP.
 | A5-08-03 | Light, temperature and occupancy sensor, range 0lx to 1530lx, -30.0°C to 50.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-09-04 | CO2 sensor with humidity and temperature | `co2`, `humidity`, `temperature` | — |
 | A5-09-05 | VOC sensor | `tvoc`, `voc_index` | — |
+| A5-09-08 | Pure CO2 sensor | `co2` | — |
+| A5-09-09 | Pure CO2 sensor with power failure detection | `co2` | — |
 | A5-09-0C | VOC sensor, ppb or µg/m³ | `tvoc`, `tvoc_mass` | — |
 | A5-10-01 | Room operating panel – temperature sensor, set point, fan speed and occupancy control | `fan_stage`, `set_point`, `temperature`, `occupancy_button` | — |
 | A5-10-02 | Room operating panel – temperature sensor, set point, fan speed and day/night control | `fan_stage`, `set_point`, `temperature`, `day_night` | — |
@@ -226,6 +228,7 @@ These entries cover any device implementing the given EEP.
 | A5-12-03 | Automated meter reading (AMR), water | `water_volume`, `water_flow` | — |
 | A5-13-01 | Weather station | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain`, `day_night` | — |
 | A5-13-01.ELTAKO | Weather station (Eltako FWS61) | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain` | — |
+| A5-13-07 | Wind sensor | `wind_speed`, `wind_speed_maximum`, `wind_direction`, `battery_low` | — |
 | A5-14-05 | Vibration/tilt sensor, supply voltage monitor | `supply_voltage`, `vibration` | — |
 | A5-14-09 | Window/door sensor with states open/closed/tilt, supply voltage monitor | `supply_voltage`, `window_state` | — |
 | A5-14-0A | Window/door sensor with states open/closed/tilt, supply voltage monitor and vibration detection | `supply_voltage`, `window_state`, `vibration` | — |

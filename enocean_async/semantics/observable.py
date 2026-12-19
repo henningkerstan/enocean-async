@@ -65,6 +65,7 @@ class Observable(str, Enum):
     MOTION = ("motion", None, _B)
     VOLTAGE = ("voltage", "V", _S)
     WIND_SPEED = ("wind_speed", "m/s", _S)
+    WIND_DIRECTION = ("wind_direction", "°", _S)  # where the wind comes from, 0 = north
 
     # Cover / blind control
     POSITION = ("position", "%", _S)

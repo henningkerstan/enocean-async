@@ -5,6 +5,8 @@
 ### New features
 - **A5-04-04 temperature and humidity sensors** (−40 °C to +120 °C in 12 bits, 0 % to 100 %): `humidity` and `temperature`, in the steps of 0.5 % and 0.1 K that the profile gives, so the highest values are 99.5 % and 119.9 °C; the reserved values give no reading.
 - **A5-30-02 single input contacts**: `contact_state` on the entity `contact_state` (True = open).
+- **A5-09-08 and A5-09-09 pure CO2 sensors** (0 to 2000 ppm): `co2`. The power failure detection of A5-09-09 is decoded, but has no observable.
+- **A5-13-07 wind sensors**: the average and the maximum wind speed as `wind_speed` on the entities `wind_speed` and `wind_speed_maximum` (the profile gives 1 to 199.9 mph, converted to m/s), the wind direction as the new observable `wind_direction` in degrees (where the wind comes from, 0° = north; one of 16 compass points, so in steps of 22.5°), and the battery state as `battery_low`.
 
 ### Bug fixes
 - **Secrets of a network module's URL in log messages**: the gateway and `detect_serial_protocol()` put the port into their log messages and into the `ConnectionError` of a failed start, and so the key of an ESPHome serial proxy (`esphome://…?key=…`, also `password` and `noise_psk`) as well. These are now replaced with `REDACTED`.

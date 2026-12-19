@@ -286,4 +286,53 @@ EEP_A5_09_0C = SimpleProfileSpecification(
     ],
 )
 
-__all__ = ["EEP_A5_09_04", "EEP_A5_09_05", "EEP_A5_09_0C"]
+# ---------------------------------------------------------------------------
+# A5-09-08 and A5-09-09: pure CO2 sensors
+# ---------------------------------------------------------------------------
+
+_PURE_CO2 = EEPDataField(
+    id="CO2",
+    name="CO2 measurement",
+    offset=16,
+    size=8,
+    scale_min_fn=lambda _: 0.0,
+    scale_max_fn=lambda _: 2000.0,
+    unit_fn=lambda _: "ppm",
+    observable=Observable.CO2,
+)
+
+EEP_A5_09_08 = SimpleProfileSpecification(
+    eep=EEP("A5-09-08"),
+    name="Pure CO2 sensor",
+    datafields=[_PURE_CO2],
+    observers=[scalar_factory(Observable.CO2)],
+    entities=[Entity(id="co2", observables=frozenset({Observable.CO2}))],
+)
+
+# The power failure detection has no observable: it tells that the device was cut from its
+# power source and will stop soon, and that the CO2 value is the last valid one.
+EEP_A5_09_09 = SimpleProfileSpecification(
+    eep=EEP("A5-09-09"),
+    name="Pure CO2 sensor with power failure detection",
+    datafields=[
+        _PURE_CO2,
+        EEPDataField(
+            id="PFD",
+            name="Power failure detection",
+            offset=29,
+            size=1,
+            range_enum={0: "Power failure not detected", 1: "Power failure detected"},
+        ),
+    ],
+    observers=[scalar_factory(Observable.CO2)],
+    entities=[Entity(id="co2", observables=frozenset({Observable.CO2}))],
+)
+
+
+__all__ = [
+    "EEP_A5_09_04",
+    "EEP_A5_09_05",
+    "EEP_A5_09_08",
+    "EEP_A5_09_09",
+    "EEP_A5_09_0C",
+]
