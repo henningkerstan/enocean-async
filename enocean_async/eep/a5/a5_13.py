@@ -1,4 +1,4 @@
-"""A5-13: Environmental applications, A5-13-01: Weather station, A5-13-07: Wind sensor.
+"""A5-13: Environmental applications: A5-13-01 weather station, A5-13-07 wind sensor, A5-13-08 rain sensor.
 
 A device with A5-13-01 also sends the telegrams of A5-13-02 to A5-13-06 from the same ID; the
 identifier in DB0.7...DB0.4 tells them apart. These profiles read the weather station telegram

@@ -1,13 +1,18 @@
 """A5-14: Multi-Func Sensor.
 
+A5-14-01: Single input contact (window/door), Supply voltage monitor.
+A5-14-02: The same, with Illumination.
+A5-14-03: The same as A5-14-01, with Vibration detection.
+A5-14-04: The same as A5-14-01, with Vibration detection and Illumination.
 A5-14-05: Vibration/Tilt, Supply voltage monitor.
+A5-14-06: Vibration/Tilt, Illumination and Supply voltage monitor.
 A5-14-07: Dual-door-contact with states open/closed and locked/unlocked, Supply voltage monitor.
 A5-14-08: The same, with Vibration detection.
 A5-14-09: Window/Door-Sensor with States Open/Closed/Tilt, Supply voltage monitor.
 A5-14-0A: The same, with Vibration detection.
 
-Reference: EnOcean Equipment Profiles (EEP), A5-14-05, A5-14-07, A5-14-08, A5-14-09 and A5-14-0A. A5-14-05 is one
-of the profiles the EnOcean STM 550 can be set to by NFC. A5-14-09 is used e.g. by
+Reference: EnOcean Equipment Profiles (EEP), A5-14-01 to A5-14-0A. A5-14-05 is one of the
+profiles the EnOcean STM 550 can be set to by NFC. A5-14-09 is used e.g. by
 the Eltako FFG7B in its delivery state (Eltako manual FFG7B, 30 000 443 - 2: closed=0x08,
 tilted=0x0A, open=0x0E in DB0; supply voltage 0–250 → 0–5 V in DB3). A5-14-0A is used e.g. by
 the Eltako mTronic (Eltako's telegram list "Inhalte der Eltako-Funktelegramme": the same DB0
@@ -18,8 +23,11 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 │ Name │  Bits   │  DB  │ Description                                          │
 ├──────┼─────────┼──────┼──────────────────────────────────────────────────────┤
 │ SVC  │  0– 7   │ DB3  │ Supply voltage: 0–250 → 0–5.0 V (valid range)        │
+│ ILL  │  8–15   │ DB2  │ A5-14-02/04/06: illumination 0–250 → 0–1000 lx;      │
+│      │         │      │ 251 = over range, 252–255 reserved                   │
 │ LRNB │    28   │ DB0  │ LRN bit: 0=teach-in telegram, 1=data telegram        │
-│ VIB  │    30   │ DB0  │ A5-14-05 only: 0=no vibration, 1=vibration detected  │
+│ VIB  │    30   │ DB0  │ A5-14-03…06: 0=no vibration, 1=vibration detected    │
+│ CT   │    31   │ DB0  │ A5-14-01…04: 0=contact closed, 1=contact open        │
 │ DCT  │    29   │ DB0  │ A5-14-07/08: 0=door closed, 1=door open              │
 │ LCT  │    30   │ DB0  │ A5-14-07/08: 0=door locked, 1=door unlocked          │
 │ VIB  │    31   │ DB0  │ A5-14-08 only: 0=no vibration, 1=vibration detected  │
@@ -111,6 +119,91 @@ _ENTITIES = [
     Entity(id="window_state", observables=frozenset({Observable.WINDOW_STATE})),
 ]
 
+_ILLUMINATION = EEPDataField(
+    id="ILL",
+    name="Illumination",
+    offset=8,
+    size=8,
+    range_max=250,  # 251 = over range, 252...255 reserved
+    scale_min_fn=lambda _: 0.0,
+    scale_max_fn=lambda _: 1000.0,
+    unit_fn=lambda _: "lx",
+    observable=Observable.ILLUMINATION,
+)
+_SINGLE_CONTACT = EEPDataField(
+    id="CT",
+    name="Contact",
+    offset=31,
+    size=1,
+    range_enum={0: "Contact closed", 1: "Contact open"},
+    observable=Observable.CONTACT_STATE,
+    true_values=frozenset({1}),
+)
+_ILLUMINATION_ENTITY = Entity(
+    id="illumination", observables=frozenset({Observable.ILLUMINATION})
+)
+_CONTACT_ENTITY = Entity(
+    id="contact_state", observables=frozenset({Observable.CONTACT_STATE})
+)
+
+
+def _multi_func(
+    type_: str,
+    name: str,
+    *,
+    illumination: bool = False,
+    vibration: bool = False,
+    contact: bool = False,
+) -> SimpleProfileSpecification:
+    """A5-14-01...06: the supply voltage, and each of the other values that the type sends."""
+    datafields = [_SUPPLY_VOLTAGE, _LRN_BIT]
+    observers = [scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage")]
+    entities = [_SUPPLY_VOLTAGE_ENTITY]
+    if illumination:
+        datafields.append(_ILLUMINATION)
+        observers.append(scalar_factory(Observable.ILLUMINATION))
+        entities.append(_ILLUMINATION_ENTITY)
+    if vibration:
+        datafields.append(_vibration(offset=30))
+        observers.append(scalar_factory(Observable.VIBRATION))
+        entities.append(_VIBRATION_ENTITY)
+    if contact:
+        datafields.append(_SINGLE_CONTACT)
+        observers.append(scalar_factory(Observable.CONTACT_STATE))
+        entities.append(_CONTACT_ENTITY)
+    return SimpleProfileSpecification(
+        eep=EEP(f"A5-14-{type_}"),
+        name=name,
+        datafields=datafields,
+        semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
+        observers=observers,
+        entities=entities,
+    )
+
+
+EEP_A5_14_01 = _multi_func(
+    "01", "Single input contact (window/door), supply voltage monitor", contact=True
+)
+EEP_A5_14_02 = _multi_func(
+    "02",
+    "Single input contact (window/door), supply voltage monitor and illumination",
+    illumination=True,
+    contact=True,
+)
+EEP_A5_14_03 = _multi_func(
+    "03",
+    "Single input contact (window/door), supply voltage monitor and vibration",
+    vibration=True,
+    contact=True,
+)
+EEP_A5_14_04 = _multi_func(
+    "04",
+    "Single input contact (window/door), supply voltage monitor, vibration and illumination",
+    illumination=True,
+    vibration=True,
+    contact=True,
+)
+
 EEP_A5_14_05 = SimpleProfileSpecification(
     eep=EEP("A5-14-05"),
     name="Vibration/tilt sensor, supply voltage monitor",
@@ -121,6 +214,13 @@ EEP_A5_14_05 = SimpleProfileSpecification(
         scalar_factory(Observable.VIBRATION),
     ],
     entities=[_SUPPLY_VOLTAGE_ENTITY, _VIBRATION_ENTITY],
+)
+
+EEP_A5_14_06 = _multi_func(
+    "06",
+    "Vibration/tilt sensor, illumination and supply voltage monitor",
+    illumination=True,
+    vibration=True,
 )
 
 _DOOR_DATAFIELDS = [
@@ -193,7 +293,12 @@ EEP_A5_14_0A = SimpleProfileSpecification(
 )
 
 __all__ = [
+    "EEP_A5_14_01",
+    "EEP_A5_14_02",
+    "EEP_A5_14_03",
+    "EEP_A5_14_04",
     "EEP_A5_14_05",
+    "EEP_A5_14_06",
     "EEP_A5_14_07",
     "EEP_A5_14_08",
     "EEP_A5_14_09",

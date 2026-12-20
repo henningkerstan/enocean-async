@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.20.10-dev0] — 2026-12-19
+
+### New features
+- **A5-07-02 occupancy sensors**: `motion` on the entity `motion` (the PIR status, one bit; "uncertain of occupancy status" is False, and a device need not send it) and the supply voltage as `voltage` on the entity `supply_voltage` (0 to 5 V; the error codes 251 to 255 give no value).
+- **A5-14-01 to A5-14-04 and A5-14-06 multi-function sensors**: the supply voltage as `voltage` on the entity `supply_voltage` (0 to 5 V; the error codes 251 to 255 give no value), and as far as each type sends them: the contact as `contact_state` (True = open; A5-14-01 to 04), `vibration` (A5-14-03, 04 and 06) and `illumination` (0 to 1000 lx; over range and the reserved values give none; A5-14-02, 04 and 06).
+
 ## [0.20.9] — 2026-12-19
 
 ### New features

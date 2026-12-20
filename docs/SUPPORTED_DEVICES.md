@@ -176,6 +176,7 @@ These entries cover any device implementing the given EEP.
 | A5-06-04 | Curtain wall brightness sensor | `illumination`, `temperature` | — |
 | A5-06-05 | Light sensor, range 0.0lx to 10200.0lx | `supply_voltage`, `illumination` | — |
 | A5-07-01 | Occupancy with supply voltage monitor | `supply_voltage`, `motion` | — |
+| A5-07-02 | Occupancy with supply voltage monitor | `supply_voltage`, `motion` | — |
 | A5-07-03 | Occupancy with supply voltage monitor and 10-bit illumination measurement | `supply_voltage`, `illumination`, `motion` | — |
 | A5-08-01 | Light, temperature and occupancy sensor, range 0lx to 510lx, 0.0°C to 51.0°C and occupancy button | `supply_voltage`, `illumination`, `temperature`, `motion`, `occupancy_button` | — |
 | A5-08-01.ELTAKO | Light and occupancy sensor, range 0lx to 510lx (Eltako FABH65S and others) | `supply_voltage`, `illumination`, `motion` | — |
@@ -230,7 +231,12 @@ These entries cover any device implementing the given EEP.
 | A5-13-01.ELTAKO | Weather station (Eltako FWS61) | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain` | — |
 | A5-13-07 | Wind sensor | `wind_speed`, `wind_speed_maximum`, `wind_direction`, `battery_low` | — |
 | A5-13-08 | Rain sensor | `precipitation`, `battery_low` | — |
+| A5-14-01 | Single input contact (window/door), supply voltage monitor | `supply_voltage`, `contact_state` | — |
+| A5-14-02 | Single input contact (window/door), supply voltage monitor and illumination | `supply_voltage`, `illumination`, `contact_state` | — |
+| A5-14-03 | Single input contact (window/door), supply voltage monitor and vibration | `supply_voltage`, `vibration`, `contact_state` | — |
+| A5-14-04 | Single input contact (window/door), supply voltage monitor, vibration and illumination | `supply_voltage`, `illumination`, `vibration`, `contact_state` | — |
 | A5-14-05 | Vibration/tilt sensor, supply voltage monitor | `supply_voltage`, `vibration` | — |
+| A5-14-06 | Vibration/tilt sensor, illumination and supply voltage monitor | `supply_voltage`, `illumination`, `vibration` | — |
 | A5-14-07 | Dual door contact with states open/closed and locked/unlocked, supply voltage monitor | `supply_voltage`, `contact_state`, `unlocked` | — |
 | A5-14-08 | Dual door contact with states open/closed and locked/unlocked, supply voltage monitor and vibration detection | `supply_voltage`, `contact_state`, `unlocked`, `vibration` | — |
 | A5-14-09 | Window/door sensor with states open/closed/tilt, supply voltage monitor | `supply_voltage`, `window_state` | — |
