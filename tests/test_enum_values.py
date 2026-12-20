@@ -42,12 +42,27 @@ def pilot_wire_mode_response(mode: int) -> bytes:
 
 
 @pytest.mark.parametrize(
-    ("mode", "text"), [(0, "Off"), (1, "Comfort"), (5, "Comfort-2")]
+    ("mode", "value"),
+    [
+        (0, "off"),
+        (1, "comfort"),
+        (2, "eco"),
+        (3, "anti_freeze"),
+        (4, "comfort_1"),
+        (5, "comfort_2"),
+    ],
 )
-def test_pilot_wire_mode(mode: int, text: str):
+def test_pilot_wire_mode(mode: int, value: str):
     values = decode(EEP("D2-01-00"), RORG.RORG_VLD, pilot_wire_mode_response(mode))
 
-    assert values[Observable.PILOT_WIRE_MODE] == text
+    assert values[Observable.PILOT_WIRE_MODE] == value
+
+
+def test_pilot_wire_mode_keeps_the_text_of_the_profile():
+    telegram = ERP1Telegram(RORG.RORG_VLD, pilot_wire_mode_response(3), SENDER)
+    message = EEPHandler(EEP_SPECIFICATIONS[EEP("D2-01-00")]).decode(telegram)
+
+    assert message.decoded["PM"].value == "Anti-freeze"
 
 
 @pytest.mark.parametrize("mode", [6, 7])

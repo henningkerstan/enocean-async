@@ -129,6 +129,15 @@ _PILOT_WIRE_ENUM: dict[int, str] = {
     0x04: "Comfort-1",
     0x05: "Comfort-2",
 }
+# the observable's values for the texts of the profile
+_PILOT_WIRE_VALUES: dict[int, str] = {
+    0x00: "off",
+    0x01: "comfort",
+    0x02: "eco",
+    0x03: "anti_freeze",
+    0x04: "comfort_1",
+    0x05: "comfort_2",
+}
 _TIMER_ENUM: dict[int, str] = {
     0x0000: "Timer deactivated",
     **{i: f"{i * 0.1:.1f} s" for i in range(1, 0xFFFF)},  # 0x0001–0xFFFE → 0.1–6553.4 s
@@ -483,6 +492,7 @@ _CMD_0xA_ActuatorPilotWireModeResponse = EEPTelegram(
             size=3,
             range_enum=_PILOT_WIRE_ENUM,
             observable=Observable.PILOT_WIRE_MODE,
+            observable_values=_PILOT_WIRE_VALUES,
         ),
     ],
 )

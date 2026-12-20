@@ -124,9 +124,11 @@ class Observable(str, Enum):
         "pilot_wire_mode",
         None,
         _E,
-        ["Off", "Comfort", "Eco", "Anti-freeze", "Comfort-1", "Comfort-2"],
+        ["off", "comfort", "eco", "anti_freeze", "comfort_1", "comfort_2"],
     )
-    """Pilot wire mode of an electric heater (French "fil pilote")."""
+    """Pilot wire mode of an electric heater (French "fil pilote"): off, comfort, eco,
+    anti_freeze (frost protection), and comfort_1 and comfort_2 (comfort lowered by 1 K and
+    2 K)."""
 
     # Button / occupancy / contact
     BUTTON_EVENT = (
