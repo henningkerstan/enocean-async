@@ -21,6 +21,9 @@
 - **D2-01 reports energy in Wh and power in W, whatever unit the device sends**: the measurement was passed on in the device's unit (Ws, Wh or kWh; W or kW), while `energy` is in Wh and `power` in W, and an `Observation` carries no unit. A device that sends kWh was reported 1000 times too small.
 - **A5-10-1F reports the set point and the temperature only while the panel says they are present**: it followed the panel's flag for the fan speed, but not those for the set point and the temperature, and reported them also when absent.
 
+### Internal / maintenance
+- **The contract tests for Home Assistant cover the device API**: besides what core's EnOcean integration uses today, they pin the device API that the planned extensions of the integration use: the IDs of device types stored in config entries, the observables mapped to sensors, binary sensors and events with their units and values, adding and removing devices, observations, entities added from SIGNAL telegrams, sender slots and the result of a command.
+
 ## [0.20.10] — 2026-12-20
 
 ### New features

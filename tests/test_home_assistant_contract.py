@@ -8,21 +8,36 @@ it (file in homeassistant/components/enocean, or core's tests).
 A failing test here is a breaking change for Home Assistant: keep the behaviour, or
 change core first and list the change under "Breaking changes" in the changelog.
 
-Checked against core's dev branch on 2026-12-13, which pins enocean-async 0.20.2.
+The first part is what core's dev branch uses (checked on 2026-12-20, which pins
+enocean-async 0.20.7). The second part is the device API that the planned extensions of
+the integration use (devices added from the library's catalog, their entities and
+observations, and commands), checked on 2026-12-20 against a branch that combines them,
+which pins 0.20.7.
 """
 
 import importlib
 
-from fake_esp3 import FakeESP3Module, install, settle
+from fake_esp3 import BASE_ID, MODULE_EURID, FakeESP3Module, install, settle
 import pytest
 
 from enocean_async import (
+    DEVICE_TYPES,
     EEP,
     EEP_SPECIFICATIONS,
     EURID,
     BaseAddress,
+    CentralDim,
+    CentralDimOff,
+    CentralSwitch,
+    Entity,
     Gateway,
+    Instructable,
+    LearnTelegram,
+    Observable,
+    Observation,
     SerialProtocol,
+    SetSwitchOutput,
+    ValueKind,
     detect_serial_protocol,
 )
 from enocean_async.address import Address
@@ -30,6 +45,7 @@ from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 from enocean_async.protocol.esp3.packet import ESP3Packet, ESP3PacketType
+from enocean_async.protocol.esp3.response import ResponseCode
 
 DEVICE = EURID("DE:AD:BE:EF")
 
@@ -226,3 +242,321 @@ def test_d2_01_01_fields() -> None:
     raw = EEPHandler(spec).decode(telegram).raw
 
     assert (raw["CMD"], raw["I/O"], raw["OV"]) == (4, 1, 100)
+
+
+# === The device API of the planned extensions of the integration ===========================
+# The comments name the file in homeassistant/components/enocean of the branch that combines
+# them.
+
+
+@pytest.mark.parametrize(
+    ("module_name", "name"),
+    [
+        ("enocean_async", "DEVICE_TYPES"),  # __init__.py, config_flow.py
+        ("enocean_async", "DeviceAddress"),  # all platforms
+        ("enocean_async", "DeviceType"),  # all platforms
+        ("enocean_async", "Entity"),  # __init__.py, sensor.py
+        ("enocean_async", "Observable"),  # const.py, all platforms
+        ("enocean_async", "Observation"),  # __init__.py, all platforms
+        ("enocean_async", "Instructable"),  # const.py, config_flow.py, switch.py
+        ("enocean_async", "Instruction"),  # entity.py
+        ("enocean_async", "LearnTelegram"),  # button.py, config_flow.py
+        ("enocean_async", "CentralDim"),  # light.py
+        ("enocean_async", "CentralDimOff"),  # light.py
+        ("enocean_async", "CentralSwitch"),  # switch.py
+        ("enocean_async", "SetSwitchOutput"),  # switch.py
+        ("enocean_async.protocol.esp3.response", "ResponseCode"),  # entity.py
+    ],
+)
+def test_import_paths_of_the_device_api(module_name: str, name: str) -> None:
+    """The integration imports these names from these modules."""
+    assert hasattr(importlib.import_module(module_name), name)
+
+
+# --- the catalog (config_flow.py, __init__.py)
+
+
+@pytest.mark.parametrize(
+    "device_type_id",
+    # the IDs core's tests store in config subentries
+    [
+        "EEP/A5-02-05",
+        "EEP/A5-10-06",
+        "EEP/A5-30-03",
+        "EEP/D2-14-41",
+        "EEP/F6-02-01",
+        "ELTAKO/F4USM61B/A5-07-01",
+        "ELTAKO/FSR61",
+    ],
+)
+def test_stored_device_type_ids_are_in_the_catalog(device_type_id: str) -> None:
+    """A device subentry stores the ID of its device type and looks it up in DEVICE_TYPES."""
+    assert DEVICE_TYPES[device_type_id].id == device_type_id
+
+
+def test_device_types_are_keyed_by_their_id() -> None:
+    """__init__.py looks a stored ID up; config_flow.py offers the IDs as options."""
+    assert all(key == device_type.id for key, device_type in DEVICE_TYPES.items())
+
+
+def test_device_type_attributes() -> None:
+    """The config flow labels a device type, and tells products from profiles by manufacturer."""
+    generic = DEVICE_TYPES["EEP/A5-02-05"]
+    product = DEVICE_TYPES["ELTAKO/FSR61"]
+
+    assert generic.manufacturer is None
+    assert generic.eep == EEP("A5-02-05")
+    assert product.manufacturer is not None
+    assert isinstance(product.model, str)
+    assert isinstance(product.description, str)
+    assert isinstance(EEP_SPECIFICATIONS[product.eep].entities[0], Entity)
+
+
+@pytest.mark.parametrize(
+    ("device_type_id", "addressed"),
+    [("EEP/D2-01-12", True), ("ELTAKO/FSR61", False)],
+)
+def test_uses_addressed_sending(device_type_id: str, addressed: bool) -> None:
+    """config_flow.py gives an actuator a sender slot of its own unless it is addressed."""
+    eep = DEVICE_TYPES[device_type_id].eep
+    assert EEP_SPECIFICATIONS[eep].uses_addressed_sending is addressed
+
+
+# --- observables (const.py, binary_sensor.py, event.py)
+
+
+@pytest.mark.parametrize(
+    ("observable", "unit"),
+    [
+        (Observable.TEMPERATURE, "°C"),
+        (Observable.HUMIDITY, "%"),
+        (Observable.POWER, "W"),
+        (Observable.ENERGY, "Wh"),
+        (Observable.ILLUMINATION, "lx"),
+        (Observable.VOLTAGE, "V"),
+        (Observable.CO2, "ppm"),
+        (Observable.TVOC, "ppb"),
+        (Observable.TVOC_MASS, "μg/m³"),
+        (Observable.VOC_INDEX, None),
+        (Observable.WIND_SPEED, "m/s"),
+        (Observable.ENERGY_LEVEL, "%"),
+        (Observable.BACKUP_BATTERY_LEVEL, "%"),
+        (Observable.ACCELERATION, "g"),
+    ],
+    ids=lambda o: o.value if isinstance(o, Observable) else None,
+)
+def test_sensor_observables(observable: Observable, unit: str | None) -> None:
+    """const.py maps these to sensors with the unit the values are in."""
+    assert observable.kind is ValueKind.SCALAR
+    assert observable.unit == unit
+
+
+@pytest.mark.parametrize(
+    "observable",
+    [
+        Observable.WATER_DETECTED,
+        Observable.MOTION,
+        Observable.CONTACT_STATE,
+        Observable.VIBRATION,
+        Observable.RAIN,
+        Observable.BATTERY_LOW,
+    ],
+    ids=lambda o: o.value,
+)
+def test_binary_sensor_observables(observable: Observable) -> None:
+    """const.py maps these to binary sensors, whose state is the value."""
+    assert observable.kind is ValueKind.BINARY
+
+
+@pytest.mark.parametrize(
+    ("observable", "values"),
+    [
+        (Observable.WINDOW_STATE, ["open", "tilted", "closed"]),
+        (
+            Observable.HARVESTER_ENERGY,
+            ["very_good", "good", "average", "bad", "very_bad"],
+        ),
+    ],
+    ids=lambda o: o.value if isinstance(o, Observable) else None,
+)
+def test_enum_sensor_options(observable: Observable, values: list[str]) -> None:
+    """const.py takes the options of an enum sensor from possible_values; strings.json translates them."""
+    assert observable.possible_values == values
+
+
+def test_acceleration_status_is_a_binary_sensor_by_its_periodic_update() -> None:
+    """binary_sensor.py reports a moving device for every status but periodic_update."""
+    assert "periodic_update" in (Observable.ACCELERATION_STATUS.possible_values or [])
+
+
+def test_rocker_buttons_report_the_mapped_events() -> None:
+    """event.py maps pressed, clicked, held and released to event types."""
+    spec = EEP_SPECIFICATIONS[EEP("F6-02-01")]
+    buttons = [e for e in spec.entities if Observable.BUTTON_EVENT in e.observables]
+
+    assert [e.id for e in buttons] == ["a0", "a1", "b0", "b1"]
+    for button in buttons:
+        assert button.possible_values(Observable.BUTTON_EVENT) == [
+            "pressed",
+            "clicked",
+            "held",
+            "released",
+        ]
+
+
+# --- devices (__init__.py, config_flow.py and the platforms)
+
+
+async def test_added_device_has_a_spec_until_it_is_removed(gateway: Gateway) -> None:
+    """Devices are added at setup and removed when their subentry is gone."""
+    device_type = DEVICE_TYPES["EEP/A5-02-05"]
+    assert gateway.device_spec(DEVICE) is None
+
+    gateway.add_device(DEVICE, device_type)
+    spec = gateway.device_spec(DEVICE)
+
+    assert spec is not None
+    assert spec.device_type is device_type
+    assert "temperature" in [e.id for e in spec.entities]
+    assert set(gateway.device_specs) == {DEVICE}
+
+    gateway.remove_device(DEVICE)
+
+    assert gateway.device_spec(DEVICE) is None
+    assert gateway.device_specs == {}
+
+
+async def test_device_is_added_with_its_signal_entities(gateway: Gateway) -> None:
+    """A subentry stores the entities a device got from SIGNAL telegrams, and passes them on."""
+    gateway.add_device(
+        DEVICE, DEVICE_TYPES["EEP/D2-14-41"], signal_entities=["energy_level"]
+    )
+
+    spec = gateway.device_spec(DEVICE)
+    assert spec is not None
+    assert "energy_level" in [e.id for e in spec.entities]
+
+
+async def test_observation_of_a_device(
+    gateway: Gateway, module: FakeESP3Module
+) -> None:
+    """Entities take the value of their observable from the observations of their entity."""
+    observations: list[Observation] = []
+    gateway.add_observation_callback(observations.append)
+    gateway.add_device(DEVICE, DEVICE_TYPES["EEP/A5-02-05"])
+
+    # A5-02-05: DB1 = 255 - temperature * 255 / 40, DB0.3 = data telegram
+    module.receive(ERP1Telegram(RORG.RORG_4BS, bytes.fromhex("00008008"), DEVICE))
+    await settle()
+
+    (observation,) = [o for o in observations if o.entity == "temperature"]
+    assert observation.device == DEVICE
+    assert observation.values[Observable.TEMPERATURE] == pytest.approx(
+        40 - 128 * 40 / 255
+    )
+
+
+async def test_entity_added_from_a_signal_telegram(
+    gateway: Gateway, module: FakeESP3Module
+) -> None:
+    """__init__.py stores an entity a device gets later, and sets it up with the reading."""
+    added: list[tuple] = []
+    observations: list[Observation] = []
+    gateway.add_device_entity_added_callback(lambda *args: added.append(args))
+    gateway.add_observation_callback(observations.append)
+    gateway.add_device(DEVICE, DEVICE_TYPES["EEP/D2-14-41"])
+
+    # MID 0x06 (energy status), 34 %
+    module.receive(ERP1Telegram(RORG.RORG_SIGNAL, bytes.fromhex("0622"), DEVICE, 0x80))
+    await settle()
+
+    ((address, entity, reading),) = added
+    assert address == DEVICE
+    assert entity.id == "energy_level"
+    assert reading.values == {Observable.ENERGY_LEVEL: 34.0}
+    (observation,) = [o for o in observations if o.entity == "energy_level"]
+    assert observation.device == DEVICE
+    assert observation.values == {Observable.ENERGY_LEVEL: 34.0}
+
+
+# --- senders (config_flow.py, entity.py)
+
+
+async def test_sender_slots(gateway: Gateway) -> None:
+    """A slot is the offset of a sender from the base ID; a used one lists its device."""
+    sender = BaseAddress(int(BASE_ID) + 5)
+
+    assert gateway.base_id == BASE_ID
+    assert gateway.version_info is not None
+    assert gateway.version_info.eurid == MODULE_EURID
+    slots = gateway.sender_slots
+    assert MODULE_EURID in slots
+    assert sender in slots
+    assert slots[sender] == []
+
+    gateway.add_device(DEVICE, DEVICE_TYPES["ELTAKO/FSR61"], sender=sender)
+
+    assert gateway.sender_slots[sender] == [DEVICE]
+
+
+async def test_is_connected(module: FakeESP3Module) -> None:
+    """Entities are available while the gateway is connected."""
+    gateway = Gateway(port="/dev/null", protocol=SerialProtocol.ESP3)
+    await gateway.start()
+    assert gateway.is_connected
+    await gateway.stop()
+    assert not gateway.is_connected
+
+
+# --- commands (entity.py, button.py, light.py, switch.py)
+
+
+@pytest.mark.parametrize(
+    ("command", "action"),
+    [
+        (CentralDim(dim_value=50, entity_id="light"), Instructable.CENTRAL_DIM),
+        (CentralDimOff(entity_id="light"), Instructable.CENTRAL_DIM_OFF),
+        (
+            CentralSwitch(switch_on=True, entity_id="switch"),
+            Instructable.CENTRAL_SWITCH,
+        ),
+        (
+            SetSwitchOutput(output_value=100, entity_id="ch1_switch"),
+            Instructable.SET_SWITCH_OUTPUT,
+        ),
+        (LearnTelegram(), Instructable.LEARN_TELEGRAM),
+    ],
+)
+def test_commands(command, action: Instructable) -> None:
+    """The platforms build commands with these arguments; entity.py logs their action."""
+    assert command.action is action
+
+
+@pytest.mark.parametrize(
+    ("radio_response", "taken"),
+    [(ResponseCode.OK, True), (ResponseCode.ERROR, False)],
+)
+async def test_send_command_result(
+    gateway: Gateway,
+    module: FakeESP3Module,
+    radio_response: ResponseCode,
+    taken: bool,
+) -> None:
+    """entity.py counts a command as sent if the module answered it with OK."""
+    module.radio_response = radio_response
+    gateway.add_device(
+        DEVICE, DEVICE_TYPES["ELTAKO/FSR61"], sender=BaseAddress(int(BASE_ID) + 5)
+    )
+
+    result = await gateway.send_command(DEVICE, LearnTelegram())
+
+    assert result.response is not None
+    assert (result.response.return_code is ResponseCode.OK) is taken
+
+
+async def test_send_command_to_an_unknown_device_raises_value_error(
+    gateway: Gateway,
+) -> None:
+    """entity.py catches ValueError and ConnectionError."""
+    with pytest.raises(ValueError):
+        await gateway.send_command(DEVICE, LearnTelegram())
