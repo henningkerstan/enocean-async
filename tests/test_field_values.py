@@ -11,7 +11,7 @@ from enocean_async.eep.message import ValueWithContext
 from enocean_async.eep.profile import EEPDataField, SimpleProfileSpecification
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
-from enocean_async.semantics.observers.scalar import scalar_factory
+from enocean_async.semantics.observers.pass_through import pass_through_factory
 
 SENDER = EURID("01:02:03:04")
 
@@ -128,7 +128,7 @@ def test_a5_13_01_keeps_the_sun_intensity_of_each_direction():
 async def test_scalar_observer_reads_its_field(field_id: str, value: float | None):
     observations: list[Observation] = []
 
-    scalar_factory(Observable.TEMPERATURE, entity_id="t", field_id=field_id)(
+    pass_through_factory(Observable.TEMPERATURE, entity_id="t", field_id=field_id)(
         SENDER, observations.append
     ).decode(decode(TWO_TEMPERATURES, "0A140000"))
     await asyncio.sleep(0)  # observers emit on the event loop

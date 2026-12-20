@@ -1,7 +1,7 @@
 """A5-12-XX: Automated meter reading (AMR) — counter, electricity, gas, water."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ...semantics.types import SemanticResolver
 from ..id import EEP
 from ..message import ValueWithContext
@@ -94,7 +94,10 @@ _AMR_CONFIGS = {
             Observable.COUNTER: _cumulative_resolver(None, "CH"),
             Observable.COUNTER_RATE: _current_resolver("1/s", "CH"),
         },
-        [scalar_factory(Observable.COUNTER), scalar_factory(Observable.COUNTER_RATE)],
+        [
+            pass_through_factory(Observable.COUNTER),
+            pass_through_factory(Observable.COUNTER_RATE),
+        ],
         [
             Entity("counter", frozenset({Observable.COUNTER})),
             Entity("counter_rate", frozenset({Observable.COUNTER_RATE})),
@@ -105,7 +108,10 @@ _AMR_CONFIGS = {
             Observable.ENERGY: _energy_resolver,
             Observable.POWER: _current_resolver("W"),
         },
-        [scalar_factory(Observable.ENERGY), scalar_factory(Observable.POWER)],
+        [
+            pass_through_factory(Observable.ENERGY),
+            pass_through_factory(Observable.POWER),
+        ],
         [
             Entity("energy", frozenset({Observable.ENERGY})),
             Entity("power", frozenset({Observable.POWER})),
@@ -116,7 +122,10 @@ _AMR_CONFIGS = {
             Observable.GAS_VOLUME: _cumulative_resolver("m³", "TI"),
             Observable.GAS_FLOW: _current_resolver("L/s"),
         },
-        [scalar_factory(Observable.GAS_VOLUME), scalar_factory(Observable.GAS_FLOW)],
+        [
+            pass_through_factory(Observable.GAS_VOLUME),
+            pass_through_factory(Observable.GAS_FLOW),
+        ],
         [
             Entity("gas_volume", frozenset({Observable.GAS_VOLUME})),
             Entity("gas_flow", frozenset({Observable.GAS_FLOW})),
@@ -128,8 +137,8 @@ _AMR_CONFIGS = {
             Observable.WATER_FLOW: _current_resolver("L/s"),
         },
         [
-            scalar_factory(Observable.WATER_VOLUME),
-            scalar_factory(Observable.WATER_FLOW),
+            pass_through_factory(Observable.WATER_VOLUME),
+            pass_through_factory(Observable.WATER_FLOW),
         ],
         [
             Entity("water_volume", frozenset({Observable.WATER_VOLUME})),

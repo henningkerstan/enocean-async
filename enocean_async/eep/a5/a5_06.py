@@ -1,7 +1,7 @@
 """A5-06-XX: Light sensors."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
 from ..message import ValueWithContext
@@ -35,12 +35,12 @@ def _a5_06_eltako_illumination_resolver(
     return ill2 or ill1
 
 
-_ILL_FACTORY = [scalar_factory(Observable.ILLUMINATION)]
+_ILL_FACTORY = [pass_through_factory(Observable.ILLUMINATION)]
 _ILL_ENTITY = [
     Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION}))
 ]
 _SVC_ILL_FACTORY = [
-    scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+    pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
     *_ILL_FACTORY,
 ]
 _SVC_ILL_ENTITY = [
@@ -203,8 +203,8 @@ EEP_A5_06_04 = SimpleProfileSpecification(
         ),
     ],
     observers=[
-        scalar_factory(Observable.ILLUMINATION),
-        scalar_factory(Observable.TEMPERATURE),
+        pass_through_factory(Observable.ILLUMINATION),
+        pass_through_factory(Observable.TEMPERATURE),
     ],
     entities=[
         Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION})),

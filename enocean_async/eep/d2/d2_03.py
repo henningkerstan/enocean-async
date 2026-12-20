@@ -2,7 +2,7 @@
 
 from ...semantics.observable import Observable
 from ...semantics.observers.button import PUSH_BUTTON
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
@@ -52,8 +52,8 @@ EEP_D2_03_0A = SimpleProfileSpecification(
     ],
     semantic_resolvers={Observable.BUTTON_EVENT: _resolve_gesture},
     observers=[
-        scalar_factory(Observable.BUTTON_EVENT, entity_id=PUSH_BUTTON),
-        scalar_factory(Observable.BATTERY_LEVEL),
+        pass_through_factory(Observable.BUTTON_EVENT, entity_id=PUSH_BUTTON),
+        pass_through_factory(Observable.BATTERY_LEVEL),
     ],
     entities=[
         Entity(

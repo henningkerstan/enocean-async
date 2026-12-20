@@ -22,7 +22,7 @@ from .observers.button import (
 )
 from .observers.cover import CoverObserver
 from .observers.metadata import MetaDataObserver
-from .observers.scalar import ScalarObserver
+from .observers.pass_through import PassThroughObserver
 
 __all__ = [
     "Instructable",
@@ -44,7 +44,7 @@ __all__ = [
     "CoverQueryPositionAndAngle",
     "CoverSetPositionAndAngle",
     "CoverStop",
-    "ScalarObserver",
+    "PassThroughObserver",
     "SetFanSpeed",
     "SetSwitchOutput",
     "SetValvePosition",

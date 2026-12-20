@@ -24,7 +24,7 @@ from ...semantics.instructions.valve import (
     SetValveSetpoint,
 )
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
@@ -246,8 +246,8 @@ EEP_A5_20_01 = EEPSpecification(
         _COMMAND: EEPTelegram(name="Command", datafields=_COMMAND_FIELDS),
     },
     observers=[
-        scalar_factory(Observable.VALVE_POSITION),
-        scalar_factory(Observable.TEMPERATURE),
+        pass_through_factory(Observable.VALVE_POSITION),
+        pass_through_factory(Observable.TEMPERATURE),
     ],
     encoders={
         Instructable.SET_VALVE_POSITION: _encode_set_valve_position,

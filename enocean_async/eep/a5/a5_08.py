@@ -1,23 +1,23 @@
 """A5-08-XX: Light, temperature and occupancy sensors."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
 _FULL_FACTORIES = [
-    scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
-    scalar_factory(Observable.ILLUMINATION),
-    scalar_factory(Observable.TEMPERATURE),
-    scalar_factory(Observable.MOTION),
-    scalar_factory(Observable.BUTTON_EVENT, entity_id="occupancy_button"),
+    pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+    pass_through_factory(Observable.ILLUMINATION),
+    pass_through_factory(Observable.TEMPERATURE),
+    pass_through_factory(Observable.MOTION),
+    pass_through_factory(Observable.BUTTON_EVENT, entity_id="occupancy_button"),
 ]
 
 _ELTAKO_FACTORIES = [
-    scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
-    scalar_factory(Observable.ILLUMINATION),
-    scalar_factory(Observable.MOTION),
+    pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+    pass_through_factory(Observable.ILLUMINATION),
+    pass_through_factory(Observable.MOTION),
 ]
 
 _FULL_ENTITIES = [
@@ -207,10 +207,10 @@ EEP_A5_08_01_ELTAKO_FBHT55ESB = SimpleProfileSpecification(
         ),
     ],
     observers=[
-        scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
-        scalar_factory(Observable.ILLUMINATION),
-        scalar_factory(Observable.TEMPERATURE),
-        scalar_factory(Observable.MOTION),
+        pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+        pass_through_factory(Observable.ILLUMINATION),
+        pass_through_factory(Observable.TEMPERATURE),
+        pass_through_factory(Observable.MOTION),
     ],
     entities=[
         Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),

@@ -24,7 +24,7 @@ from ...semantics.instructions.cover import (
 )
 from ...semantics.observable import Observable
 from ...semantics.observers.cover import cover_factory
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram
@@ -727,7 +727,7 @@ EEP_A5_38_08 = EEPSpecification(
         _STORE,
     ],
     observers=[
-        scalar_factory(Observable.OUTPUT_VALUE, entity_id="light"),
+        pass_through_factory(Observable.OUTPUT_VALUE, entity_id="light"),
         cover_factory(message_type_id=7),
     ],
     semantic_resolvers={
@@ -788,8 +788,8 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
     ],
     observers=[
         *EEP_A5_38_08.observers,
-        scalar_factory(Observable.SWITCH_STATE, entity_id="dimmer_state"),
-        scalar_factory(Observable.DIMMER_OUTPUT, entity_id="dimmer_output"),
+        pass_through_factory(Observable.SWITCH_STATE, entity_id="dimmer_state"),
+        pass_through_factory(Observable.DIMMER_OUTPUT, entity_id="dimmer_output"),
     ],
     semantic_resolvers={
         **EEP_A5_38_08.semantic_resolvers,
@@ -833,7 +833,7 @@ EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
     cmd_offset=EEP_A5_38_08.cmd_offset,
     telegrams={1: EEP_A5_38_08.telegrams[1]},
     entities=[_ELTAKO_SWITCH, _LEARN_TELEGRAM_ENTITY],
-    observers=[scalar_factory(Observable.SWITCH_STATE, entity_id="switch")],
+    observers=[pass_through_factory(Observable.SWITCH_STATE, entity_id="switch")],
     encoders={
         Instructable.CENTRAL_SWITCH: lambda a, _: _encode_central_switch(a),
     },
@@ -870,6 +870,6 @@ EEP_A5_38_08_ELTAKO_TF = EEPSpecification(
         )
     },
     entities=[Entity(id="daylight", observables=frozenset({Observable.DAYLIGHT}))],
-    observers=[scalar_factory(Observable.DAYLIGHT)],
+    observers=[pass_through_factory(Observable.DAYLIGHT)],
     semantic_resolvers={Observable.DAYLIGHT: _resolve_twilight_daylight},
 )

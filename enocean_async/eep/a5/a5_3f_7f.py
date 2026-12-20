@@ -61,7 +61,7 @@ from ...semantics.entity import Entity, EntityCategory, NumberRange
 from ...semantics.instructable import Instructable
 from ...semantics.instructions.cover import CoverClose, CoverOpen, CoverStop
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
 from ..profile import EEPDataField, EEPTelegram, Entity, SimpleProfileSpecification
@@ -234,7 +234,7 @@ EEP_A5_3F_7F_ELTAKO_FSB = SimpleProfileSpecification(
         ),
     ],
     semantic_resolvers={Observable.COVER_STATE: _resolve_cover_state},
-    observers=[scalar_factory(Observable.COVER_STATE, entity_id="cover")],
+    observers=[pass_through_factory(Observable.COVER_STATE, entity_id="cover")],
     encoders={
         Instructable.COVER_STOP: lambda a, _: _encode_cover_stop(a),
         Instructable.COVER_OPEN: _encode_cover_open,

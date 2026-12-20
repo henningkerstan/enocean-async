@@ -6,7 +6,7 @@ motion may stay on until the next telegram.
 """
 
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 from ._supply_voltage import SUPPLY_VOLTAGE_MAX, supply_voltage_resolver
@@ -40,8 +40,8 @@ EEP_A5_07_02 = SimpleProfileSpecification(
     ],
     semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
     observers=[
-        scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
-        scalar_factory(Observable.MOTION),
+        pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+        pass_through_factory(Observable.MOTION),
     ],
     entities=[
         Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),

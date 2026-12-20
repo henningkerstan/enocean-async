@@ -12,7 +12,7 @@ from .button import (
 from .cover import COVER_WATCHDOG_TIMEOUT, CoverObserver, cover_factory
 from .metadata import MetaDataObserver
 from .observer import Observer
-from .scalar import ScalarObserver, scalar_factory
+from .pass_through import PassThroughObserver, pass_through_factory
 
 __all__ = [
     "Observer",
@@ -29,6 +29,6 @@ __all__ = [
     "RELEASED",
     "CLICKED",
     "HELD",
-    "ScalarObserver",
-    "scalar_factory",
+    "PassThroughObserver",
+    "pass_through_factory",
 ]

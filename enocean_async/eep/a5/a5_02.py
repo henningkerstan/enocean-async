@@ -1,7 +1,7 @@
 """A5-02-XX: Temperature sensors."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
@@ -34,7 +34,7 @@ class _EEP_A5_02(SimpleProfileSpecification):
                     observable=Observable.TEMPERATURE,
                 )
             ],
-            observers=[scalar_factory(Observable.TEMPERATURE)],
+            observers=[pass_through_factory(Observable.TEMPERATURE)],
             entities=_ENTITIES,
         )
 

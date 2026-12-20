@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from ...protocol.erp1.rorg import RORG
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
 from ..message import ValueWithContext
@@ -573,22 +573,22 @@ def _without_observable(field: EEPDataField) -> EEPDataField:
 # Capability factory helpers
 # ---------------------------------------------------------------------------
 
-_CAP_TMP = scalar_factory(Observable.TEMPERATURE)
-_CAP_HUM = scalar_factory(Observable.HUMIDITY)
-_CAP_SP = scalar_factory(Observable.SETPOINT)
-_CAP_BATT = scalar_factory(Observable.BATTERY_LOW)
-_CAP_TMPSP = scalar_factory(Observable.TEMPERATURE_SETPOINT)
-_CAP_FAN = scalar_factory(Observable.FAN_STAGE)
+_CAP_TMP = pass_through_factory(Observable.TEMPERATURE)
+_CAP_HUM = pass_through_factory(Observable.HUMIDITY)
+_CAP_SP = pass_through_factory(Observable.SETPOINT)
+_CAP_BATT = pass_through_factory(Observable.BATTERY_LOW)
+_CAP_TMPSP = pass_through_factory(Observable.TEMPERATURE_SETPOINT)
+_CAP_FAN = pass_through_factory(Observable.FAN_STAGE)
 # a press is reported in the telegram it triggers
-_CAP_OCC = scalar_factory(Observable.BUTTON_EVENT, entity_id="occupancy_button")
-_CAP_OCCUPANCY = scalar_factory(Observable.OCCUPANCY)
-_CAP_SLSW = scalar_factory(Observable.DAY_NIGHT)
-_CAP_CTST = scalar_factory(Observable.CONTACT_STATE)
-_CAP_ILL = scalar_factory(Observable.ILLUMINATION)
-_CAP_VOLT = scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage")
+_CAP_OCC = pass_through_factory(Observable.BUTTON_EVENT, entity_id="occupancy_button")
+_CAP_OCCUPANCY = pass_through_factory(Observable.OCCUPANCY)
+_CAP_SLSW = pass_through_factory(Observable.DAY_NIGHT)
+_CAP_CTST = pass_through_factory(Observable.CONTACT_STATE)
+_CAP_ILL = pass_through_factory(Observable.ILLUMINATION)
+_CAP_VOLT = pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage")
 
 # ---------------------------------------------------------------------------
-# Entity helpers — ids use Observable.value to match ScalarObserver output
+# Entity helpers — ids use Observable.value to match PassThroughObserver output
 # ---------------------------------------------------------------------------
 
 _E_TMP = Entity(
@@ -793,8 +793,8 @@ EEP_A5_10_06_ELTAKO_FTAF = SimpleProfileSpecification(
     observers=[
         _CAP_TMPSP,
         _CAP_TMP,
-        scalar_factory(Observable.NIGHT_SETBACK),
-        scalar_factory(Observable.SWITCH_STATE, entity_id="heating"),
+        pass_through_factory(Observable.NIGHT_SETBACK),
+        pass_through_factory(Observable.SWITCH_STATE, entity_id="heating"),
     ],
     entities=[
         _E_TMPSP,
@@ -1043,10 +1043,10 @@ EEP_A5_10_1F = _spec(
         _CAP_SP,
         _CAP_TMP,
         # two buttons of the same observable: each from its own field
-        scalar_factory(
+        pass_through_factory(
             Observable.BUTTON_EVENT, entity_id="occupancy_button", field_id="OCC"
         ),
-        scalar_factory(
+        pass_through_factory(
             Observable.BUTTON_EVENT, entity_id="unoccupancy_button", field_id="UNOCC"
         ),
     ],

@@ -20,7 +20,7 @@ from ...semantics.instructions.switch import (
 )
 from ...semantics.observable import Observable
 from ...semantics.observer_factory import ObserverFactory
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ...semantics.types import SemanticResolver
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
@@ -777,7 +777,7 @@ def _ch_factory(observable: Observable) -> ObserverFactory:
     """Channel-scoped scalar factory: maps I/O raw=0 → 'ch1_obs', raw=1 → 'ch2_obs', etc.
     Falls back to 'ch1_obs' when I/O=0x1E (not applicable / single-channel device)."""
     suffix = f"_{observable.value}"
-    return scalar_factory(
+    return pass_through_factory(
         observable,
         entity_id=f"ch1{suffix}",
         entity_id_field="I/O",
@@ -796,7 +796,7 @@ def _factories(*, dimming: bool, metering: bool, pilot_wire: bool) -> list:
     if metering:
         base.extend([_ch_factory(Observable.ENERGY), _ch_factory(Observable.POWER)])
     if pilot_wire:
-        base.append(scalar_factory(Observable.PILOT_WIRE_MODE))
+        base.append(pass_through_factory(Observable.PILOT_WIRE_MODE))
     return base
 
 

@@ -28,7 +28,7 @@ Telegram layout (9 data bytes = 72 bits):
 """
 
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
@@ -151,9 +151,9 @@ def _spec(
         name=name,
         datafields=datafields,
         observers=[
-            *(scalar_factory(observable) for observable in observables),
+            *(pass_through_factory(observable) for observable in observables),
             *(
-                scalar_factory(Observable.ACCELERATION, entity_id=e, field_id=f)
+                pass_through_factory(Observable.ACCELERATION, entity_id=e, field_id=f)
                 for f, e in _AXES.items()
             ),
         ],
@@ -359,7 +359,7 @@ def _family_member(
         eep=EEP(f"D2-14-{type_:02X}"),
         name=name,
         datafields=datafields,
-        observers=[scalar_factory(o) for o in observables],
+        observers=[pass_through_factory(o) for o in observables],
         entities=_entities(*observables),
     )
 
@@ -542,7 +542,7 @@ EEP_D2_14_53 = SimpleProfileSpecification(
     eep=EEP("D2-14-53"),
     name="Leak detector",
     datafields=_LEAK_FIELDS,
-    observers=[scalar_factory(Observable.WATER_DETECTED)],
+    observers=[pass_through_factory(Observable.WATER_DETECTED)],
     entities=_entities(Observable.WATER_DETECTED),
 )
 
@@ -551,9 +551,9 @@ EEP_D2_14_54 = SimpleProfileSpecification(
     name="Leak detector with temperature and humidity sensing",
     datafields=[*_LEAK_FIELDS, _temperature_9_bits(3), _humidity(12)],
     observers=[
-        scalar_factory(Observable.WATER_DETECTED),
-        scalar_factory(Observable.TEMPERATURE),
-        scalar_factory(Observable.HUMIDITY),
+        pass_through_factory(Observable.WATER_DETECTED),
+        pass_through_factory(Observable.TEMPERATURE),
+        pass_through_factory(Observable.HUMIDITY),
     ],
     entities=_entities(
         Observable.WATER_DETECTED, Observable.TEMPERATURE, Observable.HUMIDITY

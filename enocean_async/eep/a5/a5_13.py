@@ -6,7 +6,7 @@ identifier in DB0.7...DB0.4 tells them apart. These profiles read the weather st
 """
 
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
 from ..message import ValueWithContext
@@ -119,10 +119,10 @@ def _spec(eep: EEP, name: str, dawn_max: float, daylight: bool) -> EEPSpecificat
         },
         observers=[
             *(
-                scalar_factory(Observable.ILLUMINATION, entity_id=e, field_id=f)
+                pass_through_factory(Observable.ILLUMINATION, entity_id=e, field_id=f)
                 for f, e in illumination.items()
             ),
-            *(scalar_factory(o) for o in scalars),
+            *(pass_through_factory(o) for o in scalars),
         ],
         entities=[
             *(
@@ -205,12 +205,14 @@ EEP_A5_13_07 = SimpleProfileSpecification(
     ],
     semantic_resolvers={Observable.WIND_DIRECTION: _resolve_wind_direction},
     observers=[
-        scalar_factory(Observable.WIND_SPEED, entity_id="wind_speed", field_id="AWS"),
-        scalar_factory(
+        pass_through_factory(
+            Observable.WIND_SPEED, entity_id="wind_speed", field_id="AWS"
+        ),
+        pass_through_factory(
             Observable.WIND_SPEED, entity_id="wind_speed_maximum", field_id="MWS"
         ),
-        scalar_factory(Observable.WIND_DIRECTION),
-        scalar_factory(Observable.BATTERY_LOW),
+        pass_through_factory(Observable.WIND_DIRECTION),
+        pass_through_factory(Observable.BATTERY_LOW),
     ],
     entities=[
         Entity(id="wind_speed", observables=frozenset({Observable.WIND_SPEED})),
@@ -286,8 +288,8 @@ EEP_A5_13_08 = SimpleProfileSpecification(
     ],
     semantic_resolvers={Observable.PRECIPITATION: _resolve_precipitation},
     observers=[
-        scalar_factory(Observable.PRECIPITATION),
-        scalar_factory(Observable.BATTERY_LOW),
+        pass_through_factory(Observable.PRECIPITATION),
+        pass_through_factory(Observable.BATTERY_LOW),
     ],
     entities=[
         Entity(id="precipitation", observables=frozenset({Observable.PRECIPITATION})),

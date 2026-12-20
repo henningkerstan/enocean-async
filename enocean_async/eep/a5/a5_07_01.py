@@ -18,7 +18,7 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 """
 
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
@@ -79,8 +79,8 @@ EEP_A5_07_01 = SimpleProfileSpecification(
     ],
     semantic_resolvers={Observable.VOLTAGE: _resolve_supply_voltage},
     observers=[
-        scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
-        scalar_factory(Observable.MOTION),
+        pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+        pass_through_factory(Observable.MOTION),
     ],
     entities=[
         Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),

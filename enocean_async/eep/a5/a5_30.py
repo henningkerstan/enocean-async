@@ -1,7 +1,7 @@
 """A5-30-XX: Digital input."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
@@ -62,8 +62,8 @@ EEP_A5_30_01 = SimpleProfileSpecification(
         ),
     ],
     observers=[
-        scalar_factory(Observable.BATTERY_LOW),
-        scalar_factory(Observable.CONTACT_STATE),
+        pass_through_factory(Observable.BATTERY_LOW),
+        pass_through_factory(Observable.CONTACT_STATE),
     ],
     entities=[
         _BATTERY_ENTITY,
@@ -88,7 +88,7 @@ EEP_A5_30_02 = SimpleProfileSpecification(
             true_values=frozenset({1}),
         ),
     ],
-    observers=[scalar_factory(Observable.CONTACT_STATE)],
+    observers=[pass_through_factory(Observable.CONTACT_STATE)],
     entities=[
         Entity(
             id=Observable.CONTACT_STATE.value,
@@ -121,7 +121,7 @@ EEP_A5_30_03 = SimpleProfileSpecification(
         _digital_input("DI1", "Digital input 1", 22),
         _digital_input("DI0", "Digital input 0", 23),
     ],
-    observers=[scalar_factory(Observable.TEMPERATURE)],
+    observers=[pass_through_factory(Observable.TEMPERATURE)],
     entities=[
         Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE}))
     ],
@@ -149,7 +149,7 @@ EEP_A5_30_03_ELTAKO_FSM60B = SimpleProfileSpecification(
             true_values=frozenset({0}),
         ),
     ],
-    observers=[scalar_factory(Observable.WATER_DETECTED)],
+    observers=[pass_through_factory(Observable.WATER_DETECTED)],
     entities=[_WATER_ENTITY],
 )
 
@@ -172,8 +172,8 @@ EEP_A5_30_01_ELTAKO_FSM60B = SimpleProfileSpecification(
         ),
     ],
     observers=[
-        scalar_factory(Observable.BATTERY_LOW),
-        scalar_factory(Observable.WATER_DETECTED),
+        pass_through_factory(Observable.BATTERY_LOW),
+        pass_through_factory(Observable.WATER_DETECTED),
     ],
     entities=[_BATTERY_ENTITY, _WATER_ENTITY],
 )
@@ -237,7 +237,7 @@ EEP_A5_30_05 = SimpleProfileSpecification(
             scale_max_fn=lambda _: 127.0,
         ),
     ],
-    observers=[scalar_factory(Observable.VOLTAGE, entity_id="supply_voltage")],
+    observers=[pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage")],
     entities=[Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE}))],
 )
 
@@ -283,7 +283,7 @@ EEP_A5_30_06 = SimpleProfileSpecification(
             scale_max_fn=lambda _: 7.0,
         ),
     ],
-    observers=[scalar_factory(Observable.CONTACT_STATE)],
+    observers=[pass_through_factory(Observable.CONTACT_STATE)],
     entities=[
         Entity(
             id=Observable.CONTACT_STATE.value,

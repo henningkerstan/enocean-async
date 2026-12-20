@@ -255,13 +255,14 @@ ERP1Telegram      rorg, sender EURID, raw payload bits, rssi
     │ EEP profile lookup → EEPHandler.decode()
     ▼
 EEPMessage
-  .values    {field_id → EEPMessageValue}   ← EEP spec vocabulary: "TMP", "ILL1", "R1"
-  .entities  {observable → EntityValue}     ← semantic vocabulary: TEMPERATURE, ILLUMINATION
+  .raw      {field_id → int}                ← EEP spec vocabulary: "TMP", "ILL1", "R1"
+  .decoded  {field_id → ValueWithContext}   ← EEP spec vocabulary: "TMP", "ILL1", "R1"
+  .values   {observable → ValueWithContext} ← semantic vocabulary: TEMPERATURE, ILLUMINATION
     │ Observer.decode()  (one call per observer in device.observers)
-    ├── ScalarObserver(observable=TEMPERATURE)  → reads entities[TEMPERATURE]
-    ├── ScalarObserver(observable=ILLUMINATION) → reads entities[ILLUMINATION]
-    ├── CoverObserver    → reads entities[POSITION] + entities[ANGLE], infers COVER_STATE
-    ├── ButtonObserver → reads values["R1"], values["EB"], … (stateful, hold timer)
+    ├── PassThroughObserver(observable=TEMPERATURE)  → reads values[TEMPERATURE]
+    ├── PassThroughObserver(observable=ILLUMINATION) → reads values[ILLUMINATION]
+    ├── CoverObserver  → reads values[POSITION] + values[ANGLE], infers COVER_STATE
+    ├── ButtonObserver → reads raw["R1"], raw["EB"], … (stateful, hold timer)
     └── MetaDataObserver → emits rssi, last_seen, telegram_count
     │ _emit()
     ▼

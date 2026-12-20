@@ -42,7 +42,7 @@ If this is the first EEP in an RORG directory, add an `__init__.py` alongside it
 from enocean_async.eep.profile import EEPDataField, Entity, SimpleProfileSpecification
 from enocean_async.eep.id import EEP
 from enocean_async.semantics.observable import Observable
-from enocean_async.semantics.observers.scalar import scalar_factory
+from enocean_async.semantics.observers.pass_through import pass_through_factory
 
 _ENTITIES = [Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE}))]
 
@@ -60,7 +60,7 @@ EEP_XX_YY_ZZ = SimpleProfileSpecification(
         ),
         ...
     ],
-    observers=[scalar_factory(Observable.SOME_OBSERVABLE)],
+    observers=[pass_through_factory(Observable.SOME_OBSERVABLE)],
     entities=_ENTITIES,
 )
 ```
@@ -223,7 +223,7 @@ For an observable of kind `ENUM`, the texts of `range_enum` are its values, so w
 
 An entity that reports an `ENUM` observable only in part declares the values it reports in `possible_enum_values`, e.g. `possible_enum_values={Observable.BUTTON_EVENT: frozenset({"pressed"})}` for an occupancy button; an integration reads them with `Entity.possible_values(observable)` and offers only these (a button's event types, an enum sensor's options). Every entity with `button_event` declares them, and a test in `tests/test_button_events.py` checks that.
 
-**Several fields of the same observable in one telegram** (e.g. the sun intensity west, south and east of A5-13-02): `EEPMessage.values` leaves that observable out, as it has no single value, and `EEPMessage.field_values` holds the value of each field by field ID. Give each field its own observer and entity, e.g. `scalar_factory(Observable.ILLUMINATION, entity_id="sun_west", field_id="SNW")`. Example: `eep/a5/a5_13.py`.
+**Several fields of the same observable in one telegram** (e.g. the sun intensity west, south and east of A5-13-02): `EEPMessage.values` leaves that observable out, as it has no single value, and `EEPMessage.field_values` holds the value of each field by field ID. Give each field its own observer and entity, e.g. `pass_through_factory(Observable.ILLUMINATION, entity_id="sun_west", field_id="SNW")`. Example: `eep/a5/a5_13.py`.
 
 ---
 
@@ -307,21 +307,21 @@ Observers consume decoded `EEPMessage` data and emit `Observation` objects. They
 
 Available built-in factories (from `semantics/observers/`):
 
-- **`scalar_factory(observable, entity_id=...)`** — covers all plain scalar observables (temperature, illumination, output value, …). With `field_id=...` it reads one of several fields of the same observable (see §7).
+- **`pass_through_factory(observable, entity_id=...)`** — covers every observable whose decoded value is passed on unchanged, of any kind (temperature, motion, window state, output value, …). With `field_id=...` it reads one of several fields of the same observable (see §7).
 - **`cover_factory(message_type_id=4)`** — stateful; infers cover state from successive position deltas.
 - **`f6_button_factory()`** — stateful; decodes rocker-switch bit patterns (F6-02-01/02).
 - **`f6_01_01_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.
 
 A profile with button events also lists `BUTTON_CONFIG_ENTITIES` (`semantics/observers/button.py`) among its entities: the config entities `hold_threshold` and `release_timeout` that the button observer reads.
 
-For a new EEP carrying only scalar observables:
+For a new EEP whose observables need no observer with state:
 
 ```python
-from enocean_async.semantics.observers.scalar import scalar_factory
+from enocean_async.semantics.observers.pass_through import pass_through_factory
 
 observers=[
-    scalar_factory(Observable.TEMPERATURE),
-    scalar_factory(Observable.HUMIDITY),
+    pass_through_factory(Observable.TEMPERATURE),
+    pass_through_factory(Observable.HUMIDITY),
 ]
 ```
 

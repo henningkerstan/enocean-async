@@ -16,7 +16,7 @@ Steps:
 
 1. **Look for an existing observable.**
    - Read `enocean_async/semantics/observable.py`. Reuse one only if the quantity, the unit and the meaning are the same: `angle` (slat angle of a cover, %) is not a wind direction (°); `energy_level` (reported in SIGNAL telegrams) is not a battery level of a profile.
-   - Several fields of one telegram with the same quantity (the three axes of an acceleration, average and maximum wind speed, sun intensity of three directions) share one observable, with one entity per field: `scalar_factory(observable, entity_id=..., field_id=...)` reads `field_values`, since `values` has no single value for a shared observable.
+   - Several fields of one telegram with the same quantity (the three axes of an acceleration, average and maximum wind speed, sun intensity of three directions) share one observable, with one entity per field: `pass_through_factory(observable, entity_id=..., field_id=...)` reads `field_values`, since `values` has no single value for a shared observable.
    - A value that only counts under a condition (sensor available, ID of a VOC) comes from a semantic resolver, not from a new observable.
    - Decide against an observable when the profile leaves the meaning to the device's manual (e.g. a 4-step energy storage status, digital inputs), or when the field only describes the telegram (LRN bit, telegram type, message ID): decode it without an observable.
 

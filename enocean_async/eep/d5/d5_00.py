@@ -2,7 +2,7 @@
 
 from ...protocol.erp1.rorg import RORG
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
 from ..profile import EEPDataField, EEPTelegram, Entity, SimpleProfileSpecification
@@ -26,7 +26,7 @@ EEP_D5_00_01 = SimpleProfileSpecification(
     eep=EEP("D5-00-01"),
     name="Single Input Contact",
     datafields=[_CONTACT],
-    observers=[scalar_factory(Observable.CONTACT_STATE)],
+    observers=[pass_through_factory(Observable.CONTACT_STATE)],
     entities=[_CONTACT_ENTITY],
 )
 
@@ -53,9 +53,11 @@ EEP_D5_00_01_ELTAKO = SimpleProfileSpecification(
     name="Single input contact (Eltako FFKB, FTKB)",
     datafields=[_CONTACT],
     observers=[
-        scalar_factory(Observable.CONTACT_STATE),
-        scalar_factory(Observable.VOLTAGE, entity_id="battery_voltage", field_id="BV"),
-        scalar_factory(
+        pass_through_factory(Observable.CONTACT_STATE),
+        pass_through_factory(
+            Observable.VOLTAGE, entity_id="battery_voltage", field_id="BV"
+        ),
+        pass_through_factory(
             Observable.VOLTAGE, entity_id="energy_storage_voltage", field_id="ESV"
         ),
     ],

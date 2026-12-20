@@ -3,7 +3,7 @@
 from ...semantics.instructable import Instructable
 from ...semantics.instructions.fan import SetFanSpeed
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
@@ -167,7 +167,7 @@ EEP_D2_20_02 = EEPSpecification(
         Instructable.SET_FAN_SPEED: lambda a, _: _encode_set_fan_speed(a),
     },
     semantic_resolvers={Observable.FAN_SPEED: _fan_speed_resolver},
-    observers=[scalar_factory(Observable.FAN_SPEED, entity_id="fan")],
+    observers=[pass_through_factory(Observable.FAN_SPEED, entity_id="fan")],
     entities=[
         Entity(
             id="fan",

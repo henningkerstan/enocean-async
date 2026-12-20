@@ -1,4 +1,4 @@
-"""Generic observer that emits the value of one observable of an EEP message."""
+"""Generic observer that passes on the value of one observable of an EEP message unchanged."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ if TYPE_CHECKING:
 
 
 @dataclass
-class ScalarObserver(Observer):
+class PassThroughObserver(Observer):
     """Generic observer that emits an Observation with the value of one observable.
 
     It reads the value that EEPHandler put into ``EEPMessage.values`` (or, with ``field_id``,
-    ``EEPMessage.field_values``), which makes it EEP-agnostic. Despite its name, it emits values
-    of every kind: scalar, binary and enum (including button events).
+    ``EEPMessage.field_values``), which makes it EEP-agnostic, and passes it on unchanged, whatever
+    the observable's kind: scalar, binary or enum (including button events).
     """
 
     observable: Observable = field(kw_only=True)
@@ -75,7 +75,7 @@ class ScalarObserver(Observer):
         )
 
 
-def scalar_factory(
+def pass_through_factory(
     observable: Observable,
     *,
     entity_id: str = "",
@@ -86,7 +86,7 @@ def scalar_factory(
     entity_id_suffix: str = "",
     field_id: str | None = None,
 ) -> ObserverFactory:
-    """Return an ``ObserverFactory`` that creates a ``ScalarObserver`` for ``observable``.
+    """Return an ``ObserverFactory`` that creates a ``PassThroughObserver`` for ``observable``.
 
     Args:
         observable: The observable this observer reads and emits.
@@ -101,7 +101,7 @@ def scalar_factory(
             with several fields of the same observable (e.g. ``"SNW"`` for the sun west of A5-13-02).
     """
     return ObserverFactory(
-        factory=lambda addr, cb: ScalarObserver(
+        factory=lambda addr, cb: PassThroughObserver(
             device_address=addr,
             on_observation=cb,
             observable=observable,

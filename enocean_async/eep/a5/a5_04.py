@@ -1,13 +1,13 @@
 """A5-04-XX: Temperature and humidity sensors."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.scalar import scalar_factory
+from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
 _TEMP_HUM_FACTORIES = [
-    scalar_factory(Observable.HUMIDITY),
-    scalar_factory(Observable.TEMPERATURE),
+    pass_through_factory(Observable.HUMIDITY),
+    pass_through_factory(Observable.TEMPERATURE),
 ]
 
 _TEMP_HUM_ENTITIES = [
