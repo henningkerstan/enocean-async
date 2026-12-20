@@ -6,12 +6,12 @@ from typing import Any, Callable
 class ObserverFactory:
     """Wraps an observer constructor for use in ``EEPSpecification.observers``.
 
-    Entity metadata (observables, actions) is now declared separately via
-    ``EEPSpecification.entities`` rather than on the factory itself.
+    The entities the observer emits to, with their observables and actions, are declared in
+    ``EEPSpecification.entities``.
     """
 
     factory: Callable[[Any, Any], Any]
-    """Callable that takes ``(device_address, on_state_change)`` and returns an Observer."""
+    """Callable that takes ``(device_address, on_observation)`` and returns an Observer."""
 
-    def __call__(self, device_address: Any, on_state_change: Any) -> Any:
-        return self.factory(device_address, on_state_change)
+    def __call__(self, device_address: Any, on_observation: Any) -> Any:
+        return self.factory(device_address, on_observation)

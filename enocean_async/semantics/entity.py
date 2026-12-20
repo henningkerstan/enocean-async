@@ -33,7 +33,8 @@ class EntityType(StrEnum):
     """
 
     SENSOR = "sensor"
-    """Read-only continuous scalar (temperature, illumination, …)."""
+    """Read-only value: a measurement (temperature, illumination, …) or a state from a fixed set
+    (window state, fan stage, …)."""
 
     BINARY = "binary"
     """Read-only two-state value (motion, contact, switch status, …)."""

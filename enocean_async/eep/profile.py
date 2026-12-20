@@ -54,7 +54,9 @@ class EEPDataField:
 
     observable: Observable | None = None
     """Observable type to which this field's decoded value is propagated (e.g. Observable.TEMPERATURE).
-    When set, EEPHandler copies msg.interpreted_values[field.id] → msg.values[observable] after decoding."""
+    When set, EEPHandler copies the decoded value (or the value from ``true_values`` or
+    ``observable_values``) to msg.field_values[field.id] and, unless several fields of the
+    telegram carry the same observable, to msg.values[observable]."""
 
     true_values: frozenset[int] | None = None
     """Raw values that mean ``True``, for a field whose observable is a two-state value
@@ -164,16 +166,19 @@ class EEPSpecification:
     can then hold a layout that is only sent, e.g. the command of A5-20-01 (key 1)."""
 
     semantic_resolvers: dict[Observable, SemanticResolver] = field(default_factory=dict)
-    """Dict mapping Observable → resolver function. Each resolver receives (raw_values: dict[str, int],
-    scaled_values: dict[str, ValueWithUnit]) and returns a ValueWithUnit (or None) for that Observable."""
+    """Dict mapping Observable → resolver function. Each resolver receives (raw: dict[str, int],
+    decoded: dict[str, ValueWithContext], config: dict[str, Any]), the message's raw and decoded
+    values and the device's configuration, and returns a ValueWithContext (or None) for that
+    Observable."""
 
     observers: list[ObserverFactory] = field(default_factory=list)
-    """Ordered list of observer factory callables. Each factory takes (device_address, on_state_change)
+    """Ordered list of observer factory callables. Each factory takes (device_address, on_observation)
     and returns an Observer instance. MetaDataObserver is always prepended by the gateway."""
 
     encoders: dict[Instructable, InstructionEncoder] = field(default_factory=dict)
-    """Dict mapping Instructable → encoder function. Each encoder takes an Instruction and returns
-    a RawEEPMessage with message_type.id set and raw_values filled (field_id → raw int).
+    """Dict mapping Instructable → encoder function. Each encoder takes an Instruction and the
+    device's configuration and returns a RawEEPMessage with message_type.id set and raw filled
+    (field_id → raw int).
     The gateway sets message.sender and message.destination before calling EEPHandler.encode()."""
 
     entities: list[Entity] = field(default_factory=list)

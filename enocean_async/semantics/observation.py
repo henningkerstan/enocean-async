@@ -43,9 +43,9 @@ class Observation:
     entity: str
     """Identifier for the logical entity within the device (e.g. ``"temperature"``, ``"a0"``).
 
-    For single-entity devices this is the observable's string value (``observable.value``).
-    For multi-channel devices (D2-01) or multi-button devices (F6-02) it encodes the
-    channel or button ID (e.g. ``"3"``, ``"a0"``).
+    One of the IDs in ``EEPSpecification.entities``. Often the observable's string value
+    (``observable.value``), but not always: e.g. ``"ch1_switch_state"`` for a channel of D2-01,
+    ``"a0"`` for a button of F6-02, ``"occupancy_button"`` for the button event of a panel.
     """
 
     values: dict[Observable, Any]

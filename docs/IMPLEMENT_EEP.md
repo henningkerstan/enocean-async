@@ -208,7 +208,7 @@ _TELEGRAMS = {
 
 ## 7. Observables
 
-`Observable` (`semantics/observable.py`) is the semantic vocabulary that ties EEP field data to observers. It is a `StrEnum`; each member carries its `unit`, `kind` (`SCALAR`/`BINARY`/`ENUM`), and optionally `possible_values`.
+`Observable` (`semantics/observable.py`) is the semantic vocabulary that ties EEP field data to observers. It is an `Enum` of strings (`str, Enum`); each member carries its `unit`, `kind` (`SCALAR`/`BINARY`/`ENUM`), and optionally `possible_values`.
 
 - **Reuse an existing constant** if the concept is the same (e.g. `Observable.TEMPERATURE`, `Observable.POSITION`).
 - **Add a new constant** only if no existing constant fits. Add it to `Observable` with the appropriate `(name, unit, kind)` tuple and group it with related constants.

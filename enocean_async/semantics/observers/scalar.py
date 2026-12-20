@@ -1,4 +1,4 @@
-"""Generic scalar observer driven by observable annotation on EEP fields."""
+"""Generic observer that emits the value of one observable of an EEP message."""
 
 from __future__ import annotations
 
@@ -17,20 +17,21 @@ if TYPE_CHECKING:
 
 @dataclass
 class ScalarObserver(Observer):
-    """Generic observer that emits an Observation for any EEP field annotated with a matching observable.
+    """Generic observer that emits an Observation with the value of one observable.
 
-    This observer reads from the EEP-level observable key that was propagated into EEPMessage.entities by EEPHandler.
-    This makes it fully EEP-agnostic.
+    It reads the value that EEPHandler put into ``EEPMessage.values`` (or, with ``field_id``,
+    ``EEPMessage.field_values``), which makes it EEP-agnostic. Despite its name, it emits values
+    of every kind: scalar, binary and enum (including button events).
     """
 
     observable: Observable = field(kw_only=True)
-    """The observable type to read from EEPMessage.entities and emit as an Observation."""
+    """The observable to read from ``EEPMessage.values`` and emit as an Observation."""
 
     entity_id: str = field(default="", kw_only=True)
     """Entity ID for the emitted Observation. Defaults to observable.value when empty."""
 
     entity_id_field: str | None = field(default=None, kw_only=True)
-    """If set, read this field ID from message.values to derive entity_id dynamically."""
+    """If set, derive entity_id from the raw value of this field (``message.raw``)."""
 
     entity_id_not_applicable: int | None = field(default=None, kw_only=True)
     """Raw entity_id_field value that means 'not channel-specific'; falls back to entity_id."""

@@ -7,7 +7,7 @@ from ..semantics.observable import Observable
 
 
 class ValueWithContext(NamedTuple):
-    """A lightweight container for semantic entity values."""
+    """A value with its unit and name: of a field (``decoded``) or of an observable (``values``)."""
 
     value: Any
     """The interpreted/scaled value."""
@@ -69,7 +69,7 @@ class RawEEPMessage:
 
 @dataclass
 class EEPMessage(RawEEPMessage):
-    """Decode-path message: extends ``RawEEPMessage`` with scaled field values and semantic entities.
+    """Decode-path message: extends ``RawEEPMessage`` with decoded field values and the values of observables.
 
     Produced by ``EEPHandler.decode()``. Not intended to be constructed manually.
     """
@@ -83,7 +83,7 @@ class EEPMessage(RawEEPMessage):
     """
 
     values: dict[Observable, ValueWithContext] = field(default_factory=dict)
-    """Semantic entity values keyed by ``Observable``.
+    """The values of the observables, keyed by ``Observable``.
 
     Populated from ``decoded`` via ``EEPDataField.observable`` annotations and
     semantic resolvers. These are the values that observers and integrations consume.
