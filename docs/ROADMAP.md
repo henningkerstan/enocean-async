@@ -24,10 +24,6 @@ Home Assistant's EnOcean integration turns observables into entities through a t
 a profile only once it can map all of its observables. So the observables come first now, before
 more profiles:
 
-- Review the observables the integration does not map yet, so that each fits one kind of Home
-  Assistant entity: `occupancy_button` first (a button in A5-08 and most A5-10 panels, but an
-  occupancy state in A5-10-23), then `set_point`, `fan_stage`, `day_night`, `counter` and
-  `counter_rate`. Breaking changes from this review come together in 0.21.0.
 - Contract tests for all of the API the integration uses, then deprecations instead of breaking
   changes, towards 1.0.
 
