@@ -638,15 +638,14 @@ _COMMAND_ENCODERS = {
 # Semantic resolvers
 # ---------------------------------------------------------------------------
 
-_UN_TO_UNIT: dict[int, str] = {
-    0x00: "Ws",
-    0x01: "Wh",
-    0x02: "kWh",
-    0x03: "W",
-    0x04: "kW",
-}
-_ENERGY_UN = {0x00, 0x01, 0x02}
-_POWER_UN = {0x03, 0x04}
+# the factor from the unit a device reports in (UN) to the unit of the observable: energy in Wh,
+# power in W; Observation carries no unit, so the value must be in Observable.unit
+_ENERGY_FACTOR: dict[int, float] = {
+    0x00: 1 / 3600,
+    0x01: 1.0,
+    0x02: 1000.0,
+}  # Ws, Wh, kWh
+_POWER_FACTOR: dict[int, float] = {0x03: 1.0, 0x04: 1000.0}  # W, kW
 
 
 def _resolve_switch_state(
@@ -672,9 +671,9 @@ def _resolve_energy(
 ) -> ValueWithContext | None:
     mv = raw.get("MV")
     un = raw.get("UN")
-    if mv is None or un is None or un not in _ENERGY_UN:
+    if mv is None or un not in _ENERGY_FACTOR:
         return None
-    return ValueWithContext(name="Energy", value=mv, unit=_UN_TO_UNIT[un])
+    return ValueWithContext(name="Energy", value=mv * _ENERGY_FACTOR[un], unit="Wh")
 
 
 def _resolve_power(
@@ -682,9 +681,9 @@ def _resolve_power(
 ) -> ValueWithContext | None:
     mv = raw.get("MV")
     un = raw.get("UN")
-    if mv is None or un is None or un not in _POWER_UN:
+    if mv is None or un not in _POWER_FACTOR:
         return None
-    return ValueWithContext(name="Power", value=mv, unit=_UN_TO_UNIT[un])
+    return ValueWithContext(name="Power", value=mv * _POWER_FACTOR[un], unit="W")
 
 
 _BASE_RESOLVERS: dict[Observable, SemanticResolver] = {

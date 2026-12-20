@@ -11,6 +11,7 @@
 - **A5-10-20 and A5-10-21 report a low battery** ("battery change needed") as `battery_low` on the entity `battery_low`.
 
 ### Bug fixes
+- **D2-01 reports energy in Wh and power in W, whatever unit the device sends**: the measurement was passed on in the device's unit (Ws, Wh or kWh; W or kW), while `energy` is in Wh and `power` in W, and an `Observation` carries no unit. A device that sends kWh was reported 1000 times too small.
 - **A5-10-1F reports the set point and the temperature only while the panel says they are present**: it followed the panel's flag for the fan speed, but not those for the set point and the temperature, and reported them also when absent.
 
 ## [0.20.10] — 2026-12-20
