@@ -78,7 +78,7 @@ def test_a5_12_01_current_value(data: str, power: float):
         pytest.param(
             "A5-12-00",
             "0030390D",
-            {Observable.COUNTER_RATE: (pytest.approx(1234.5), None)},
+            {Observable.COUNTER_RATE: (pytest.approx(1234.5), "1/s")},
             id="counter_rate",
         ),
         pytest.param(

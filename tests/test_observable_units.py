@@ -40,7 +40,7 @@ HOME_ASSISTANT_UNITS = {
 }
 
 # units for which Home Assistant has no device class, so it does not check them
-WITHOUT_DEVICE_CLASS = {"g"}  # acceleration
+WITHOUT_DEVICE_CLASS = {"g", "1/s"}  # acceleration, counter_rate
 
 
 @pytest.mark.parametrize(

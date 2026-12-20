@@ -92,7 +92,7 @@ _AMR_CONFIGS = {
     0x00: (
         {
             Observable.COUNTER: _cumulative_resolver(None, "CH"),
-            Observable.COUNTER_RATE: _current_resolver(None, "CH"),
+            Observable.COUNTER_RATE: _current_resolver("1/s", "CH"),
         },
         [scalar_factory(Observable.COUNTER), scalar_factory(Observable.COUNTER_RATE)],
         [

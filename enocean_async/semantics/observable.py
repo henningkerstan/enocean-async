@@ -208,21 +208,23 @@ class Observable(str, Enum):
 
     # Metering
     ENERGY = ("energy", "Wh", _S)
-    """Energy as a meter counts it."""
+    """Energy as a meter counts it; a sensor of state class ``total_increasing``."""
     POWER = ("power", "W", _S)
     """Electric power."""
     GAS_VOLUME = ("gas_volume", "m³", _S)
-    """Gas volume as a meter counts it."""
+    """Gas volume as a meter counts it; a sensor of state class ``total_increasing``."""
     GAS_FLOW = ("gas_flow", "L/s", _S)
     """Current gas flow."""
     WATER_VOLUME = ("water_volume", "m³", _S)
-    """Water volume as a meter counts it."""
+    """Water volume as a meter counts it; a sensor of state class ``total_increasing``."""
     WATER_FLOW = ("water_flow", "L/s", _S)
     """Current water flow."""
     COUNTER = ("counter", None, _S)
-    """Reading of a counter of unspecified kind, without unit."""
-    COUNTER_RATE = ("counter_rate", None, _S)
-    """Current rate of a counter of unspecified kind, without unit."""
+    """Reading of a counter of unspecified kind (e.g. of pulses), a count without unit; a
+    sensor of state class ``total_increasing``."""
+    COUNTER_RATE = ("counter_rate", "1/s", _S)
+    """Current rate of a counter of unspecified kind, in counts per second; a sensor of state
+    class ``measurement``."""
 
     # Metadata
     RSSI = ("rssi", "dBm", _S)
