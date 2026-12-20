@@ -18,19 +18,33 @@ modules through `serialx`). Out of scope:
 - A5-13-03 to A5-13-06 (date, time, sun position and location from weather stations).
 - A5-12-04 and A5-12-05 (fridge sensors with weight and egg slots).
 
-## 1. Documentation
+## 1. Observables and a stable API
+
+Home Assistant's EnOcean integration turns observables into entities through a table, and offers
+a profile only once it can map all of its observables. So the observables come first now, before
+more profiles:
+
+- Review the observables the integration does not map yet, so that each fits one kind of Home
+  Assistant entity: `occupancy_button` first (a button in A5-08 and most A5-10 panels, but an
+  occupancy state in A5-10-23), then `set_point`, `fan_stage`, `day_night`, `counter` and
+  `counter_rate`. Breaking changes from this review come together in 0.21.0.
+- Contract tests for all of the API the integration uses, then deprecations instead of breaking
+  changes, towards 1.0.
+
+## 2. Documentation
 
 - A generated EEP reference (fields, units, ranges, observables and entities per profile), built
   from the library's own specifications like [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md).
 
-## 2. Profiles that need new observables
+## 3. Profiles that need new observables
 
 These need a short design decision on the new observables first, then the profiles are quick.
-Each new observable also needs a mapping in Home Assistant's EnOcean integration.
+Each new observable also needs a mapping in Home Assistant's EnOcean integration. New profiles
+follow demand: a contributor with a device, or an observable the integration already maps.
 
 - For the D2-14-5x multisensors and others: particulate matter, noise, CO.
 
-## 3. Larger profiles
+## 4. Larger profiles
 
 - D2-14-30 (smoke detector with air quality).
 - D2-06-01 (multisensor window handle, several message types).
@@ -38,7 +52,7 @@ Each new observable also needs a mapping in Home Assistant's EnOcean integration
 - More A5-38-08 central commands (setpoint shift, HVAC, fan, blinds), as far as actuators use them.
 - D2-41-00 (luminaires with status, sensor and maintenance data); needs someone who owns one.
 
-## 4. Secure telegrams (experimental)
+## 5. Secure telegrams (experimental)
 
 Receive, decrypt and authenticate secure telegrams in software, as an opt-in feature. Devices
 without a key behave exactly as today. The detailed plan is in
@@ -67,7 +81,7 @@ the gateway, then the security teach-in.
 
 **Not planned for now**: sending secure telegrams (needs actuator hardware) and ESP2 modules (their protocol does not carry secure telegrams).
 
-## 5. Other large features
+## 6. Other large features
 
 - **Telegram chaining**: messages longer than one telegram, receiving and sending.
 - **Heating valves** A5-20-04 and A5-20-06, building on the command direction of A5-20-01.
