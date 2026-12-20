@@ -1,5 +1,7 @@
 """A5-10-XX: Room Operating Panel (4BS telegram)."""
 
+from dataclasses import replace
+
 from ...protocol.erp1.rorg import RORG
 from ...semantics.observable import Observable
 from ...semantics.observers.scalar import scalar_factory
@@ -117,7 +119,7 @@ def _fan3_2223(offset: int) -> EEPDataField:
 
 
 def _sp8(offset: int) -> EEPDataField:
-    """8-bit set point field."""
+    """8-bit set point (Min … Max+): the position of the dial, 0→255 raw ↦ 0→100 %."""
     return EEPDataField(
         id="SP",
         name="Set point",
@@ -126,14 +128,14 @@ def _sp8(offset: int) -> EEPDataField:
         range_min=0,
         range_max=255,
         scale_min_fn=lambda _: 0.0,
-        scale_max_fn=lambda _: 255.0,
-        unit_fn=lambda _: "",
-        observable=Observable.SET_POINT,
+        scale_max_fn=lambda _: 100.0,
+        unit_fn=lambda _: "%",
+        observable=Observable.SETPOINT,
     )
 
 
 def _sp6(offset: int) -> EEPDataField:
-    """6-bit set point field (types 15–16)."""
+    """6-bit set point (types 15–16): the position of the dial, 0→63 raw ↦ 0→100 %."""
     return EEPDataField(
         id="SP",
         name="Set point",
@@ -142,9 +144,9 @@ def _sp6(offset: int) -> EEPDataField:
         range_min=0,
         range_max=63,
         scale_min_fn=lambda _: 0.0,
-        scale_max_fn=lambda _: 63.0,
-        unit_fn=lambda _: "",
-        observable=Observable.SET_POINT,
+        scale_max_fn=lambda _: 100.0,
+        unit_fn=lambda _: "%",
+        observable=Observable.SETPOINT,
     )
 
 
@@ -213,7 +215,7 @@ def _tmp_inv250() -> EEPDataField:
 
 
 def _tmp_inv255() -> EEPDataField:
-    """Temperature for type 1F: 255→0 raw ↦ 0→40°C (inverted)."""
+    """Temperature for type 1F: 255→0 raw ↦ 0→40°C (inverted); counts only while TMP_F says present."""
     return EEPDataField(
         id="TMP",
         name="Temperature",
@@ -224,7 +226,6 @@ def _tmp_inv255() -> EEPDataField:
         scale_min_fn=lambda _: 0.0,
         scale_max_fn=lambda _: 40.0,
         unit_fn=lambda _: "°C",
-        observable=Observable.TEMPERATURE,
     )
 
 
@@ -470,6 +471,8 @@ def _batt() -> EEPDataField:
         offset=27,
         size=1,
         range_enum=_BATT_ENUM,
+        observable=Observable.BATTERY_LOW,
+        true_values=frozenset({1}),  # battery change needed
     )
 
 
@@ -548,13 +551,32 @@ def _resolve_fan_stage(
     return ValueWithContext(name="Fan stage", value=stage, unit=None)
 
 
+def _when(field_id: str, condition_id: str, raw_value: int) -> SemanticResolver:
+    """A field's value, only while another field (a flag or a mode) has the given raw value."""
+
+    def resolve(
+        raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+    ) -> ValueWithContext | None:
+        if raw.get(condition_id) != raw_value:
+            return None
+        return scaled.get(field_id)
+
+    return resolve
+
+
+def _without_observable(field: EEPDataField) -> EEPDataField:
+    """The field without its observable, for an observable that a resolver gives instead."""
+    return replace(field, observable=None)
+
+
 # ---------------------------------------------------------------------------
 # Capability factory helpers
 # ---------------------------------------------------------------------------
 
 _CAP_TMP = scalar_factory(Observable.TEMPERATURE)
 _CAP_HUM = scalar_factory(Observable.HUMIDITY)
-_CAP_SP = scalar_factory(Observable.SET_POINT)
+_CAP_SP = scalar_factory(Observable.SETPOINT)
+_CAP_BATT = scalar_factory(Observable.BATTERY_LOW)
 _CAP_TMPSP = scalar_factory(Observable.TEMPERATURE_SETPOINT)
 _CAP_FAN = scalar_factory(Observable.FAN_STAGE)
 # a press is reported in the telegram it triggers
@@ -576,7 +598,7 @@ _E_HUM = Entity(
     id=Observable.HUMIDITY.value, observables=frozenset({Observable.HUMIDITY})
 )
 _E_SP = Entity(
-    id=Observable.SET_POINT.value, observables=frozenset({Observable.SET_POINT})
+    id=Observable.SETPOINT.value, observables=frozenset({Observable.SETPOINT})
 )
 _E_TMPSP = Entity(
     id=Observable.TEMPERATURE_SETPOINT.value,
@@ -608,6 +630,9 @@ _E_ILL = Entity(
     id=Observable.ILLUMINATION.value, observables=frozenset({Observable.ILLUMINATION})
 )
 _E_VOLT = Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE}))
+_E_BATT = Entity(
+    id=Observable.BATTERY_LOW.value, observables=frozenset({Observable.BATTERY_LOW})
+)
 
 # ---------------------------------------------------------------------------
 # Profile builder
@@ -989,7 +1014,8 @@ EEP_A5_10_1F = _spec(
     "Room operating panel – fan speed, set point, temperature, occupancy and unoccupancy",
     [
         _fan8(),
-        _sp8(8),
+        # the set point and the temperature count only while their flags say present
+        _without_observable(_sp8(8)),
         _tmp_inv255(),
         _tmp_f(),
         _sp_f(),
@@ -1011,26 +1037,46 @@ EEP_A5_10_1F = _spec(
         ),
     ],
     [_E_FAN, _E_SP, _E_TMP, _E_OCC, _E_UNOCC],
+    {
+        Observable.SETPOINT: _when("SP", "SP_F", 1),
+        Observable.TEMPERATURE: _when("TMP", "TMP_F", 1),
+    },
 )
 
 # ---------------------------------------------------------------------------
 # Types 20–21 — set point + temperature (forward) + SPM + battery + activity
 # ---------------------------------------------------------------------------
 
+# the set point is the one in effect only in set point mode 0 ("room temperature defined by
+# SP"), not in frost protection or automatic control
+_SP_IN_USE: dict[Observable, SemanticResolver] = {
+    Observable.SETPOINT: _when("SP", "SPM", 0)
+}
+
 EEP_A5_10_20 = _spec(
     0x20,
     "Room operating panel – set point, temperature, set point mode, battery, user activity",
-    [_sp8(0), _tmp_fwd(), _spm(), _batt(), _lrnb(), _act()],
-    [_CAP_SP, _CAP_TMP],
-    [_E_SP, _E_TMP],
+    [_without_observable(_sp8(0)), _tmp_fwd(), _spm(), _batt(), _lrnb(), _act()],
+    [_CAP_SP, _CAP_TMP, _CAP_BATT],
+    [_E_SP, _E_TMP, _E_BATT],
+    _SP_IN_USE,
 )
 
 EEP_A5_10_21 = _spec(
     0x21,
     "Room operating panel – set point, humidity, temperature, set point mode, battery, user activity",
-    [_sp8(0), _hum(), _tmp_fwd(), _spm(), _batt(), _lrnb(), _act()],
-    [_CAP_SP, _CAP_HUM, _CAP_TMP],
-    [_E_SP, _E_HUM, _E_TMP],
+    [
+        _without_observable(_sp8(0)),
+        _hum(),
+        _tmp_fwd(),
+        _spm(),
+        _batt(),
+        _lrnb(),
+        _act(),
+    ],
+    [_CAP_SP, _CAP_HUM, _CAP_TMP, _CAP_BATT],
+    [_E_SP, _E_HUM, _E_TMP, _E_BATT],
+    _SP_IN_USE,
 )
 
 # ---------------------------------------------------------------------------

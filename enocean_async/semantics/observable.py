@@ -145,7 +145,9 @@ class Observable(str, Enum):
         _E,
         ["auto", "off", "0", "1", "2", "3", "4", "5"],
     )  # a step of a fan speed switch, not a speed
-    SET_POINT = ("set_point", None, _S)
+    # position of a set point dial, 0 = its minimum, 100 = its maximum; what it sets is up to
+    # the controller (e.g. a shift of ±3 K); a sensor of state class measurement
+    SETPOINT = ("setpoint", "%", _S)
     TEMPERATURE_SETPOINT = ("temperature_setpoint", "°C", _S)
     NIGHT_SETBACK = ("night_setback", "K", _S)  # lowering of the set point at night
 

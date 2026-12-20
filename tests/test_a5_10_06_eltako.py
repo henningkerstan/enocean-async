@@ -39,10 +39,10 @@ def test_set_point_is_a_temperature(data: str, set_point: float, temperature: fl
 
 
 def test_the_generic_profile_is_unchanged():
-    """The set point of the generic A5-10-06 has no unit, and it has a day/night switch."""
+    """The set point of the generic A5-10-06 is a dial position, and it has a day/night switch."""
     values = decode(EEP("A5-10-06"), "0082620F")
 
-    assert values[Observable.SET_POINT] == pytest.approx(130.0)
+    assert values[Observable.SETPOINT] == pytest.approx(130 / 255 * 100)
     assert Observable.DAY_NIGHT in values
     assert Observable.TEMPERATURE_SETPOINT not in values
 
