@@ -1,4 +1,4 @@
-"""Metadata observer providing RSSI and last_seen timestamp."""
+"""Metadata observer providing RSSI, last_seen timestamp and telegram count."""
 
 from __future__ import annotations
 
@@ -6,16 +6,16 @@ from time import time
 from typing import TYPE_CHECKING
 
 from ...address import DeviceAddress
+from ..observable import Observable
+from ..observation import Observation, ObservationCallback, ObservationSource
 from .observer import Observer
 
 if TYPE_CHECKING:
     from ...eep.message import EEPMessage
-from ..observable import Observable
-from ..observation import Observation, ObservationCallback, ObservationSource
 
 
 class MetaDataObserver(Observer):
-    """Observer providing metadata about received messages (RSSI and last seen timestamp).
+    """Observer providing metadata about received messages (RSSI, last seen timestamp, telegram count).
 
     This observer can be attached to any device type to track:
     - RSSI (signal strength) when available

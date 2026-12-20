@@ -1,6 +1,8 @@
+"""Base class of the observers."""
+
 from __future__ import annotations
 
-from abc import ABC
+from abc import ABC, abstractmethod
 import asyncio
 from dataclasses import dataclass
 import logging
@@ -34,9 +36,9 @@ class Observer(ABC):
 
         self._decode_impl(message)
 
+    @abstractmethod
     def _decode_impl(self, message: EEPMessage) -> None:
-        """Implementation of decode logic. Override in subclasses."""
-        raise NotImplementedError("Subclasses must implement the _decode_impl method.")
+        """Implementation of decode logic, for a message of the bound device."""
 
     def apply_config(self, config: dict[str, Any]) -> None:
         """Take over the config values of the device that this observer depends on.
@@ -46,7 +48,7 @@ class Observer(ABC):
         """
 
     def stop(self) -> None:
-        """Release any resources held by this observer (e.g. asyncio tasks).
+        """Release any resources held by this observer (e.g. timer handles).
 
         Called by the gateway when the owning device is removed or gets another device type,
         and when the gateway stops.

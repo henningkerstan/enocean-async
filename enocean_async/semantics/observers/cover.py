@@ -1,3 +1,5 @@
+"""Observer that reports the position, angle and movement of a cover."""
+
 from __future__ import annotations
 
 import asyncio
@@ -31,9 +33,6 @@ class CoverObserver(Observer):
 
     _previous_position: int | None = field(default=None, init=False, repr=False)
     """Track previous position to derive cover state from movement."""
-
-    _current_cover_state: str | None = field(default=None, init=False, repr=False)
-    """Track the current cover state to avoid redundant state change emissions."""
 
     _watchdog_handle: asyncio.TimerHandle | None = field(
         default=None, init=False, repr=False
@@ -74,7 +73,6 @@ class CoverObserver(Observer):
             cover_state = self._derive_cover_state(pos_value)
             if cover_state is not None:
                 values[Observable.COVER_STATE] = cover_state
-                self._current_cover_state = cover_state
 
                 # Restart watchdog timer if cover is moving
                 if cover_state in ("opening", "closing"):
@@ -114,7 +112,6 @@ class CoverObserver(Observer):
     def _on_watchdog_timeout(self) -> None:
         """Called when the watchdog fires; emits stopped state."""
         self._watchdog_handle = None
-        self._current_cover_state = "stopped"
         self._emit(
             Observation(
                 device=self.device_address,
@@ -126,10 +123,15 @@ class CoverObserver(Observer):
         )
 
     def stop(self) -> None:
-        """Cancel the watchdog timer. A movement after it is watched again."""
+        """Cancel the watchdog timer and forget the last position.
+
+        A movement after it is watched again. The cover may have moved while stopped, so the
+        next position is not compared with the old one.
+        """
         if self._watchdog_handle is not None:
             self._watchdog_handle.cancel()
             self._watchdog_handle = None
+        self._previous_position = None
 
     def _derive_cover_state(self, current_pos: int) -> str | None:
         """Derive cover state from current position and previous position (100 = open, 0 = closed)."""
@@ -140,8 +142,8 @@ class CoverObserver(Observer):
             return "closed"
 
         if self._previous_position is None:
-            # First message, determine state from absolute position
-            return None  # Unknown state until we see a change, or we can infer from absolute position
+            # first position between the ends: whether it moves is unknown until the next one
+            return None
 
         # Position changed, determine direction of movement
         if current_pos > self._previous_position:
@@ -149,7 +151,7 @@ class CoverObserver(Observer):
         elif current_pos < self._previous_position:
             return "closing"
         else:
-            return "stopped"  # No change in position, state remains the same
+            return "stopped"  # the same position as before: not moving
 
 
 def cover_factory(

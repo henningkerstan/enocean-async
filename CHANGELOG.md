@@ -22,6 +22,8 @@
 
 ### Bug fixes
 - **D2-01 reports energy in Wh and power in W, whatever unit the device sends**: the measurement was passed on in the device's unit (Ws, Wh or kWh; W or kW), while `energy` is in Wh and `power` in W, and an `Observation` carries no unit. A device that sends kWh was reported 1000 times too small.
+- **A button is released by the timeout only after a hold**: the release timeout counted from the press, so a `release_timeout` shorter than the `hold_threshold` reported `released` without `held`, and the hold was never reported. It now counts from the hold; with the defaults, a held button without a release telegram counts as released 10.4 s after the press instead of 10 s.
+- **A cover's first position after a stop is no movement**: a stopped observer (device removed or gateway stopped) kept the cover's last position, so after a restart the first report was compared with it and gave `opening` or `closing` for a cover that had not moved. It now forgets the position; the movement shows from the second report on.
 - **A5-10-1F reports the set point and the temperature only while the panel says they are present**: it followed the panel's flag for the fan speed, but not those for the set point and the temperature, and reported them also when absent.
 
 ### Internal / maintenance

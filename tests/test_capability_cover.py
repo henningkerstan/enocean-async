@@ -305,10 +305,22 @@ class TestCoverCapabilityStop:
         for position in (50, 20):
             cap.decode(_make_msg(device_address, position=position))
         cap.stop()
-        cap.decode(_make_msg(device_address, position=60))
+        for position in (60, 70):
+            cap.decode(_make_msg(device_address, position=position))
         await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == [
             "closing",
             "opening",
             "stopped",
         ]
+
+    async def test_first_position_after_stop_is_no_movement(self, device_address):
+        """The cover may have moved while stopped: the old position says nothing."""
+        received = []
+        cap = _make_cap(device_address, received)
+        cap.decode(_make_msg(device_address, position=20))
+        cap.stop()
+        cap.decode(_make_msg(device_address, position=60))
+        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        assert _values_for(received, Observable.COVER_STATE) == []
+        assert _values_for(received, Observable.POSITION) == [20, 60]

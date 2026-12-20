@@ -97,9 +97,33 @@ async def test_long_press_is_held_and_released(rocker):
 
 async def test_button_is_released_after_the_timeout(rocker):
     await rocker.press()
-    await asyncio.sleep(TIMEOUT + HOLD)
+    await asyncio.sleep(HOLD + TIMEOUT + 0.05)
 
     assert rocker.events == ["pressed", "held", "released"]
+
+
+async def test_release_timeout_counts_from_the_hold():
+    rocker = Rocker(hold=0.1, timeout=0.1)
+    try:
+        await rocker.press()
+        await asyncio.sleep(0.15)
+        assert rocker.events == ["pressed", "held"]
+    finally:
+        rocker.observer.stop()
+
+
+async def test_release_timeout_shorter_than_the_hold_threshold_releases_only_a_hold():
+    """Counted from the press, the timeout would release the button before it is held."""
+    rocker = Rocker(hold=0.2, timeout=0.1)
+    try:
+        await rocker.press()
+        await asyncio.sleep(0.15)
+        assert rocker.events == ["pressed"]
+
+        await asyncio.sleep(0.25)
+        assert rocker.events == ["pressed", "held", "released"]
+    finally:
+        rocker.observer.stop()
 
 
 async def test_without_timeout_the_button_waits_for_its_release_telegram():
@@ -164,16 +188,24 @@ async def test_stop_ends_the_timers(rocker):
     assert rocker.events == ["pressed", "held"]
 
 
-async def test_stop_cancels_the_pending_timers(rocker):
+async def test_stop_cancels_the_hold_timer(rocker):
     await rocker.press()
-    timers = [
-        *rocker.observer._hold_timers.values(),
-        *rocker.observer._release_timers.values(),
-    ]
+    timers = list(rocker.observer._hold_timers.values())
 
     rocker.observer.stop()
 
-    assert len(timers) == 2
+    assert len(timers) == 1
+    assert all(timer.cancelled() for timer in timers)
+
+
+async def test_stop_cancels_the_release_timer(rocker):
+    await rocker.press()
+    await asyncio.sleep(HOLD + 0.01)
+    timers = list(rocker.observer._release_timers.values())
+
+    rocker.observer.stop()
+
+    assert len(timers) == 1
     assert all(timer.cancelled() for timer in timers)
 
 
