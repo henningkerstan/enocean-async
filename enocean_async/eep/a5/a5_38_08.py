@@ -243,8 +243,9 @@ def _encode_cover_close(_action: CoverClose) -> RawEEPMessage:
 def _encode_set_cover_position(action: CoverSetPositionAndAngle) -> RawEEPMessage:
     """Encode FUNC=4 (drive to position with angle).
 
-    P1 = position in % (0–100). Command 7 has no value to keep the current position, and 0
-    would open the blind fully, so a missing position raises ValueError.
+    P1 = position in % (0–100) with 0 = open, the other way round than the instruction
+    (100 = open). Command 7 has no value to keep the current position, and P1 = 0 would open
+    the blind fully, so a missing position raises ValueError.
     P2: Bit7 = sign (always 0 = positive), Bit6-0 = round(angle_pct * 45 / 100)
         mapping 0–100 % → 0–45 (representing 0–90°).
     angle=None → P2=0 (0°): command 7 cannot keep the current angle either.
@@ -254,7 +255,7 @@ def _encode_set_cover_position(action: CoverSetPositionAndAngle) -> RawEEPMessag
             "A5-38-08 cannot keep the current position: give a position (0–100 %)."
         )
     msg = _cover_msg(4)
-    p1 = max(0, min(100, action.position))
+    p1 = 100 - max(0, min(100, action.position))
     angle_pct = max(0, min(100, action.angle)) if action.angle is not None else 0
     p2 = round(angle_pct * 45 / 100) & 0x7F  # sign bit = 0 (positive)
     msg.raw["P1"] = p1
@@ -268,14 +269,15 @@ def _resolve_cover_position(
 ) -> ValueWithContext | None:
     """Extract position from incoming CMD=7 status (FUNC=0, PAF=1).
 
-    P1 carries current position directly as 0–100 %; a larger value is no position.
+    P1 carries the current position as 0–100 % with 0 = open; ``Observable.POSITION`` counts
+    the other way round (100 = open). A larger value is no position.
     """
     if raw.get("FUNC") != 0 or raw.get("PAF") != 1:
         return None
     p1 = raw.get("P1")
     if p1 is None or p1 > 100:
         return None
-    return ValueWithContext(name="Position", value=float(p1), unit="%")
+    return ValueWithContext(name="Position", value=float(100 - p1), unit="%")
 
 
 def _resolve_cover_angle(

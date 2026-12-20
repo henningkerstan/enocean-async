@@ -61,7 +61,7 @@ class Observable(str, Enum):
     """VOC as an estimated CO2 equivalent: neither a CO2 measurement nor a VOC concentration."""
     TVOC = ("tvoc", "ppb", _S)
     """Total volatile organic compounds."""
-    TVOC_MASS = ("tvoc_mass", "µg/m³", _S)
+    TVOC_MASS = ("tvoc_mass", "μg/m³", _S)
     """Total volatile organic compounds, by mass."""
     VOC_INDEX = ("voc_index", None, _S)
     """An index of the VOC level, without unit."""
@@ -91,10 +91,11 @@ class Observable(str, Enum):
 
     # Cover / blind control
     POSITION = ("position", "%", _S)
-    """Position of a cover, 0 = fully open, 100 = fully closed (Home Assistant's cover counts the
-    other way round)."""
+    """Position of a cover, 0 = closed, 100 = fully open, as Home Assistant counts (the profiles
+    count the other way round, and their resolvers and encoders convert)."""
     ANGLE = ("angle", "%", _S)
-    """Slat angle of a cover, 0 to 100 %."""
+    """Slat angle of a cover, 0 to 100 %, as the device counts it: the profiles do not say which
+    end is open."""
     COVER_STATE = (
         "cover_state",
         None,
@@ -208,11 +209,11 @@ class Observable(str, Enum):
     """Electric power."""
     GAS_VOLUME = ("gas_volume", "m³", _S)
     """Gas volume as a meter counts it."""
-    GAS_FLOW = ("gas_flow", "l/s", _S)
+    GAS_FLOW = ("gas_flow", "L/s", _S)
     """Current gas flow."""
     WATER_VOLUME = ("water_volume", "m³", _S)
     """Water volume as a meter counts it."""
-    WATER_FLOW = ("water_flow", "l/s", _S)
+    WATER_FLOW = ("water_flow", "L/s", _S)
     """Current water flow."""
     COUNTER = ("counter", None, _S)
     """Reading of a counter of unspecified kind, without unit."""

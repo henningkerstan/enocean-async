@@ -91,9 +91,10 @@ def _encode_set_position_and_angle(action: CoverSetPositionAndAngle) -> RawEEPMe
         sender=None,
         message_type=EEPMessageType(id=1, description="Go to position and angle"),
     )
-    # 0–100 = percent directly; 127 = "do not change" sentinel; 101–126 unused.
+    # 0–100 %, with 0 = up (open) on the wire, the other way round than the instruction;
+    # 127 = "do not change"; 101–126 unused.
     msg.raw["POS"] = (
-        127 if action.position is None else max(0, min(100, action.position))
+        127 if action.position is None else 100 - max(0, min(100, action.position))
     )
     msg.raw["ANG"] = 127 if action.angle is None else max(0, min(100, action.angle))
     msg.raw["REPO"] = action.repositioning_mode
@@ -114,16 +115,16 @@ def _encode_stop(action: CoverStop) -> RawEEPMessage:
 
 
 def _encode_open(action: CoverOpen) -> RawEEPMessage:
-    """Open fully: encode as go-to-position 0%, keep current angle."""
+    """Open fully: encode as go-to-position 100 % (open), keep current angle."""
     return _encode_set_position_and_angle(
-        CoverSetPositionAndAngle(position=0, angle=None, entity_id=action.entity_id)
+        CoverSetPositionAndAngle(position=100, angle=None, entity_id=action.entity_id)
     )
 
 
 def _encode_close(action: CoverClose) -> RawEEPMessage:
-    """Close fully: encode as go-to-position 100%, keep current angle."""
+    """Close fully: encode as go-to-position 0 % (closed), keep current angle."""
     return _encode_set_position_and_angle(
-        CoverSetPositionAndAngle(position=100, angle=None, entity_id=action.entity_id)
+        CoverSetPositionAndAngle(position=0, angle=None, entity_id=action.entity_id)
     )
 
 
@@ -332,8 +333,14 @@ _COVER_ACTIONS = frozenset(
 # ---------------------------------------------------------------------------
 
 
-def _percent_resolver(field_id: str, name: str) -> SemanticResolver:
-    """Resolve a POS or ANG field: 0-100 is a percentage; 127 (unknown, or do not change) and 101-126 (not used) give no value."""
+def _percent_resolver(
+    field_id: str, name: str, *, inverted: bool = False
+) -> SemanticResolver:
+    """Resolve a POS or ANG field: 0-100 is a percentage; 127 (unknown, or do not change) and 101-126 (not used) give no value.
+
+    ``inverted`` turns the position around: D2-05 counts 0 % = up (open) and 100 % = down
+    (closed), ``Observable.POSITION`` the other way round, as Home Assistant does.
+    """
 
     def resolve(
         raw: dict[str, int], _scaled: dict, _config: dict
@@ -341,13 +348,15 @@ def _percent_resolver(field_id: str, name: str) -> SemanticResolver:
         value = raw.get(field_id)
         if value is None or value > 100:
             return None
-        return ValueWithContext(name=name, value=value, unit="%")
+        return ValueWithContext(
+            name=name, value=100 - value if inverted else value, unit="%"
+        )
 
     return resolve
 
 
 _RESOLVERS = {
-    Observable.POSITION: _percent_resolver("POS", "Vertical position"),
+    Observable.POSITION: _percent_resolver("POS", "Vertical position", inverted=True),
     Observable.ANGLE: _percent_resolver("ANG", "Rotation angle"),
 }
 

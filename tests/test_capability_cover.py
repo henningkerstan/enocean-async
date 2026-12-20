@@ -126,23 +126,23 @@ class TestCoverCapabilityEmission:
 class TestCoverStateDerived:
     """_derive_cover_state encodes direction and boundary conditions."""
 
-    async def test_position_zero_emits_open(self, device_address):
-        received = []
-        cap = _make_cap(device_address, received)
-        cap.decode(_make_msg(device_address, position=0))
-        await asyncio.sleep(0)
-        cover_states = _values_for(received, Observable.COVER_STATE)
-        assert "open" in cover_states
-
-    async def test_position_100_emits_closed(self, device_address):
+    async def test_position_100_emits_open(self, device_address):
         received = []
         cap = _make_cap(device_address, received)
         cap.decode(_make_msg(device_address, position=100))
         await asyncio.sleep(0)
         cover_states = _values_for(received, Observable.COVER_STATE)
+        assert "open" in cover_states
+
+    async def test_position_zero_emits_closed(self, device_address):
+        received = []
+        cap = _make_cap(device_address, received)
+        cap.decode(_make_msg(device_address, position=0))
+        await asyncio.sleep(0)
+        cover_states = _values_for(received, Observable.COVER_STATE)
         assert "closed" in cover_states
 
-    async def test_increasing_position_emits_closing(self, device_address):
+    async def test_increasing_position_emits_opening(self, device_address):
         received = []
         cap = _make_cap(device_address, received)
         cap.decode(_make_msg(device_address, position=30))
@@ -151,9 +151,9 @@ class TestCoverStateDerived:
         cap.decode(_make_msg(device_address, position=50))
         await asyncio.sleep(0)
         cover_states = _values_for(received, Observable.COVER_STATE)
-        assert "closing" in cover_states
+        assert "opening" in cover_states
 
-    async def test_decreasing_position_emits_opening(self, device_address):
+    async def test_decreasing_position_emits_closing(self, device_address):
         received = []
         cap = _make_cap(device_address, received)
         cap.decode(_make_msg(device_address, position=70))
@@ -162,7 +162,7 @@ class TestCoverStateDerived:
         cap.decode(_make_msg(device_address, position=50))
         await asyncio.sleep(0)
         cover_states = _values_for(received, Observable.COVER_STATE)
-        assert "opening" in cover_states
+        assert "closing" in cover_states
 
     async def test_no_cover_state_on_first_mid_position_message(self, device_address):
         received = []
@@ -263,7 +263,7 @@ class TestCoverCapabilityWatchdogAtAnEndPosition:
     async def test_no_stopped_after_closed(self, device_address):
         received = []
         cap = _make_cap(device_address, received)
-        for position in (50, 80, 100):
+        for position in (50, 20, 0):
             cap.decode(_make_msg(device_address, position=position))
         await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["closing", "closed"]
@@ -271,7 +271,7 @@ class TestCoverCapabilityWatchdogAtAnEndPosition:
     async def test_no_stopped_after_open(self, device_address):
         received = []
         cap = _make_cap(device_address, received)
-        for position in (50, 20, 0):
+        for position in (50, 80, 100):
             cap.decode(_make_msg(device_address, position=position))
         await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["opening", "open"]
@@ -281,7 +281,7 @@ class TestCoverCapabilityWatchdogAtAnEndPosition:
     ):
         received = []
         cap = _make_cap(device_address, received)
-        for position in (50, 80):
+        for position in (50, 20):
             cap.decode(_make_msg(device_address, position=position))
         await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["closing", "stopped"]
@@ -293,7 +293,7 @@ class TestCoverCapabilityStop:
     async def test_no_stopped_after_stop(self, device_address):
         received = []
         cap = _make_cap(device_address, received)
-        for position in (50, 80):
+        for position in (50, 20):
             cap.decode(_make_msg(device_address, position=position))
         cap.stop()
         await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
@@ -302,7 +302,7 @@ class TestCoverCapabilityStop:
     async def test_movement_after_stop_is_watched_again(self, device_address):
         received = []
         cap = _make_cap(device_address, received)
-        for position in (50, 80):
+        for position in (50, 20):
             cap.decode(_make_msg(device_address, position=position))
         cap.stop()
         cap.decode(_make_msg(device_address, position=60))

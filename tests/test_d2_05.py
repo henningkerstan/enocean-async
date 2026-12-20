@@ -7,7 +7,11 @@ from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
-from enocean_async.semantics.instructions.cover import CoverSetPositionAndAngle
+from enocean_async.semantics.instructions.cover import (
+    CoverClose,
+    CoverOpen,
+    CoverSetPositionAndAngle,
+)
 
 SENDER = EURID("01:02:03:04")
 HANDLER = EEPHandler(EEP_SPECIFICATIONS[EEP("D2-05-00")])
@@ -23,12 +27,22 @@ def decode(pos: int, ang: int, cmd: int = REPLY) -> dict:
     return {observable: value.value for observable, value in message.values.items()}
 
 
-@pytest.mark.parametrize("percent", [0, 50, 100])
-def test_reply_reports_position_and_angle_in_percent(percent: int):
-    values = decode(percent, 100 - percent)
+@pytest.mark.parametrize(
+    ("raw", "position"),
+    [
+        pytest.param(0, 100, id="up_is_open"),
+        pytest.param(30, 70, id="between"),
+        pytest.param(100, 0, id="down_is_closed"),
+    ],
+)
+def test_reply_reports_position_as_home_assistant_counts(raw: int, position: int):
+    # D2-05 counts 0 % = up (open), Observable.POSITION 100 = open
+    assert decode(raw, 0)[Observable.POSITION] == position
 
-    assert values[Observable.POSITION] == percent
-    assert values[Observable.ANGLE] == 100 - percent
+
+@pytest.mark.parametrize("percent", [0, 50, 100])
+def test_reply_reports_angle_as_the_device_counts(percent: int):
+    assert decode(0, percent)[Observable.ANGLE] == percent
 
 
 @pytest.mark.parametrize(
@@ -50,7 +64,7 @@ def test_reply_with_an_unknown_angle_gives_no_angle():
     """A blind without slats, e.g. a roller shutter, answers with angle 127."""
     values = decode(40, 127)
 
-    assert values[Observable.POSITION] == 40
+    assert values[Observable.POSITION] == 60
     assert Observable.ANGLE not in values
 
 
@@ -69,5 +83,21 @@ def test_go_to_position_is_encoded_with_do_not_change_for_the_angle():
 
     telegram = HANDLER.encode(message)
 
-    assert telegram.bitstring_raw_value(1, 7) == 60
+    # 60 % open is 40 % down on the wire
+    assert telegram.bitstring_raw_value(1, 7) == 40
     assert telegram.bitstring_raw_value(9, 7) == 127
+
+
+@pytest.mark.parametrize(
+    ("instruction", "raw"),
+    [
+        pytest.param(CoverOpen(), 0, id="open_goes_up"),
+        pytest.param(CoverClose(), 100, id="close_goes_down"),
+    ],
+)
+def test_open_and_close_are_encoded_as_up_and_down(instruction, raw: int):
+    encode = EEP_SPECIFICATIONS[EEP("D2-05-00")].encoders[instruction.action]
+    message = encode(instruction, None)
+    message.sender = SENDER
+
+    assert HANDLER.encode(message).bitstring_raw_value(1, 7) == raw

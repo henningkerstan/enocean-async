@@ -352,7 +352,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FLGTF55E",
         EEP("A5-09-0C"),
         "Wireless air quality+temperature+humidity sensor in E-Design55; temperature and humidity come from a second sender ID (A5-04-02), to be added as a second device",
-        # it sends the total VOC in ppb only (data byte 0 0x0A), never in µg/m³
+        # it sends the total VOC in ppb only (data byte 0 0x0A), never in μg/m³
         absent_entities=frozenset({"tvoc_mass"}),
     ),
     _Eltako(

@@ -114,7 +114,7 @@ _AMR_CONFIGS = {
     0x02: (
         {
             Observable.GAS_VOLUME: _cumulative_resolver("m³", "TI"),
-            Observable.GAS_FLOW: _current_resolver("l/s"),
+            Observable.GAS_FLOW: _current_resolver("L/s"),
         },
         [scalar_factory(Observable.GAS_VOLUME), scalar_factory(Observable.GAS_FLOW)],
         [
@@ -125,7 +125,7 @@ _AMR_CONFIGS = {
     0x03: (
         {
             Observable.WATER_VOLUME: _cumulative_resolver("m³", "TI"),
-            Observable.WATER_FLOW: _current_resolver("l/s"),
+            Observable.WATER_FLOW: _current_resolver("L/s"),
         },
         [
             scalar_factory(Observable.WATER_VOLUME),

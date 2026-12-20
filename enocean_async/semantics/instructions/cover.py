@@ -11,19 +11,20 @@ from ..instruction import Instruction
 class CoverSetPositionAndAngle(Instruction):
     """Move a cover to a specific vertical position and rotation angle.
 
-    ``position`` and ``angle`` are in percent (0–100).
-    Pass ``None`` to leave the current value unchanged.
+    ``position`` and ``angle`` are in percent (0–100), as ``Observable.POSITION`` and
+    ``Observable.ANGLE`` report them. Pass ``None`` to leave the current value unchanged.
     """
 
     action: ClassVar[Instructable] = Instructable.COVER_SET_POSITION_AND_ANGLE
 
     position: int | None = None
-    """Vertical position in percent (0–100), or None to keep the current position.
+    """Vertical position in percent, 0 = closed, 100 = fully open (as Home Assistant counts),
+    or None to keep the current position.
 
     A5-38-08 cannot keep the position: a command without one raises ValueError."""
 
     angle: int | None = None
-    """Rotation angle in percent (0–100), or None to keep the current angle.
+    """Rotation angle in percent (0–100), as the device counts it, or None to keep the current angle.
 
     A5-38-08 cannot keep the angle: None sends 0 %."""
 

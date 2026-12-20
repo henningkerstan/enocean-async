@@ -90,7 +90,7 @@ def test_a5_12_01_current_value(data: str, power: float):
         pytest.param(
             "A5-12-02",
             "0030390D",
-            {Observable.GAS_FLOW: (pytest.approx(1234.5), "l/s")},
+            {Observable.GAS_FLOW: (pytest.approx(1234.5), "L/s")},
             id="gas_flow",
         ),
         pytest.param(
@@ -102,7 +102,7 @@ def test_a5_12_01_current_value(data: str, power: float):
         pytest.param(
             "A5-12-03",
             "0030390D",
-            {Observable.WATER_FLOW: (pytest.approx(1234.5), "l/s")},
+            {Observable.WATER_FLOW: (pytest.approx(1234.5), "L/s")},
             id="water_flow",
         ),
     ],
@@ -135,12 +135,12 @@ def test_reading_of_another_channel_or_tariff_is_not_reported(eep: str, data: st
     [
         pytest.param(
             "A5-12-02",
-            {Observable.GAS_FLOW: (pytest.approx(100.0), "l/s")},
+            {Observable.GAS_FLOW: (pytest.approx(100.0), "L/s")},
             id="gas_flow",
         ),
         pytest.param(
             "A5-12-03",
-            {Observable.WATER_FLOW: (pytest.approx(100.0), "l/s")},
+            {Observable.WATER_FLOW: (pytest.approx(100.0), "L/s")},
             id="water_flow",
         ),
     ],

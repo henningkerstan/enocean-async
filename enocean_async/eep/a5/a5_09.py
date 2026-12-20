@@ -2,7 +2,7 @@
 
 A5-09-04: CO2 Sensor, with humidity and temperature.
 A5-09-05: VOC Sensor (ppb), with the VOC index; see the section below A5-09-04.
-A5-09-0C: VOC Sensor (ppb or µg/m³); see the section below A5-09-04.
+A5-09-0C: VOC Sensor (ppb or μg/m³); see the section below A5-09-04.
 
 Reference: EnOcean Equipment Profiles (EEP), A5-09-04. Used e.g. by the Eltako FCO2TS
 (Eltako manual FCO2TS, 30 065 278 - 1: humidity 0–200 → 0–100 % in DB3, CO2 0–255 →
@@ -130,7 +130,7 @@ EEP_A5_09_04 = SimpleProfileSpecification(
 # │ Conc   │  0–15   │ DB3–2│ VOC concentration 0–65535, times the scale multiplier│
 # │ VOC_ID │ 16–23   │ DB1  │ Which VOC: 0 = total VOC, specific gases, …          │
 # │ LRNB   │    28   │ DB0  │ LRN bit: 0=teach-in telegram, 1=data telegram        │
-# │ UNIT   │    29   │ DB0  │ A5-09-0C only: 0 = ppb, 1 = µg/m³ (A5-09-05: ppb)    │
+# │ UNIT   │    29   │ DB0  │ A5-09-0C only: 0 = ppb, 1 = μg/m³ (A5-09-05: ppb)    │
 # │ SCM    │ 30–31   │ DB0  │ Scale multiplier: 0.01, 0.1, 1, 10                   │
 # └────────┴─────────┴──────┴──────────────────────────────────────────────────────┘
 #
@@ -236,7 +236,7 @@ def _voc_fields(voc_ids: dict[int, str], *, unit: bool) -> list[EEPDataField]:
                     name="Unit of VOC concentration",
                     offset=29,
                     size=1,
-                    range_enum={_PPB: "ppb", _MICROGRAMS: "µg/m³"},
+                    range_enum={_PPB: "ppb", _MICROGRAMS: "μg/m³"},
                 )
             ]
             if unit
@@ -271,12 +271,12 @@ EEP_A5_09_05 = SimpleProfileSpecification(
 
 EEP_A5_09_0C = SimpleProfileSpecification(
     eep=EEP("A5-09-0C"),
-    name="VOC sensor, ppb or µg/m³",
+    name="VOC sensor, ppb or μg/m³",
     datafields=_voc_fields(_VOC_IDS_A5_09_0C, unit=True),
     semantic_resolvers={
         Observable.TVOC: _TVOC_PPB,
         Observable.TVOC_MASS: _voc_resolver(
-            _TOTAL_VOC, _MICROGRAMS, "Total VOC", "µg/m³"
+            _TOTAL_VOC, _MICROGRAMS, "Total VOC", "μg/m³"
         ),
     },
     observers=[scalar_factory(Observable.TVOC), scalar_factory(Observable.TVOC_MASS)],

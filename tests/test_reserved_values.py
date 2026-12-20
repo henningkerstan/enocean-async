@@ -128,7 +128,8 @@ def blind_status(p1: int, p2: int, func: int = 0, paf: int = 1) -> dict:
 def test_blind_status_with_position_and_angle():
     values = blind_status(40, 45)
 
-    assert values[Observable.POSITION] == 40.0
+    # P1 counts 0 = open, Observable.POSITION 100 = open
+    assert values[Observable.POSITION] == 60.0
     assert values[Observable.ANGLE] == 100.0
 
 
@@ -150,7 +151,7 @@ def test_blind_status_with_an_angle_outside_0_to_90_degrees_gives_no_angle(p2: i
     values = blind_status(40, p2)
 
     assert Observable.ANGLE not in values
-    assert values[Observable.POSITION] == 40.0
+    assert values[Observable.POSITION] == 60.0
 
 
 @pytest.mark.parametrize(

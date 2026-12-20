@@ -118,8 +118,8 @@ def test_largest_value(eep: EEP):
     ],
 )
 def test_a5_09_0c_total_voc_by_mass(db0: str, tvoc: float):
-    # DB0.2 = 1: µg/m³
-    assert decode(A5_09_0C, f"007B00{db0}") == {Observable.TVOC_MASS: (tvoc, "µg/m³")}
+    # DB0.2 = 1: μg/m³
+    assert decode(A5_09_0C, f"007B00{db0}") == {Observable.TVOC_MASS: (tvoc, "μg/m³")}
 
 
 def test_a5_09_05_has_no_unit_bit():

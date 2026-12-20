@@ -131,8 +131,9 @@ async def test_a5_38_08_dimming(gateway, module, command, config, expected):
         (CoverStop(), "07 00 00 18"),
         (CoverOpen(), "07 00 00 28"),
         (CoverClose(), "07 00 00 38"),
-        # position 60 %, angle 50 % of 90° = 45° = 22 steps of 2°
-        (CoverSetPositionAndAngle(position=60, angle=50), "07 3c 16 4a"),
+        # position 60 % open = 40 % (0x28) on the wire, where 0 = open; angle 50 % of 90° = 45°
+        # = 22 steps of 2°
+        (CoverSetPositionAndAngle(position=60, angle=50), "07 28 16 4a"),
     ],
 )
 async def test_a5_38_08_blinds(gateway, module, command, expected):
@@ -220,7 +221,8 @@ async def test_eltako_fsb(gateway, module, command, config, expected):
     [
         (CoverOpen(), "00 7f 00 f1"),
         (CoverClose(), "64 7f 00 f1"),
-        (CoverSetPositionAndAngle(position=60, angle=20), "3c 14 00 f1"),
+        # 60 % open = 40 % (0x28) down on the wire
+        (CoverSetPositionAndAngle(position=60, angle=20), "28 14 00 f1"),
         (CoverStop(), "f2"),
         (CoverQueryPositionAndAngle(), "f3"),
         # VERT 60 s in 10 ms (6000), ROT 0.5 s in 10 ms (50), alarm action 7 (no change)

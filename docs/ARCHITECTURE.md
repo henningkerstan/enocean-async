@@ -183,7 +183,7 @@ Examples:
 
 ```python
 # Cover — all three observables arrive in one telegram
-Observation(entity="cover", values={POSITION: 75, COVER_STATE: "open", ANGLE: 0})
+Observation(entity="cover", values={POSITION: 100, COVER_STATE: "open", ANGLE: 0})
 
 # Push button — single observable entity, timer-sourced hold event
 Observation(entity="a0", values={BUTTON_EVENT: "held"}, source=ObservationSource.TIMER)
@@ -213,7 +213,7 @@ class SetSwitchOutput(Instruction):
 @dataclass
 class CoverSetPositionAndAngle(Instruction):
     action = Instructable.COVER_SET_POSITION_AND_ANGLE
-    position: int | None = None   # 0–100 %, or None to leave unchanged
+    position: int | None = None   # 0 = closed, 100 = fully open, or None to leave unchanged
     angle: int | None = None      # 0–100 %, or None to leave unchanged
 
 @dataclass
@@ -532,7 +532,7 @@ Each EEP statically declares its `Entity` list. Entities are physical real-world
 
 ### Observation is entity-centric, not observable-centric
 
-A single telegram updates an entity's state. When a cover reports its position, angle, and state simultaneously, a single `Observation` with `values={POSITION: 75, ANGLE: 0, COVER_STATE: "open"}` is emitted — not three separate events. The consumer receives one coherent update per entity per telegram. Partial updates (when a telegram only carries some of an entity's observables) are naturally expressed as a `values` dict with fewer keys.
+A single telegram updates an entity's state. When a cover reports its position, angle, and state simultaneously, a single `Observation` with `values={POSITION: 100, ANGLE: 0, COVER_STATE: "open"}` is emitted — not three separate events. The consumer receives one coherent update per entity per telegram. Partial updates (when a telegram only carries some of an entity's observables) are naturally expressed as a `values` dict with fewer keys.
 
 ### Two-vocabulary `EEPMessage`
 

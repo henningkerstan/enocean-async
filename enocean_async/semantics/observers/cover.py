@@ -132,11 +132,11 @@ class CoverObserver(Observer):
             self._watchdog_handle = None
 
     def _derive_cover_state(self, current_pos: int) -> str | None:
-        """Derive cover state from current position and previous position."""
+        """Derive cover state from current position and previous position (100 = open, 0 = closed)."""
 
-        if current_pos == 0:
+        if current_pos == 100:
             return "open"
-        elif current_pos == 100:
+        elif current_pos == 0:
             return "closed"
 
         if self._previous_position is None:
@@ -145,9 +145,9 @@ class CoverObserver(Observer):
 
         # Position changed, determine direction of movement
         if current_pos > self._previous_position:
-            return "closing"
-        elif current_pos < self._previous_position:
             return "opening"
+        elif current_pos < self._previous_position:
+            return "closing"
         else:
             return "stopped"  # No change in position, state remains the same
 
