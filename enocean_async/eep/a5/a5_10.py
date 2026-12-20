@@ -648,15 +648,29 @@ def _spec(
     semantic_resolvers: dict[Observable, SemanticResolver] | None = None,
 ) -> SimpleProfileSpecification:
     resolvers = dict(semantic_resolvers or {})
-    if any(field.id == "FAN" for field in datafields):
+    entities = list(entities or [])
+    fan = next((field for field in datafields if field.id == "FAN"), None)
+    if fan is not None:
         resolvers[Observable.FAN_STAGE] = _resolve_fan_stage
+        entities = [_fan_stage_entity(fan) if e is _E_FAN else e for e in entities]
     return SimpleProfileSpecification(
         eep=EEP(f"A5-10-{type_id:02X}"),
         name=name,
         datafields=datafields,
         semantic_resolvers=resolvers,
         observers=observers,
-        entities=entities or [],
+        entities=entities,
+    )
+
+
+def _fan_stage_entity(fan: EEPDataField) -> Entity:
+    """The fan stage entity with the stages of the panel's fan speed switch, from its field."""
+    assert fan.range_enum is not None
+    stages = frozenset(_FAN_STAGE_OF_TEXT[text] for text in fan.range_enum.values())
+    return Entity(
+        id=_E_FAN.id,
+        observables=_E_FAN.observables,
+        possible_enum_values={Observable.FAN_STAGE: stages},
     )
 
 

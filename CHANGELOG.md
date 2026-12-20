@@ -12,6 +12,9 @@
 ### New features
 - **A5-10-20 and A5-10-21 report a low battery** ("battery change needed") as `battery_low` on the entity `battery_low`.
 
+### Improvements
+- **The fan stage entity of the A5-10 panels offers only the stages of its panel**: it declares them in `possible_enum_values`, so `Entity.possible_values(Observable.FAN_STAGE)` gives `auto` and `0` to `3` for A5-10-01, 02, 04, 07, 08, 09, 1F, 22 and 23, and all eight stages for A5-10-18 to 1E, instead of all eight for every panel.
+
 ### Bug fixes
 - **D2-01 reports energy in Wh and power in W, whatever unit the device sends**: the measurement was passed on in the device's unit (Ws, Wh or kWh; W or kW), while `energy` is in Wh and `power` in W, and an `Observation` carries no unit. A device that sends kWh was reported 1000 times too small.
 - **A5-10-1F reports the set point and the temperature only while the panel says they are present**: it followed the panel's flag for the fan speed, but not those for the set point and the temperature, and reported them also when absent.

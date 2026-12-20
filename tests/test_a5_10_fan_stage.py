@@ -119,3 +119,44 @@ def test_every_fan_speed_text_has_a_fan_stage():
     assert set(a5_10._FAN_STAGE_OF_TEXT.values()) <= set(
         Observable.FAN_STAGE.possible_values
     )
+
+
+@pytest.mark.parametrize(
+    ("eep", "stages"),
+    [
+        pytest.param("A5-10-01", ["auto", "0", "1", "2", "3"], id="8_bit"),
+        pytest.param("A5-10-1F", ["auto", "0", "1", "2", "3"], id="8_bit_1f"),
+        pytest.param(
+            "A5-10-18",
+            ["auto", "off", "0", "1", "2", "3", "4", "5"],
+            id="3_bit",
+        ),
+        # "Speed 0 / Off" is stage 0; 5 to 7 are reserved
+        pytest.param("A5-10-22", ["auto", "0", "1", "2", "3"], id="3_bit_22"),
+    ],
+)
+def test_fan_stage_entity_offers_the_stages_of_its_panel(eep: str, stages: list):
+    entities = {e.id: e for e in EEP_SPECIFICATIONS[EEP(eep)].entities}
+
+    assert entities["fan_stage"].possible_values(Observable.FAN_STAGE) == stages
+
+
+def _panels_with_fan_stage():
+    return [
+        pytest.param(eep, id=str(eep))
+        for eep, spec in EEP_SPECIFICATIONS.items()
+        if any(Observable.FAN_STAGE in e.observables for e in spec.entities)
+    ]
+
+
+@pytest.mark.parametrize("eep", _panels_with_fan_stage())
+def test_every_fan_stage_entity_declares_what_its_field_can_give(eep):
+    from enocean_async.eep.a5 import a5_10
+
+    spec = EEP_SPECIFICATIONS[eep]
+    fan = next(f for f in spec.telegrams[0].datafields if f.id == "FAN")
+    entity = next(e for e in spec.entities if Observable.FAN_STAGE in e.observables)
+
+    assert entity.possible_enum_values[Observable.FAN_STAGE] == {
+        a5_10._FAN_STAGE_OF_TEXT[text] for text in fan.range_enum.values()
+    }

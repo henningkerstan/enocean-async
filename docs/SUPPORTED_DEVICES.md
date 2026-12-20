@@ -187,7 +187,7 @@ These entries cover any device implementing the given EEP.
 | A5-09-05 | VOC sensor | `tvoc`, `voc_index` | — |
 | A5-09-08 | Pure CO2 sensor | `co2` | — |
 | A5-09-09 | Pure CO2 sensor with power failure detection | `co2` | — |
-| A5-09-0C | VOC sensor, ppb or µg/m³ | `tvoc`, `tvoc_mass` | — |
+| A5-09-0C | VOC sensor, ppb or μg/m³ | `tvoc`, `tvoc_mass` | — |
 | A5-10-01 | Room operating panel – temperature sensor, set point, fan speed and occupancy control | `fan_stage`, `setpoint`, `temperature`, `occupancy_button` | — |
 | A5-10-02 | Room operating panel – temperature sensor, set point, fan speed and day/night control | `fan_stage`, `setpoint`, `temperature`, `day_night` | — |
 | A5-10-03 | Room operating panel – temperature sensor and set point control | `setpoint`, `temperature` | — |
