@@ -71,7 +71,7 @@ _DAY_NIGHT = EEPDataField(
     offset=29,
     size=1,
     range_enum={0: "Day", 1: "Night"},
-    observable=Observable.DAY_NIGHT,
+    observable=Observable.DAYLIGHT,
     true_values=frozenset({0}),  # day
 )
 
@@ -95,19 +95,19 @@ _SUN_TELEGRAM = EEPTelegram(
 )
 
 
-def _spec(eep: EEP, name: str, dawn_max: float, day_night: bool) -> EEPSpecification:
+def _spec(eep: EEP, name: str, dawn_max: float, daylight: bool) -> EEPSpecification:
     weather = [
         _scaled("DWS", "Dawn sensor", 0, 0.0, dawn_max, "lx", Observable.ILLUMINATION),
         _TEMPERATURE,
         _WIND_SPEED,
-        *([_DAY_NIGHT] if day_night else []),
+        *([_DAY_NIGHT] if daylight else []),
         _RAIN,
     ]
     # the four illumination fields share one observable: each observer reads its own field
     illumination = {"DWS": "dawn", **_SUN_ENTITIES}
     scalars = [Observable.TEMPERATURE, Observable.WIND_SPEED, Observable.RAIN]
-    if day_night:
-        scalars.append(Observable.DAY_NIGHT)
+    if daylight:
+        scalars.append(Observable.DAYLIGHT)
     return EEPSpecification(
         eep=eep,
         name=name,
@@ -134,7 +134,7 @@ def _spec(eep: EEP, name: str, dawn_max: float, day_night: bool) -> EEPSpecifica
     )
 
 
-EEP_A5_13_01 = _spec(EEP("A5-13-01"), "Weather station", 999.0, day_night=True)
+EEP_A5_13_01 = _spec(EEP("A5-13-01"), "Weather station", 999.0, daylight=True)
 
 # Eltako FWS61: the Eltako telegram list gives the last byte of the weather station telegram as
 # 0x1A (rain) or 0x18 (no rain) only, so its day/night bit is always 0: the FWS61 reports no day
@@ -144,7 +144,7 @@ EEP_A5_13_01_ELTAKO = _spec(
     EEP("A5-13-01", Manufacturer.ELTAKO),
     "Weather station (Eltako FWS61)",
     1000.0,
-    day_night=False,
+    daylight=False,
 )
 
 # A5-13-07: the wind speeds are given in mph, 0...255 for 1...199.9 mph, and given here in m/s

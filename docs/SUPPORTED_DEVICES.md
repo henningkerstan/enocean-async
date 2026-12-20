@@ -41,7 +41,7 @@ These entries represent known physical products.
 | Eltako | FFT60SB | A5-04-03 | Wireless humidity temperature sensor indoors and outdoors with solar cell and battery, slide switch set to A5-04-03 | `humidity`, `temperature` | — |
 | Eltako | FFTE | F6-10-00.ELTAKO | Wireless window/door contact | `window_state` | — |
 | Eltako | FHD60SB | A5-06-01.ELTAKO | Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, brightness; its twilight switch is sent at the same time from a second sender ID | `illumination` | — |
-| Eltako | FHD60SB | A5-38-08.ELTAKO.TF | Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, twilight switch (on when dark), sent at the same time as the brightness from a second sender ID | `day_night` | — |
+| Eltako | FHD60SB | A5-38-08.ELTAKO.TF | Wireless brightness twilight sensor indoors and outdoors with solar cells and battery, twilight switch (on when dark), sent at the same time as the brightness from a second sender ID | `daylight` | — |
 | Eltako | FHS2 | F6-02-01 | Wireless 2-way handheld transmitter without battery or wire, with rocker | `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FHS4 | F6-02-01 | Wireless 4-way handheld transmitter without battery or wire, with double rocker | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FJ62 | A5-3F-7F.ELTAKO.FSB | Wireless shading element and roller shutter actuator; 12-36V DC | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
@@ -227,7 +227,7 @@ These entries cover any device implementing the given EEP.
 | A5-12-01 | Automated meter reading (AMR), electricity | `energy`, `power` | — |
 | A5-12-02 | Automated meter reading (AMR), gas | `gas_volume`, `gas_flow` | — |
 | A5-12-03 | Automated meter reading (AMR), water | `water_volume`, `water_flow` | — |
-| A5-13-01 | Weather station | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain`, `day_night` | — |
+| A5-13-01 | Weather station | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain`, `daylight` | — |
 | A5-13-01.ELTAKO | Weather station (Eltako FWS61) | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain` | — |
 | A5-13-07 | Wind sensor | `wind_speed`, `wind_speed_maximum`, `wind_direction`, `battery_low` | — |
 | A5-13-08 | Rain sensor | `precipitation`, `battery_low` | — |
@@ -254,7 +254,7 @@ These entries cover any device implementing the given EEP.
 | A5-38-08.ELTAKO | Dimmer (Eltako FUD and others) | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
 | A5-38-08.ELTAKO.FSR | Switching relay (Eltako FSR61 and others) | `switch`, `learn_telegram` | `central_switch` |
 | A5-38-08.ELTAKO.FSUD | Dimmer (Eltako FSUD) | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
-| A5-38-08.ELTAKO.TF | Twilight switch (Eltako FHD60SB) | `day_night` | — |
+| A5-38-08.ELTAKO.TF | Twilight switch (Eltako FHD60SB) | `daylight` | — |
 | A5-3F-7F.ELTAKO.FSB | Roller shutter / blind actuator (Eltako FSB, FJ62) | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
 | D2-01-00 | Electronic switches and dimmers with local control – Type 0x00 – 1 channel, switching + dimming | `ch1_switch_state`, `ch1_error_level`, `ch1_output_value`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-01-01 | Electronic switches and dimmers with local control – Type 0x01 – 1 channel, switching | `ch1_switch_state`, `ch1_error_level`, `query_status` | `set_switch_output`, `query_actuator_status`, `query_actuator_measurement` |

@@ -72,6 +72,9 @@ class TestObservableKind:
     def test_contact_state_is_binary(self):
         assert Observable.CONTACT_STATE.kind == ValueKind.BINARY
 
+    def test_daylight_is_binary(self):
+        assert Observable.DAYLIGHT.kind == ValueKind.BINARY
+
     def test_day_night_is_binary(self):
         assert Observable.DAY_NIGHT.kind == ValueKind.BINARY
 

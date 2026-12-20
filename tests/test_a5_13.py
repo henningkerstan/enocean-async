@@ -61,9 +61,9 @@ async def test_fws61_weather_station_telegram(
     }
 
 
-async def test_fws61_reports_no_day_or_night():
-    assert "day_night" not in await observe(FWS61, NIGHT)
-    assert "day_night" not in {e.id for e in EEP_SPECIFICATIONS[FWS61].entities}
+async def test_fws61_reports_no_daylight():
+    assert "daylight" not in await observe(FWS61, NIGHT)
+    assert "daylight" not in {e.id for e in EEP_SPECIFICATIONS[FWS61].entities}
 
 
 @pytest.mark.parametrize(
@@ -73,10 +73,10 @@ async def test_fws61_reports_no_day_or_night():
         pytest.param(NIGHT, False, id="night"),
     ],
 )
-async def test_generic_profile_reports_day_or_night(data: str, day: bool):
+async def test_generic_profile_reports_daylight(data: str, day: bool):
     observations = await observe(GENERIC, data)
 
-    assert observations["day_night"] is day
+    assert observations["daylight"] is day
     assert observations["dawn"] == pytest.approx(477.95, abs=0.005)  # 0...999 lx
 
 

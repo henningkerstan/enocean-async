@@ -127,7 +127,7 @@ def test_two_state_values_from_a_resolver_are_known():
 
     assert resolved == {
         Observable.SWITCH_STATE,
-        Observable.DAY_NIGHT,
+        Observable.DAYLIGHT,  # A5-38-08.ELTAKO.TF
         Observable.SMOKE_DETECTED,  # F6-05-02
         Observable.BATTERY_LOW,  # F6-05-02
     }

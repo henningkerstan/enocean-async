@@ -67,7 +67,7 @@ def _resolve_eltako_switch_state(
     return ValueWithContext(name="Dimmer on/off", value=bool(sw), unit=None)
 
 
-def _resolve_twilight_day_night(
+def _resolve_twilight_daylight(
     raw: dict, _scaled: dict, _config: dict
 ) -> ValueWithContext | None:
     # the twilight switch is on when it is dark: day is the switch off
@@ -848,7 +848,7 @@ EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
 # state and is not reported; learn telegram E0 40 0D 80 (Eltako telegram list, page T-11). It
 # sends this from a sender ID of its own, at the same time as its brightness (A5-06-01) from
 # another (captured from a device on 2026-12-07; 0x28 was not in the capture). The switch
-# tells dark from bright against the device's threshold, so it is reported as day or night.
+# tells dark from bright against the device's threshold, so it is reported as daylight.
 EEP_A5_38_08_ELTAKO_TF = EEPSpecification(
     eep=EEP("A5-38-08.ELTAKO.TF"),
     name="Twilight switch (Eltako FHD60SB)",
@@ -869,7 +869,7 @@ EEP_A5_38_08_ELTAKO_TF = EEPSpecification(
             ],
         )
     },
-    entities=[Entity(id="day_night", observables=frozenset({Observable.DAY_NIGHT}))],
-    observers=[scalar_factory(Observable.DAY_NIGHT)],
-    semantic_resolvers={Observable.DAY_NIGHT: _resolve_twilight_day_night},
+    entities=[Entity(id="daylight", observables=frozenset({Observable.DAYLIGHT}))],
+    observers=[scalar_factory(Observable.DAYLIGHT)],
+    semantic_resolvers={Observable.DAYLIGHT: _resolve_twilight_daylight},
 )

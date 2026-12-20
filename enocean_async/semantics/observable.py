@@ -67,6 +67,9 @@ class Observable(str, Enum):
     """An index of the VOC level, without unit."""
     ILLUMINATION = ("illumination", "lx", _S)
     """Illuminance (Home Assistant's device class ``illuminance``)."""
+    DAYLIGHT = ("daylight", None, _B)
+    """True = daylight, as a device judges it from its light sensor (Home Assistant's device
+    class ``light``: on)."""
     ATMOSPHERIC_PRESSURE = ("atmospheric_pressure", "hPa", _S)
     """Air pressure."""
     PRECIPITATION = ("precipitation", "mm", _S)
@@ -141,8 +144,6 @@ class Observable(str, Enum):
     and an occupancy button only reports pressed."""
     CONTACT_STATE = ("contact_state", None, _B)
     """True = open."""
-    DAY_NIGHT = ("day_night", None, _B)
-    """True = day."""
     OCCUPANCY = ("occupancy", None, _B)
     """True = occupied."""
     KEY_CARD_INSERTED = ("key_card_inserted", None, _B)
@@ -190,6 +191,9 @@ class Observable(str, Enum):
         ["auto", "off", "0", "1", "2", "3", "4", "5"],
     )
     """A step of a fan speed switch, not a speed."""
+    DAY_NIGHT = ("day_night", None, _B)
+    """Position of a day/night switch on a panel, a mode the user chooses, not daylight; True =
+    day."""
     SETPOINT = ("setpoint", "%", _S)
     """Position of a set point dial, 0 = its minimum, 100 = its maximum; what it sets is up to
     the controller (e.g. a shift of ±3 K). A sensor of state class ``measurement``."""

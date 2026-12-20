@@ -153,7 +153,7 @@ def fourbs(data: str) -> ERP1Telegram:
 )
 async def test_captured_twilight_switch_of_an_fhd60sb(data: str, day: bool):
     # the switch is on when it is dark
-    assert await observe(TWILIGHT_SWITCH, fourbs(data)) == {"day_night": day}
+    assert await observe(TWILIGHT_SWITCH, fourbs(data)) == {"daylight": day}
 
 
 def test_twilight_switch_ignores_the_unlock_telegram():
@@ -168,7 +168,7 @@ def test_twilight_switch_ignores_a_dimming_telegram():
 def test_twilight_switch_is_a_binary_sensor():
     (entity,) = EEP_SPECIFICATIONS[TWILIGHT_SWITCH].entities
 
-    assert entity.id == "day_night"
+    assert entity.id == "daylight"
     assert entity.entity_type.value == "binary"
 
 
