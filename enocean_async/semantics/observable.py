@@ -13,20 +13,24 @@ class Observable(str, Enum):
     """Stable names for observable quantities exposed by devices.
 
     Each member has four intrinsic properties:
-    - ``name`` - its string value (the semantic id, e.g. "temperature") — used as dict key and in comparisons.
+    - ``value`` — the semantic id (e.g. ``"temperature"``); as the member is also a ``str``, it
+      equals the member itself and is used as dict key and in comparisons. (``name`` is the
+      member's Python name, e.g. ``"TEMPERATURE"``, as for any ``Enum``.)
     - ``unit`` — the physical unit for that quantity (``None`` for dimensionless
       or categorical values). Units are domain-conventional (IoT / building automation domain),
       not necessarily SI base units (e.g. °C rather than K, Wh rather than J).
-    - ``kind`` — the nature of the value: ``SCALAR`` (continuous numeric), ``BINARY``
-      (two-state), or ``ENUM`` (multi-value named set).
+    - ``kind`` — the nature of the value: ``SCALAR`` (numeric), ``BINARY`` (two-state), or
+      ``ENUM`` (a named set).
     - ``possible_values`` — for ``ENUM``-kind observables, the exhaustive list of
       string values the observable can take; ``None`` for SCALAR/BINARY observables.
+
+    The docstring of each member says what it means: for a ``BINARY`` one what ``True`` means,
+    for an ``ENUM`` one what its values mean, and where it matters the reference point or the
+    state class a sensor of it needs.
     """
 
-    name: str
-    """The semantic identifier of the observable (e.g. ``"temperature"``). Doubles as the enum value."""
     kind: ValueKind
-    """Whether the observable is a continuous numeric (``SCALAR``), two-state (``BINARY``), or named-set (``ENUM``) quantity."""
+    """Whether the observable is a numeric (``SCALAR``), two-state (``BINARY``), or named-set (``ENUM``) quantity."""
     unit: str | None
     """Physical unit of the quantity (e.g. ``"°C"``, ``"W"``), or ``None`` for dimensionless / categorical values."""
     possible_values: list[str] | None
@@ -48,135 +52,194 @@ class Observable(str, Enum):
 
     # Sensor values
     TEMPERATURE = ("temperature", "°C", _S)
+    """Air or room temperature."""
     HUMIDITY = ("humidity", "%", _S)
+    """Relative humidity."""
     CO2 = ("co2", "ppm", _S)
-    # VOC as an estimated CO2 equivalent: neither a CO2 measurement nor a VOC concentration
+    """Measured CO2 concentration."""
     VOC_CO2_EQUIVALENT = ("voc_co2_equivalent", "ppm", _S)
-    TVOC = ("tvoc", "ppb", _S)  # total volatile organic compounds
-    TVOC_MASS = ("tvoc_mass", "µg/m³", _S)  # total volatile organic compounds by mass
-    VOC_INDEX = ("voc_index", None, _S)  # an index of the VOC level, without unit
+    """VOC as an estimated CO2 equivalent: neither a CO2 measurement nor a VOC concentration."""
+    TVOC = ("tvoc", "ppb", _S)
+    """Total volatile organic compounds."""
+    TVOC_MASS = ("tvoc_mass", "µg/m³", _S)
+    """Total volatile organic compounds, by mass."""
+    VOC_INDEX = ("voc_index", None, _S)
+    """An index of the VOC level, without unit."""
     ILLUMINATION = ("illumination", "lx", _S)
+    """Illuminance (Home Assistant's device class ``illuminance``)."""
     ATMOSPHERIC_PRESSURE = ("atmospheric_pressure", "hPa", _S)
-    # accumulated since the device started; a sensor of state class total_increasing
+    """Air pressure."""
     PRECIPITATION = ("precipitation", "mm", _S)
-    # along one axis; the entity names the axis (e.g. acceleration_x)
+    """Accumulated since the device started; a sensor of state class ``total_increasing``."""
     ACCELERATION = ("acceleration", "g", _S)
+    """Acceleration along one axis."""
     ACCELERATION_STATUS = (
         "acceleration_status",
         None,
         _E,
         ["periodic_update", "threshold_1", "threshold_2"],
     )
+    """Why the acceleration was sent: periodic_update, or a threshold (1 or 2) was exceeded."""
     MOTION = ("motion", None, _B)
+    """True = motion detected."""
     VOLTAGE = ("voltage", "V", _S)
+    """Electric voltage, e.g. of the supply, a battery or an energy storage."""
     WIND_SPEED = ("wind_speed", "m/s", _S)
-    WIND_DIRECTION = ("wind_direction", "°", _S)  # where the wind comes from, 0 = north
+    """Wind speed."""
+    WIND_DIRECTION = ("wind_direction", "°", _S)
+    """Where the wind comes from, 0 = north, clockwise; a sensor of state class ``measurement_angle``."""
 
     # Cover / blind control
     POSITION = ("position", "%", _S)
+    """Position of a cover, 0 = fully open, 100 = fully closed (Home Assistant's cover counts the
+    other way round)."""
     ANGLE = ("angle", "%", _S)
+    """Slat angle of a cover, 0 to 100 %."""
     COVER_STATE = (
         "cover_state",
         None,
         _E,
         ["open", "opening", "closed", "closing", "stopped"],
     )
+    """State of a cover: at an end position (open, closed), moving (opening, closing) or stopped in between."""
 
     # Window handle
     WINDOW_STATE = ("window_state", None, _E, ["open", "tilted", "closed"])
+    """Position of a window handle."""
 
     # Switch / dimmer actuator
     SWITCH_STATE = ("switch_state", None, _B)
+    """True = on."""
     OUTPUT_VALUE = ("output_value", "%", _S)
+    """Output of an actuator, e.g. the brightness of a dimmer, 0 = off, 100 = full."""
     DIMMER_OUTPUT = ("dimmer_output", "%", _S)
-    ERROR_LEVEL = ("error_level", None, _B)  # True = hardware warning or failure
+    """The brightness an Eltako dimmer reports of itself, 0 to 100 %."""
+    ERROR_LEVEL = ("error_level", None, _B)
+    """True = hardware warning or failure."""
     PILOT_WIRE_MODE = (
         "pilot_wire_mode",
         None,
         _E,
         ["Off", "Comfort", "Eco", "Anti-freeze", "Comfort-1", "Comfort-2"],
     )
+    """Pilot wire mode of an electric heater (French "fil pilote")."""
 
     # Button / occupancy / contact
-    # what happens at a button: pressed = it goes down; clicked = a short press, which a
-    # rocker reports when it is let go before it counts as held; double_clicked = two short
-    # presses; held = a long press begins; released = a long press ends. Each button entity
-    # lists the values it reports in Entity.possible_enum_values: a rocker infers clicked and held
-    # from the time between its press and release telegrams, a push button like D2-03-0A
-    # classifies the press itself, and an occupancy button only reports pressed.
     BUTTON_EVENT = (
         "button_event",
         None,
         _E,
         ["pressed", "clicked", "double_clicked", "held", "released"],
     )
-    CONTACT_STATE = ("contact_state", None, _B)  # True = open
-    DAY_NIGHT = ("day_night", None, _B)  # True = day
-    OCCUPANCY = ("occupancy", None, _B)  # True = occupied
-    KEY_CARD_INSERTED = ("key_card_inserted", None, _B)  # True = card inserted
-    UNLOCKED = ("unlocked", None, _B)  # True = unlocked (Home Assistant's lock: on)
+    """What happens at a button: pressed = it goes down; clicked = a short press, which a rocker
+    reports when it is let go before it counts as held; double_clicked = two short presses;
+    held = a long press begins; released = a long press ends.
+
+    Not every button reports all of them: a rocker infers clicked and held from the time between
+    its press and release telegrams, a push button like D2-03-0A classifies the press itself,
+    and an occupancy button only reports pressed."""
+    CONTACT_STATE = ("contact_state", None, _B)
+    """True = open."""
+    DAY_NIGHT = ("day_night", None, _B)
+    """True = day."""
+    OCCUPANCY = ("occupancy", None, _B)
+    """True = occupied."""
+    KEY_CARD_INSERTED = ("key_card_inserted", None, _B)
+    """True = card inserted."""
+    UNLOCKED = ("unlocked", None, _B)
+    """True = unlocked (Home Assistant's device class ``lock``: on)."""
 
     # Detectors
-    WATER_DETECTED = ("water_detected", None, _B)  # True = water / leakage
-    SMOKE_DETECTED = ("smoke_detected", None, _B)  # True = smoke
-    VIBRATION = ("vibration", None, _B)  # True = vibration detected
-    RAIN = ("rain", None, _B)  # True = rain
-    ALARM_ARMED = ("alarm_armed", None, _B)  # True = alarm readiness switched on
+    WATER_DETECTED = ("water_detected", None, _B)
+    """True = water or leakage detected."""
+    SMOKE_DETECTED = ("smoke_detected", None, _B)
+    """True = smoke detected."""
+    VIBRATION = ("vibration", None, _B)
+    """True = vibration detected."""
+    RAIN = ("rain", None, _B)
+    """True = rain."""
+    ALARM_ARMED = ("alarm_armed", None, _B)
+    """True = alarm readiness switched on."""
 
     # Power supply of the device
-    BATTERY_LOW = ("battery_low", None, _B)  # True = battery low
-    # remaining charge, as a profile reports it
+    BATTERY_LOW = ("battery_low", None, _B)
+    """True = battery low, or a battery change needed."""
     BATTERY_LEVEL = ("battery_level", "%", _S)
-    # ... as a device reports it in SIGNAL telegrams, whatever its EEP
-    ENERGY_LEVEL = ("energy_level", "%", _S)  # 0 = last message before power loss
+    """Remaining charge of the battery, as a profile reports it."""
+    ENERGY_LEVEL = ("energy_level", "%", _S)
+    """Energy level as a device reports it in SIGNAL telegrams, whatever its EEP; 0 = its last
+    message before a power loss."""
     BACKUP_BATTERY_LEVEL = ("backup_battery_level", "%", _S)
+    """Charge of the backup battery, as a device reports it in SIGNAL telegrams."""
     HARVESTER_ENERGY = (
         "harvester_energy",
         None,
         _E,
         ["very_good", "good", "average", "bad", "very_bad"],
-    )  # what the energy harvester delivers at its place
+    )
+    """What the energy harvester delivers at the device's place, from SIGNAL telegrams."""
 
     # Room operating panel controls
     FAN_SPEED = ("fan_speed", "%", _S)
+    """Speed of a fan, 0 to 100 %."""
     FAN_STAGE = (
         "fan_stage",
         None,
         _E,
         ["auto", "off", "0", "1", "2", "3", "4", "5"],
-    )  # a step of a fan speed switch, not a speed
-    # position of a set point dial, 0 = its minimum, 100 = its maximum; what it sets is up to
-    # the controller (e.g. a shift of ±3 K); a sensor of state class measurement
+    )
+    """A step of a fan speed switch, not a speed."""
     SETPOINT = ("setpoint", "%", _S)
+    """Position of a set point dial, 0 = its minimum, 100 = its maximum; what it sets is up to
+    the controller (e.g. a shift of ±3 K). A sensor of state class ``measurement``."""
     TEMPERATURE_SETPOINT = ("temperature_setpoint", "°C", _S)
-    NIGHT_SETBACK = ("night_setback", "K", _S)  # lowering of the set point at night
+    """A set point given as a temperature."""
+    NIGHT_SETBACK = ("night_setback", "K", _S)
+    """Lowering of the set point at night."""
 
     # HVAC actuator
     VALVE_POSITION = ("valve_position", "%", _S)
+    """Position of a valve, 0 = closed, 100 = fully open."""
 
     # Metering
     ENERGY = ("energy", "Wh", _S)
+    """Energy as a meter counts it."""
     POWER = ("power", "W", _S)
+    """Electric power."""
     GAS_VOLUME = ("gas_volume", "m³", _S)
+    """Gas volume as a meter counts it."""
     GAS_FLOW = ("gas_flow", "l/s", _S)
+    """Current gas flow."""
     WATER_VOLUME = ("water_volume", "m³", _S)
+    """Water volume as a meter counts it."""
     WATER_FLOW = ("water_flow", "l/s", _S)
+    """Current water flow."""
     COUNTER = ("counter", None, _S)
+    """Reading of a counter of unspecified kind, without unit."""
     COUNTER_RATE = ("counter_rate", None, _S)
+    """Current rate of a counter of unspecified kind, without unit."""
 
     # Metadata
     RSSI = ("rssi", "dBm", _S)
+    """Signal strength of the last telegram received from the device."""
     LAST_SEEN = ("last_seen", None, _S)
+    """When the last telegram of the device was received, as a Unix timestamp."""
     TELEGRAM_COUNT = ("telegram_count", None, _S)
+    """Number of telegrams received from the device since it was added to the gateway."""
 
     # Gateway
     TELEGRAMS_RECEIVED = ("telegrams_received", None, _S)
+    """Number of telegrams the gateway received."""
     TELEGRAMS_SENT = ("telegrams_sent", None, _S)
+    """Number of telegrams the gateway sent."""
     CONNECTION_STATUS = (
         "connection_status",
         None,
         _E,
         ["connected", "disconnected", "reconnecting"],
     )
+    """Connection of the gateway to its module."""
     LEARNING_ACTIVE = ("learning_active", None, _B)
+    """True = the gateway is in learning mode (teach-in)."""
     LEARNING_REMAINING = ("learning_remaining", "s", _S)
+    """Seconds until learning mode ends."""
