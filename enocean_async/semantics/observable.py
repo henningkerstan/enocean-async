@@ -98,25 +98,21 @@ class Observable(str, Enum):
     )
 
     # Button / occupancy / contact
-    # press and release of a switch, as its telegrams report them; clicked and held are
-    # inferred by the library from the time between the two
+    # what happens at a button: pressed = it goes down; clicked = a short press, which a
+    # rocker reports when it is let go before it counts as held; double_clicked = two short
+    # presses; held = a long press begins; released = a long press ends. Each button entity
+    # lists the values it reports in Entity.possible_enum_values: a rocker infers clicked and held
+    # from the time between its press and release telegrams, a push button like D2-03-0A
+    # classifies the press itself, and an occupancy button only reports pressed.
     BUTTON_EVENT = (
         "button_event",
         None,
         _E,
-        ["pressed", "clicked", "held", "released"],
-    )
-    # the press as the device classifies it and reports it in one telegram
-    BUTTON_GESTURE = (
-        "button_gesture",
-        None,
-        _E,
-        ["clicked", "double_clicked", "held", "released"],
+        ["pressed", "clicked", "double_clicked", "held", "released"],
     )
     CONTACT_STATE = ("contact_state", None, _B)  # True = open
     DAY_NIGHT = ("day_night", None, _B)  # True = day
-    OCCUPANCY_BUTTON = ("occupancy_button", None, _B)  # True = pressed / occupied
-    OCCUPANCY = ("occupancy", None, _B)  # True = occupied (a presence detector)
+    OCCUPANCY = ("occupancy", None, _B)  # True = occupied
     KEY_CARD_INSERTED = ("key_card_inserted", None, _B)  # True = card inserted
     UNLOCKED = ("unlocked", None, _B)  # True = unlocked (Home Assistant's lock: on)
 

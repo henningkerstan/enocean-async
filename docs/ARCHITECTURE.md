@@ -47,6 +47,9 @@ class Entity:
     id: str
     observables: frozenset[Observable]
     actions: frozenset[Instructable] = frozenset()
+    possible_enum_values: Mapping[Observable, frozenset[str]] = {}  # per ENUM observable: the values it reports
+
+    def possible_values(self, observable: Observable) -> list[str]: ...  # what an integration reads
 ```
 
 Examples as declared in EEP files:
@@ -54,10 +57,18 @@ Examples as declared in EEP files:
 ```python
 # F6-02: four single-rocker entities
 # Simultaneous two-button presses (SA=1) fire two atomic events with the same timestamp.
-Entity(id="a0", observables=frozenset({BUTTON_EVENT}))
-Entity(id="b0", observables=frozenset({BUTTON_EVENT}))
-Entity(id="a1", observables=frozenset({BUTTON_EVENT}))  
-Entity(id="b1", observables=frozenset({BUTTON_EVENT}))  
+# Each declares the button events it reports: pressed, clicked, held and released.
+Entity(id="a0", observables=frozenset({BUTTON_EVENT}), possible_enum_values=PRESS_RELEASE_EVENTS)
+Entity(id="b0", observables=frozenset({BUTTON_EVENT}), possible_enum_values=PRESS_RELEASE_EVENTS)
+Entity(id="a1", observables=frozenset({BUTTON_EVENT}), possible_enum_values=PRESS_RELEASE_EVENTS)
+Entity(id="b1", observables=frozenset({BUTTON_EVENT}), possible_enum_values=PRESS_RELEASE_EVENTS)
+
+# A5-08-01: the occupancy button only reports a press, in the telegram the press triggers
+Entity(
+    id="occupancy_button",
+    observables=frozenset({BUTTON_EVENT}),
+    possible_enum_values={BUTTON_EVENT: frozenset({"pressed"})},
+)
 
 # A5-04: two independent sensor entities (separate concerns)
 Entity(id="temperature", observables=frozenset({TEMPERATURE}))
@@ -107,7 +118,7 @@ class Observable(str, Enum):
     HUMIDITY      = ("humidity",      "%",   SCALAR)
     ILLUMINATION  = ("illumination",  "lx",  SCALAR)
     SWITCH_STATE  = ("switch_state",  None,  BINARY)
-    BUTTON_EVENT  = ("button_event",  None,  ENUM,   ["pressed", "clicked", "held", "released"])
+    BUTTON_EVENT  = ("button_event",  None,  ENUM,   ["pressed", "clicked", "double_clicked", "held", "released"])
     POSITION      = ("position",      "%",   SCALAR)
     COVER_STATE   = ("cover_state",   None,  ENUM,   ["open", "opening", "closed", "closing", "stopped"])
     WINDOW_STATE  = ("window_state",  None,  ENUM,   ["open", "tilted", "closed"])
@@ -117,7 +128,7 @@ class Observable(str, Enum):
     ...
 ```
 
-The `str, Enum` pattern makes each member both an `Observable` instance and a plain `str`, preserving dict-key and equality semantics. The unit is fixed per observable type — if two quantities differ in unit, they are different observables (e.g. `POWER = "W"` and `ENERGY = "Wh"` are separate members). `possible_values` is the authoritative source for the allowed string values of ENUM-kinded observables — populated directly on the `Observable` member rather than on `Entity`, so that any consumer (observer, integration, documentation generator) can read them without a device context.
+The `str, Enum` pattern makes each member both an `Observable` instance and a plain `str`, preserving dict-key and equality semantics. The unit is fixed per observable type — if two quantities differ in unit, they are different observables (e.g. `POWER = "W"` and `ENERGY = "Wh"` are separate members). `possible_values` is the authoritative source for the allowed string values of ENUM-kinded observables — populated directly on the `Observable` member, so that any consumer (observer, integration, documentation generator) can read them without a device context. An entity that reports only some of them narrows them in `Entity.possible_enum_values` (e.g. an occupancy button reports only `pressed` of `button_event`); it never adds values.
 
 Observable names are **semantic, not unit-encoding**. The name says *what* is being observed (`TEMPERATURE`, `POWER`), not *how* it is expressed. The unit is available as `Observable.TEMPERATURE.unit`.
 
@@ -517,7 +528,7 @@ Each EEP statically declares its `Entity` list. Entities are physical real-world
 
 ### Observable carries intrinsic metadata
 
-`Observable` is a `str, Enum` whose members carry `unit`, `kind`, and `possible_values` as intrinsic properties. The unit is fixed per observable type — temperature is always in `°C`, illumination always in `lx`. If two quantities differ in unit, they are distinct `Observable` members. `possible_values` for ENUM-kinded observables lives on `Observable` rather than on `Entity`, so any consumer can read allowed values without a device context. This eliminates all scattered `(Observable, str | None)` unit pairs and per-entity `possible_values` dicts that previously appeared in factory declarations, `DeviceSpec`, and `Entity`.
+`Observable` is a `str, Enum` whose members carry `unit`, `kind`, and `possible_values` as intrinsic properties. The unit is fixed per observable type — temperature is always in `°C`, illumination always in `lx`. If two quantities differ in unit, they are distinct `Observable` members. `possible_values` for ENUM-kinded observables lives on `Observable`, so any consumer can read allowed values without a device context. This eliminates all scattered `(Observable, str | None)` unit pairs and per-entity `possible_values` dicts that previously appeared in factory declarations, `DeviceSpec`, and `Entity`. An entity may only narrow them, in `Entity.possible_enum_values`, so that an integration offers only what the entity reports (a button's event types).
 
 ### Observation is entity-centric, not observable-centric
 

@@ -1,7 +1,9 @@
 """Entity model: physical sub-units of a device and their functional type classification."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
+from types import MappingProxyType
 
 from .instructable import Instructable
 from .observable import Observable
@@ -172,6 +174,53 @@ class Entity:
     category: EntityCategory = EntityCategory.DEFAULT
     """Where an integration should present the entity: as a main entity, under settings or under diagnostics."""
 
+    possible_enum_values: Mapping[Observable, frozenset[str]] = field(
+        default_factory=dict, hash=False
+    )
+    """For an observable of kind ``ENUM`` that this entity reports only in part: the values it
+    reports, out of the observable's ``possible_values``, e.g.
+    ``{Observable.BUTTON_EVENT: frozenset({"pressed"})}`` for an occupancy button. An ENUM
+    observable of the entity that is not listed can take all of its values. Read-only; to read
+    the values of an observable, use ``possible_values()``."""
+
+    def possible_values(self, observable: Observable) -> list[str]:
+        """The values this entity can report for an observable of kind ``ENUM``.
+
+        The observable's ``possible_values``, in their order, as far as
+        ``possible_enum_values`` lists them for this entity, e.g. ``["pressed"]`` of
+        ``button_event`` for an occupancy button.
+
+        Raises:
+            ValueError: if the observable is not one of this entity's, or not of kind ``ENUM``.
+        """
+        if observable not in self.observables or observable.kind != ValueKind.ENUM:
+            raise ValueError(
+                f"Entity '{self.id}' has no observable '{observable}' of kind ENUM."
+            )
+        values = observable.possible_values or []
+        declared = self.possible_enum_values.get(observable)
+        if declared is None:
+            return list(values)
+        return [value for value in values if value in declared]
+
+    def __post_init__(self) -> None:
+        for observable, values in self.possible_enum_values.items():
+            if observable not in self.observables or observable.kind != ValueKind.ENUM:
+                raise ValueError(
+                    f"Entity '{self.id}': possible_enum_values lists '{observable}', which is no "
+                    "observable of kind ENUM of this entity."
+                )
+            unknown = values - set(observable.possible_values or ())
+            if unknown:
+                raise ValueError(
+                    f"Entity '{self.id}': {sorted(unknown)} are no values of '{observable}'."
+                )
+        object.__setattr__(
+            self,
+            "possible_enum_values",
+            MappingProxyType(dict(self.possible_enum_values)),
+        )
+
     @property
     def entity_type(self) -> EntityType:
         """Classify this entity's functional type from its observables, actions, and config_spec.
@@ -180,7 +229,7 @@ class Entity:
 
         1. Actuator types driven by specific Instructables (DIMMER, FAN, SWITCH, COVER, VALVE,
            CLIMATE).
-        2. Physical button event (``Observable.BUTTON_EVENT`` or ``BUTTON_GESTURE``).
+        2. Physical button event (``Observable.BUTTON_EVENT``).
         3. ``CONFIG_ENUM`` — ``config_spec`` is an ``EnumOptions`` instance.
         4. ``CONFIG_NUMBER`` — ``config_spec`` is a ``NumberRange`` instance.
         5. ``TRIGGER`` — entity has outbound actions but no observables.
@@ -201,7 +250,7 @@ class Entity:
             return EntityType.VALVE
         if Instructable.SET_VALVE_SETPOINT in act:
             return EntityType.CLIMATE
-        if Observable.BUTTON_EVENT in obs or Observable.BUTTON_GESTURE in obs:
+        if Observable.BUTTON_EVENT in obs:
             return EntityType.BUTTON
         if isinstance(self.config_spec, EnumOptions):
             return EntityType.CONFIG_ENUM

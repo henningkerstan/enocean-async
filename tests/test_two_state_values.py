@@ -1,4 +1,4 @@
-"""Tests for two-state values: motion, contact, occupancy button, day/night and error level are booleans."""
+"""Tests for two-state values: motion, contact, occupancy, day/night and error level are booleans."""
 
 import pytest
 
@@ -31,16 +31,9 @@ def _decode(eep: EEP, rorg: RORG, data: str) -> dict:
         (EEP("A5-08-01"), "9664000A", Observable.MOTION, False),
         (EEP("A5-08-01", Manufacturer.ELTAKO), "9664000D", Observable.MOTION, True),
         (EEP("A5-08-01", Manufacturer.ELTAKO), "9664000F", Observable.MOTION, False),
-        # occupancy button: pressed
-        (EEP("A5-08-01"), "9664000A", Observable.OCCUPANCY_BUTTON, True),
-        (EEP("A5-08-01"), "9664000B", Observable.OCCUPANCY_BUTTON, False),
-        (EEP("A5-10-01"), "00000008", Observable.OCCUPANCY_BUTTON, True),
-        (EEP("A5-10-01"), "00000009", Observable.OCCUPANCY_BUTTON, False),
-        (EEP("A5-10-18"), "00000008", Observable.OCCUPANCY_BUTTON, True),
-        (EEP("A5-10-18"), "00000009", Observable.OCCUPANCY_BUTTON, False),
         # occupancy of type 23: occupied
-        (EEP("A5-10-23"), "00000009", Observable.OCCUPANCY_BUTTON, True),
-        (EEP("A5-10-23"), "00000008", Observable.OCCUPANCY_BUTTON, False),
+        (EEP("A5-10-23"), "00000009", Observable.OCCUPANCY, True),
+        (EEP("A5-10-23"), "00000008", Observable.OCCUPANCY, False),
         # day and night: day
         (EEP("A5-10-02"), "00000009", Observable.DAY_NIGHT, True),
         (EEP("A5-10-02"), "00000008", Observable.DAY_NIGHT, False),

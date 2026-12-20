@@ -218,11 +218,11 @@ These entries cover any device implementing the given EEP.
 | A5-10-1C | Room operating panel – illumination, illumination set point, temperature, fan speed, occupancy | `illumination`, `temperature`, `fan_stage`, `occupancy_button` | — |
 | A5-10-1D | Room operating panel – humidity, humidity set point, temperature, fan speed, occupancy | `humidity`, `temperature`, `fan_stage`, `occupancy_button` | — |
 | A5-10-1E | Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy (alias for 1B) | `supply_voltage`, `illumination`, `temperature`, `fan_stage`, `occupancy_button` | — |
-| A5-10-1F | Room operating panel – fan speed, set point, temperature, occupancy and unoccupancy | `fan_stage`, `set_point`, `temperature`, `occupancy_button` | — |
+| A5-10-1F | Room operating panel – fan speed, set point, temperature, occupancy and unoccupancy | `fan_stage`, `set_point`, `temperature`, `occupancy_button`, `unoccupancy_button` | — |
 | A5-10-20 | Room operating panel – set point, temperature, set point mode, battery, user activity | `set_point`, `temperature` | — |
 | A5-10-21 | Room operating panel – set point, humidity, temperature, set point mode, battery, user activity | `set_point`, `humidity`, `temperature` | — |
 | A5-10-22 | Room operating panel – temperature, set point, humidity, fan speed | `set_point`, `humidity`, `temperature`, `fan_stage` | — |
-| A5-10-23 | Room operating panel – temperature, set point, humidity, fan speed, occupancy | `set_point`, `humidity`, `temperature`, `fan_stage`, `occupancy_button` | — |
+| A5-10-23 | Room operating panel – temperature, set point, humidity, fan speed, occupancy | `set_point`, `humidity`, `temperature`, `fan_stage`, `occupancy` | — |
 | A5-12-00 | Automated meter reading (AMR), counter | `counter`, `counter_rate` | — |
 | A5-12-01 | Automated meter reading (AMR), electricity | `energy`, `power` | — |
 | A5-12-02 | Automated meter reading (AMR), gas | `gas_volume`, `gas_flow` | — |

@@ -66,6 +66,9 @@ _FAN_STAGE_OF_TEXT: dict[str, str] = {
 """Fan stage (``Observable.FAN_STAGE``) of each text of the fan speed enumerations above."""
 
 _BUTTON_ENUM = {0: "Pressed", 1: "Released"}  # OCC, OB, UNOCC — all active-low buttons
+_PRESSED = {0: "pressed"}  # the button's value of Observable.BUTTON_EVENT
+# an occupancy button reports a press, no release
+_ONLY_PRESSED = {Observable.BUTTON_EVENT: frozenset({"pressed"})}
 _PRESENT_ENUM = {0: "Absent", 1: "Present"}  # TMP_F, SP_F, FAN_F presence flags
 _OCC23_ENUM = {0: "Unoccupied", 1: "Occupied"}  # type 23: occupancy state, not button
 _SLSW_ENUM = {0: "Night/Off", 1: "Day/On"}
@@ -370,8 +373,8 @@ def _occ() -> EEPDataField:
         offset=31,
         size=1,
         range_enum=_BUTTON_ENUM,
-        observable=Observable.OCCUPANCY_BUTTON,
-        true_values=frozenset({0}),  # pressed
+        observable=Observable.BUTTON_EVENT,
+        observable_values=_PRESSED,
     )
 
 
@@ -383,7 +386,7 @@ def _occ23() -> EEPDataField:
         offset=31,
         size=1,
         range_enum=_OCC23_ENUM,
-        observable=Observable.OCCUPANCY_BUTTON,
+        observable=Observable.OCCUPANCY,
         true_values=frozenset({1}),  # occupied
     )
 
@@ -424,16 +427,28 @@ def _oed(offset: int) -> EEPDataField:
 
 
 def _ob(offset: int) -> EEPDataField:
-    """Occupancy button for types 18–1D series."""
+    """Occupancy button for types 18–1E; it counts only while OED enables it (see below)."""
     return EEPDataField(
         id="OB",
         name="Occupancy button",
         offset=offset,
         size=1,
         range_enum=_BUTTON_ENUM,
-        observable=Observable.OCCUPANCY_BUTTON,
-        true_values=frozenset({0}),  # pressed
     )
+
+
+def _resolve_occupancy_button(
+    raw: dict[str, int], _scaled: dict[str, ValueWithContext], _config: dict
+) -> ValueWithContext | None:
+    """Give the press of the occupancy button of types 18–1E, unless OED disables the button."""
+    if raw.get("OED") != 0 or raw.get("OB") != 0:
+        return None
+    return ValueWithContext(name="Occupancy button", value="pressed", unit=None)
+
+
+_OB_RESOLVER: dict[Observable, SemanticResolver] = {
+    Observable.BUTTON_EVENT: _resolve_occupancy_button
+}
 
 
 def _spm() -> EEPDataField:
@@ -477,6 +492,8 @@ def _unocc() -> EEPDataField:
         offset=30,
         size=1,
         range_enum=_BUTTON_ENUM,
+        observable=Observable.BUTTON_EVENT,
+        observable_values=_PRESSED,
     )
 
 
@@ -540,7 +557,9 @@ _CAP_HUM = scalar_factory(Observable.HUMIDITY)
 _CAP_SP = scalar_factory(Observable.SET_POINT)
 _CAP_TMPSP = scalar_factory(Observable.TEMPERATURE_SETPOINT)
 _CAP_FAN = scalar_factory(Observable.FAN_STAGE)
-_CAP_OCC = scalar_factory(Observable.OCCUPANCY_BUTTON)
+# a press is reported in the telegram it triggers
+_CAP_OCC = scalar_factory(Observable.BUTTON_EVENT, entity_id="occupancy_button")
+_CAP_OCCUPANCY = scalar_factory(Observable.OCCUPANCY)
 _CAP_SLSW = scalar_factory(Observable.DAY_NIGHT)
 _CAP_CTST = scalar_factory(Observable.CONTACT_STATE)
 _CAP_ILL = scalar_factory(Observable.ILLUMINATION)
@@ -567,8 +586,17 @@ _E_FAN = Entity(
     id=Observable.FAN_STAGE.value, observables=frozenset({Observable.FAN_STAGE})
 )
 _E_OCC = Entity(
-    id=Observable.OCCUPANCY_BUTTON.value,
-    observables=frozenset({Observable.OCCUPANCY_BUTTON}),
+    id="occupancy_button",
+    observables=frozenset({Observable.BUTTON_EVENT}),
+    possible_enum_values=_ONLY_PRESSED,
+)
+_E_OCCUPANCY = Entity(
+    id=Observable.OCCUPANCY.value, observables=frozenset({Observable.OCCUPANCY})
+)
+_E_UNOCC = Entity(
+    id="unoccupancy_button",
+    observables=frozenset({Observable.BUTTON_EVENT}),
+    possible_enum_values=_ONLY_PRESSED,
 )
 _E_SLSW = Entity(
     id=Observable.DAY_NIGHT.value, observables=frozenset({Observable.DAY_NIGHT})
@@ -895,6 +923,7 @@ EEP_A5_10_18 = _spec(
     [_ill(), _tmpsp_inv250(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_CAP_ILL, _CAP_TMPSP, _CAP_TMP, _CAP_FAN, _CAP_OCC],
     [_E_ILL, _E_TMPSP, _E_TMP, _E_FAN, _E_OCC],
+    _OB_RESOLVER,
 )
 
 EEP_A5_10_19 = _spec(
@@ -903,6 +932,7 @@ EEP_A5_10_19 = _spec(
     [_hum_db3(), _tmpsp_inv250(), _tmp_inv250(), _fan3(25), _lrnb(), _ob(30), _oed(31)],
     [_CAP_HUM, _CAP_TMPSP, _CAP_TMP, _CAP_FAN, _CAP_OCC],
     [_E_HUM, _E_TMPSP, _E_TMP, _E_FAN, _E_OCC],
+    _OB_RESOLVER,
 )
 
 EEP_A5_10_1A = _spec(
@@ -911,7 +941,7 @@ EEP_A5_10_1A = _spec(
     [_sv(), _tmpsp_inv250(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_CAP_VOLT, _CAP_TMPSP, _CAP_TMP, _CAP_FAN, _CAP_OCC],
     [_E_VOLT, _E_TMPSP, _E_TMP, _E_FAN, _E_OCC],
-    _SV_RESOLVER,
+    _SV_RESOLVER | _OB_RESOLVER,
 )
 
 EEP_A5_10_1B = _spec(
@@ -920,7 +950,7 @@ EEP_A5_10_1B = _spec(
     [_sv(), _ill(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_CAP_VOLT, _CAP_ILL, _CAP_TMP, _CAP_FAN, _CAP_OCC],
     [_E_VOLT, _E_ILL, _E_TMP, _E_FAN, _E_OCC],
-    _SV_RESOLVER,
+    _SV_RESOLVER | _OB_RESOLVER,
 )
 
 EEP_A5_10_1C = _spec(
@@ -929,6 +959,7 @@ EEP_A5_10_1C = _spec(
     [_ill(), _illsp(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_CAP_ILL, _CAP_TMP, _CAP_FAN, _CAP_OCC],
     [_E_ILL, _E_TMP, _E_FAN, _E_OCC],
+    _OB_RESOLVER,
 )
 
 EEP_A5_10_1D = _spec(
@@ -937,6 +968,7 @@ EEP_A5_10_1D = _spec(
     [_hum_db3(), _humsp(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_CAP_HUM, _CAP_TMP, _CAP_FAN, _CAP_OCC],
     [_E_HUM, _E_TMP, _E_FAN, _E_OCC],
+    _OB_RESOLVER,
 )
 
 EEP_A5_10_1E = _spec(
@@ -945,7 +977,7 @@ EEP_A5_10_1E = _spec(
     [_sv(), _ill(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_CAP_VOLT, _CAP_ILL, _CAP_TMP, _CAP_FAN, _CAP_OCC],
     [_E_VOLT, _E_ILL, _E_TMP, _E_FAN, _E_OCC],
-    _SV_RESOLVER,
+    _SV_RESOLVER | _OB_RESOLVER,
 )
 
 # ---------------------------------------------------------------------------
@@ -966,8 +998,19 @@ EEP_A5_10_1F = _spec(
         _unocc(),
         _occ(),
     ],
-    [_CAP_FAN, _CAP_SP, _CAP_TMP, _CAP_OCC],
-    [_E_FAN, _E_SP, _E_TMP, _E_OCC],
+    [
+        _CAP_FAN,
+        _CAP_SP,
+        _CAP_TMP,
+        # two buttons of the same observable: each from its own field
+        scalar_factory(
+            Observable.BUTTON_EVENT, entity_id="occupancy_button", field_id="OCC"
+        ),
+        scalar_factory(
+            Observable.BUTTON_EVENT, entity_id="unoccupancy_button", field_id="UNOCC"
+        ),
+    ],
+    [_E_FAN, _E_SP, _E_TMP, _E_OCC, _E_UNOCC],
 )
 
 # ---------------------------------------------------------------------------
@@ -1006,8 +1049,8 @@ EEP_A5_10_23 = _spec(
     0x23,
     "Room operating panel – temperature, set point, humidity, fan speed, occupancy",
     [_sp8(0), _hum(), _tmp_fwd(), _fan3_2223(24), _lrnb(), _occ23()],
-    [_CAP_SP, _CAP_HUM, _CAP_TMP, _CAP_FAN, _CAP_OCC],
-    [_E_SP, _E_HUM, _E_TMP, _E_FAN, _E_OCC],
+    [_CAP_SP, _CAP_HUM, _CAP_TMP, _CAP_FAN, _CAP_OCCUPANCY],
+    [_E_SP, _E_HUM, _E_TMP, _E_FAN, _E_OCCUPANCY],
 )
 
 __all__ = [

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.20.11-dev0] — 2026-12-20
+
+### Breaking changes
+- **One observable for all button events, and each button entity declares the events it reports**: `button_gesture` (D2-03-0A) is merged into `button_event`, whose values are now `pressed`, `clicked`, `double_clicked`, `held` and `released`; their meaning is the same for every button. The new field `Entity.possible_enum_values` lists, for an observable of kind `ENUM`, the values the entity reports, and every button entity sets it for `button_event`: `pressed`, `clicked`, `held` and `released` for the buttons of rocker switches and F6-01-01 (`PRESS_RELEASE_EVENTS`), `clicked`, `double_clicked`, `held` and `released` for D2-03-0A, and `pressed` for the occupancy buttons. An `ENUM` observable that an entity does not list there can take all of its values. The new method `Entity.possible_values(observable)` gives the values an entity can report, in the order of `Observable.possible_values`; integrations take a button's event types from it instead of from the observable.
+- **The occupancy buttons are reported as button presses, and `occupancy_button` is removed**: the occupancy button of A5-08-01 to 03 and of the A5-10 room operating panels 01, 05, 08, 0C, 10, 13, 16, 17 and 18 to 1F was the binary value `occupancy_button`, which stayed "pressed" until the panel's next telegram, often minutes later. It is now `button_event` with the value `pressed` on the entity `occupancy_button`, whose entity type is now `BUTTON`: each telegram with the button pressed gives a press, and a released button gives none. A5-10-18 to 1E report the press only while the panel enables the button ("occupancy enable/disable"); before, they also reported it while the panel said to ignore it. A5-10-1F also reports its unoccupancy button, on the entity `unoccupancy_button`. The occupancy of A5-10-23, which is a state, is now `occupancy` (True = occupied) on the entity `occupancy`. For profiles, `EEPDataField` has the new `observable_values`: the observable's value for each raw value, where the texts of the field's enumeration are not its values.
+
 ## [0.20.10] — 2026-12-20
 
 ### New features

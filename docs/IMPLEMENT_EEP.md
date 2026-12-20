@@ -219,6 +219,10 @@ A raw value that `range_enum` does not list, or that lies outside `range_min`…
 
 For an observable of kind `BINARY` (motion, contact, button, day/night), also give the field `true_values`: the raw values that mean `True`, e.g. `true_values=frozenset({1})`. The handler then reports a `bool`. Without it the observable would get the text of `range_enum`, and a text counts as true whatever it says. A test in `tests/test_two_state_values.py` fails for a `BINARY` field without `true_values`.
 
+For an observable of kind `ENUM`, the texts of `range_enum` are its values, so write them as the observable's `possible_values` (e.g. `"open"`, `"tilted"`). Where the texts are not its values, give the field `observable_values` instead: the observable's value for each raw value, e.g. `observable_values={0: "pressed"}` for a button whose field also has "released". A raw value it does not list gives no value, and `EEPMessage.decoded` keeps the text. Example: the occupancy buttons in `eep/a5/a5_10.py`.
+
+An entity that reports an `ENUM` observable only in part declares the values it reports in `possible_enum_values`, e.g. `possible_enum_values={Observable.BUTTON_EVENT: frozenset({"pressed"})}` for an occupancy button; an integration reads them with `Entity.possible_values(observable)` and offers only these (a button's event types, an enum sensor's options). Every entity with `button_event` declares them, and a test in `tests/test_button_events.py` checks that.
+
 **Several fields of the same observable in one telegram** (e.g. the sun intensity west, south and east of A5-13-02): `EEPMessage.values` leaves that observable out, as it has no single value, and `EEPMessage.field_values` holds the value of each field by field ID. Give each field its own observer and entity, e.g. `scalar_factory(Observable.ILLUMINATION, entity_id="sun_west", field_id="SNW")`. Example: `eep/a5/a5_13.py`.
 
 ---

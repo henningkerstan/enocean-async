@@ -138,7 +138,15 @@ class EEPHandler:
                 if not low <= raw <= high:
                     # a value outside the valid range (e.g. 251...255 of a field valid for 0...250) is no measurement
                     continue
-                if field.true_values is None:
+                if field.observable_values is not None:
+                    if raw not in field.observable_values:
+                        continue
+                    value = ValueWithContext(
+                        name=field.name or field.id,
+                        value=field.observable_values[raw],
+                        unit=None,
+                    )
+                elif field.true_values is None:
                     value = msg.decoded[field.id]
                 elif (
                     field.false_values is not None

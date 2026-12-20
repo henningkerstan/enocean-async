@@ -13,7 +13,11 @@ Profiles in this module:
 """
 
 from ...semantics.observable import Observable
-from ...semantics.observers.button import BUTTON_CONFIG_ENTITIES, f6_button_factory
+from ...semantics.observers.button import (
+    BUTTON_CONFIG_ENTITIES,
+    PRESS_RELEASE_EVENTS,
+    f6_button_factory,
+)
 from ...semantics.observers.scalar import scalar_factory
 from ..id import EEP
 from ..profile import (
@@ -82,10 +86,26 @@ _F6_02_DATAFIELDS = [
 _F6_02_FACTORIES = [f6_button_factory()]
 
 _F6_02_ENTITIES = [
-    Entity(id="a0", observables=frozenset({Observable.BUTTON_EVENT})),
-    Entity(id="a1", observables=frozenset({Observable.BUTTON_EVENT})),
-    Entity(id="b0", observables=frozenset({Observable.BUTTON_EVENT})),
-    Entity(id="b1", observables=frozenset({Observable.BUTTON_EVENT})),
+    Entity(
+        id="a0",
+        observables=frozenset({Observable.BUTTON_EVENT}),
+        possible_enum_values=PRESS_RELEASE_EVENTS,
+    ),
+    Entity(
+        id="a1",
+        observables=frozenset({Observable.BUTTON_EVENT}),
+        possible_enum_values=PRESS_RELEASE_EVENTS,
+    ),
+    Entity(
+        id="b0",
+        observables=frozenset({Observable.BUTTON_EVENT}),
+        possible_enum_values=PRESS_RELEASE_EVENTS,
+    ),
+    Entity(
+        id="b1",
+        observables=frozenset({Observable.BUTTON_EVENT}),
+        possible_enum_values=PRESS_RELEASE_EVENTS,
+    ),
     *BUTTON_CONFIG_ENTITIES,
 ]
 

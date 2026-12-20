@@ -70,6 +70,12 @@ class EEPDataField:
     observable (e.g. "not supported"). When ``None``, every raw value that is not in
     ``true_values`` means ``False``."""
 
+    observable_values: dict[int, str] | None = None
+    """The observable's value for each raw value, for a field whose observable is a named set
+    (``ValueKind.ENUM``) and whose texts in ``range_enum`` are not its values, e.g.
+    ``{0: "pressed"}`` for a button whose field also has "released". When set, a raw value it
+    does not list gives no value for the observable. msg.decoded keeps the text."""
+
     in_status: bool = False
     """If True, the field lies in the status byte of the telegram, not in its data. ``offset``
     then counts from bit 7 of the status byte, as in the "Statusfield" table of the EEP

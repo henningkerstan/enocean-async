@@ -50,13 +50,19 @@ EEP_D2_03_0A = SimpleProfileSpecification(
             },
         ),
     ],
-    semantic_resolvers={Observable.BUTTON_GESTURE: _resolve_gesture},
+    semantic_resolvers={Observable.BUTTON_EVENT: _resolve_gesture},
     observers=[
-        scalar_factory(Observable.BUTTON_GESTURE, entity_id=PUSH_BUTTON),
+        scalar_factory(Observable.BUTTON_EVENT, entity_id=PUSH_BUTTON),
         scalar_factory(Observable.BATTERY_LEVEL),
     ],
     entities=[
-        Entity(id=PUSH_BUTTON, observables=frozenset({Observable.BUTTON_GESTURE})),
+        Entity(
+            id=PUSH_BUTTON,
+            observables=frozenset({Observable.BUTTON_EVENT}),
+            possible_enum_values={
+                Observable.BUTTON_EVENT: frozenset(_GESTURES.values())
+            },
+        ),
         Entity(
             id=Observable.BATTERY_LEVEL.value,
             observables=frozenset({Observable.BATTERY_LEVEL}),

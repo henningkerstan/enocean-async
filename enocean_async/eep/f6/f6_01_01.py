@@ -3,6 +3,7 @@
 from ...semantics.observable import Observable
 from ...semantics.observers.button import (
     BUTTON_CONFIG_ENTITIES,
+    PRESS_RELEASE_EVENTS,
     PUSH_BUTTON,
     f6_01_01_button_factory,
 )
@@ -41,7 +42,11 @@ EEP_F6_01_01 = EEPSpecification(
     },
     observers=[f6_01_01_button_factory()],
     entities=[
-        Entity(id=PUSH_BUTTON, observables=frozenset({Observable.BUTTON_EVENT})),
+        Entity(
+            id=PUSH_BUTTON,
+            observables=frozenset({Observable.BUTTON_EVENT}),
+            possible_enum_values=PRESS_RELEASE_EVENTS,
+        ),
         *BUTTON_CONFIG_ENTITIES,
     ],
 )

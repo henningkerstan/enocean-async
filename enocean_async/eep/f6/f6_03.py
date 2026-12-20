@@ -12,7 +12,11 @@ buttons that are pressed.
 """
 
 from ...semantics.observable import Observable
-from ...semantics.observers.button import BUTTON_CONFIG_ENTITIES, f6_button_factory
+from ...semantics.observers.button import (
+    BUTTON_CONFIG_ENTITIES,
+    PRESS_RELEASE_EVENTS,
+    f6_button_factory,
+)
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 from .f6_02_01_02 import MESSAGE_TYPE
@@ -45,7 +49,11 @@ _DATAFIELDS = [
 
 _ENTITIES = [
     *(
-        Entity(id=button, observables=frozenset({Observable.BUTTON_EVENT}))
+        Entity(
+            id=button,
+            observables=frozenset({Observable.BUTTON_EVENT}),
+            possible_enum_values=PRESS_RELEASE_EVENTS,
+        )
         for button in sorted(_BUTTONS.values())
     ),
     *BUTTON_CONFIG_ENTITIES,

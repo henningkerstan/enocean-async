@@ -11,7 +11,7 @@ _FULL_FACTORIES = [
     scalar_factory(Observable.ILLUMINATION),
     scalar_factory(Observable.TEMPERATURE),
     scalar_factory(Observable.MOTION),
-    scalar_factory(Observable.OCCUPANCY_BUTTON),
+    scalar_factory(Observable.BUTTON_EVENT, entity_id="occupancy_button"),
 ]
 
 _ELTAKO_FACTORIES = [
@@ -25,7 +25,11 @@ _FULL_ENTITIES = [
     Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION})),
     Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
     Entity(id="motion", observables=frozenset({Observable.MOTION})),
-    Entity(id="occupancy_button", observables=frozenset({Observable.OCCUPANCY_BUTTON})),
+    Entity(
+        id="occupancy_button",
+        observables=frozenset({Observable.BUTTON_EVENT}),
+        possible_enum_values={Observable.BUTTON_EVENT: frozenset({"pressed"})},
+    ),
 ]
 
 _ELTAKO_ENTITIES = [
@@ -94,8 +98,9 @@ class _EEP_A5_08(SimpleProfileSpecification):
                         0: "pressed",
                         1: "released",
                     },
-                    observable=Observable.OCCUPANCY_BUTTON,
-                    true_values=frozenset({0}),
+                    # a press is reported in the telegram it triggers
+                    observable=Observable.BUTTON_EVENT,
+                    observable_values={0: "pressed"},
                 ),
             ],
             observers=_FULL_FACTORIES,

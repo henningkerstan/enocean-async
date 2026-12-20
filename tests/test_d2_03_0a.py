@@ -30,29 +30,29 @@ def values(data: str) -> dict:
     [
         pytest.param(
             "6401",
-            {Observable.BATTERY_LEVEL: 100.0, Observable.BUTTON_GESTURE: "clicked"},
+            {Observable.BATTERY_LEVEL: 100.0, Observable.BUTTON_EVENT: "clicked"},
             id="simple_press",
         ),
         pytest.param(
             "0102",
             {
                 Observable.BATTERY_LEVEL: 1.0,
-                Observable.BUTTON_GESTURE: "double_clicked",
+                Observable.BUTTON_EVENT: "double_clicked",
             },
             id="double_press",
         ),
         pytest.param(
             "3203",
-            {Observable.BATTERY_LEVEL: 50.0, Observable.BUTTON_GESTURE: "held"},
+            {Observable.BATTERY_LEVEL: 50.0, Observable.BUTTON_EVENT: "held"},
             id="long_press",
         ),
         pytest.param(
             "3204",
-            {Observable.BATTERY_LEVEL: 50.0, Observable.BUTTON_GESTURE: "released"},
+            {Observable.BATTERY_LEVEL: 50.0, Observable.BUTTON_EVENT: "released"},
             id="long_press_released",
         ),
         pytest.param(
-            "0001", {Observable.BUTTON_GESTURE: "clicked"}, id="battery_zero_reserved"
+            "0001", {Observable.BUTTON_EVENT: "clicked"}, id="battery_zero_reserved"
         ),
         pytest.param("6500", {}, id="battery_101_and_action_0_reserved"),
         pytest.param("FF05", {}, id="reserved_values"),
@@ -72,9 +72,7 @@ async def test_each_telegram_is_one_event_of_the_button():
     await asyncio.sleep(0)  # observers emit on the event loop
 
     assert [
-        o.values[Observable.BUTTON_GESTURE]
-        for o in observations
-        if o.entity == "button"
+        o.values[Observable.BUTTON_EVENT] for o in observations if o.entity == "button"
     ] == ["clicked", "clicked", "double_clicked"]
 
 

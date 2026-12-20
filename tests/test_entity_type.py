@@ -11,7 +11,7 @@ Entity.entity_type:
 - Instructable.SET_FAN_SPEED → FAN
 - Instructable.SET_SWITCH_OUTPUT → SWITCH
 - Cover instructables → COVER
-- Observable.BUTTON_EVENT or BUTTON_GESTURE → BUTTON
+- Observable.BUTTON_EVENT → BUTTON
 - Metadata observables only → METADATA
 - Any BINARY-kind observable, no actions → BINARY
 - Scalar/enum observables, no actions → SENSOR
@@ -75,8 +75,8 @@ class TestObservableKind:
     def test_day_night_is_binary(self):
         assert Observable.DAY_NIGHT.kind == ValueKind.BINARY
 
-    def test_occupancy_button_is_binary(self):
-        assert Observable.OCCUPANCY_BUTTON.kind == ValueKind.BINARY
+    def test_occupancy_is_binary(self):
+        assert Observable.OCCUPANCY.kind == ValueKind.BINARY
 
     def test_error_level_is_binary(self):
         assert Observable.ERROR_LEVEL.kind == ValueKind.BINARY
@@ -162,10 +162,6 @@ class TestEntityTypeObservables:
 
     def test_button_event_gives_button(self):
         e = Entity(id="a0", observables=frozenset({Observable.BUTTON_EVENT}))
-        assert e.entity_type == EntityType.BUTTON
-
-    def test_button_gesture_gives_button(self):
-        e = Entity(id="button", observables=frozenset({Observable.BUTTON_GESTURE}))
         assert e.entity_type == EntityType.BUTTON
 
     def test_rssi_gives_metadata(self):

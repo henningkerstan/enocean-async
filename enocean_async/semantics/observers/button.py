@@ -4,6 +4,7 @@ import asyncio
 from dataclasses import dataclass, field
 import logging
 from time import time
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from ..entity import Entity, EntityCategory, NumberRange
@@ -21,6 +22,11 @@ PRESSED = "pressed"
 RELEASED = "released"
 CLICKED = "clicked"
 HELD = "held"
+PRESS_RELEASE_EVENTS = MappingProxyType(
+    {Observable.BUTTON_EVENT: frozenset({PRESSED, CLICKED, HELD, RELEASED})}
+)
+"""``Entity.possible_enum_values`` of a button whose telegrams report its press and release, e.g. a button
+of a rocker switch: clicked and held are inferred from the time between the two."""
 
 HOLD_THRESHOLD = "hold_threshold"
 """Config entity: seconds after which a press is a hold; 0 for no hold."""
