@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.11-dev0] — 2026-12-20
+## [0.21.0-dev0] — 2026-12-20
 
 ### Breaking changes
 - **One observable for all button events, and each button entity declares the events it reports**: `button_gesture` (D2-03-0A) is merged into `button_event`, whose values are now `pressed`, `clicked`, `double_clicked`, `held` and `released`; their meaning is the same for every button. The new field `Entity.possible_enum_values` lists, for an observable of kind `ENUM`, the values the entity reports, and every button entity sets it for `button_event`: `pressed`, `clicked`, `held` and `released` for the buttons of rocker switches and F6-01-01 (`PRESS_RELEASE_EVENTS`), `clicked`, `double_clicked`, `held` and `released` for D2-03-0A, and `pressed` for the occupancy buttons. An `ENUM` observable that an entity does not list there can take all of its values. The new method `Entity.possible_values(observable)` gives the values an entity can report, in the order of `Observable.possible_values`; integrations take a button's event types from it instead of from the observable.
