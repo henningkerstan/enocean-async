@@ -23,25 +23,14 @@ modules through `serialx`). Out of scope:
 - A generated EEP reference (fields, units, ranges, observables and entities per profile), built
   from the library's own specifications like [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md).
 
-## 2. Profiles that need no new observables
-
-Sensors whose values map to observables the library already has. Each needs checking field by
-field against the EEP and tests; they go in batches by family.
-
-| Family | Profiles |
-|---|---|
-| Occupancy | A5-07-02 |
-| Contacts and windows | A5-14-01, A5-14-02, A5-14-03, A5-14-04, A5-14-06 |
-| Weather | A5-13-02 (sun intensity of three directions) |
-
-## 3. Profiles that need new observables
+## 2. Profiles that need new observables
 
 These need a short design decision on the new observables first, then the profiles are quick.
 Each new observable also needs a mapping in Home Assistant's EnOcean integration.
 
 - For the D2-14-5x multisensors and others: particulate matter, noise, CO.
 
-## 4. Larger profiles
+## 3. Larger profiles
 
 - D2-14-30 (smoke detector with air quality).
 - D2-06-01 (multisensor window handle, several message types).
@@ -49,7 +38,7 @@ Each new observable also needs a mapping in Home Assistant's EnOcean integration
 - More A5-38-08 central commands (setpoint shift, HVAC, fan, blinds), as far as actuators use them.
 - D2-41-00 (luminaires with status, sensor and maintenance data); needs someone who owns one.
 
-## 5. Secure telegrams (experimental)
+## 4. Secure telegrams (experimental)
 
 Receive, decrypt and authenticate secure telegrams in software, as an opt-in feature. Devices
 without a key behave exactly as today. The detailed plan is in
@@ -78,7 +67,7 @@ the gateway, then the security teach-in.
 
 **Not planned for now**: sending secure telegrams (needs actuator hardware) and ESP2 modules (their protocol does not carry secure telegrams).
 
-## 6. Other large features
+## 5. Other large features
 
 - **Telegram chaining**: messages longer than one telegram, receiving and sending.
 - **Heating valves** A5-20-04 and A5-20-06, building on the command direction of A5-20-01.
