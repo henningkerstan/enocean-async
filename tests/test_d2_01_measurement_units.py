@@ -20,17 +20,23 @@ def measurement(unit: int, value: int) -> dict:
 
 
 @pytest.mark.parametrize(
-    ("unit", "value", "expected"),
+    ("unit", "value", "observable", "expected"),
     [
-        pytest.param(0, 7200, {Observable.ENERGY: (2.0, "Wh")}, id="ws"),
-        pytest.param(1, 5, {Observable.ENERGY: (5.0, "Wh")}, id="wh"),
-        pytest.param(2, 3, {Observable.ENERGY: (3000.0, "Wh")}, id="kwh"),
-        pytest.param(3, 40, {Observable.POWER: (40.0, "W")}, id="w"),
-        pytest.param(4, 2, {Observable.POWER: (2000.0, "W")}, id="kw"),
+        pytest.param(0, 7200, Observable.ENERGY, 2.0, id="ws"),
+        pytest.param(1, 5, Observable.ENERGY, 5.0, id="wh"),
+        pytest.param(2, 3, Observable.ENERGY, 3000.0, id="kwh"),
+        pytest.param(3, 40, Observable.POWER, 40.0, id="w"),
+        pytest.param(4, 2, Observable.POWER, 2000.0, id="kw"),
     ],
 )
-def test_measurement_is_in_the_unit_of_the_observable(unit: int, value: int, expected):
-    assert measurement(unit, value) == pytest.approx(expected)
+def test_measurement_is_in_the_unit_of_the_observable(
+    unit: int, value: int, observable: Observable, expected: float
+):
+    values = measurement(unit, value)
+
+    assert list(values) == [observable]
+    assert values[observable][0] == pytest.approx(expected)
+    assert values[observable][1] == observable.unit
 
 
 @pytest.mark.parametrize("unit", [5, 6, 7])

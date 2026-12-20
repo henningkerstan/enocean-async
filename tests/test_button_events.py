@@ -18,7 +18,7 @@ def _button_entities():
                 yield pytest.param(entity, id=f"{eep}-{entity.id}")
 
 
-@pytest.mark.parametrize("entity", _button_entities())
+@pytest.mark.parametrize("entity", list(_button_entities()))
 def test_every_button_declares_its_events(entity: Entity):
     # an integration offers only these as the entity's event types
     assert entity.possible_enum_values.get(Observable.BUTTON_EVENT)

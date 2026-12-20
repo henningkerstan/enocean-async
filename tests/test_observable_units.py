@@ -60,7 +60,7 @@ def _telegrams():
             yield pytest.param(eep, cmd, telegram, id=f"{eep}-{cmd}")
 
 
-@pytest.mark.parametrize(("eep", "cmd", "telegram"), _telegrams())
+@pytest.mark.parametrize(("eep", "cmd", "telegram"), list(_telegrams()))
 def test_values_are_in_the_unit_of_their_observable(eep, cmd, telegram):
     """Random telegrams of every profile give values in Observable.unit, as Observation carries no unit."""
     spec = EEP_SPECIFICATIONS[eep]

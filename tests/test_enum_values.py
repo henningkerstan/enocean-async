@@ -65,7 +65,7 @@ def _telegrams():
             yield pytest.param(eep, cmd, telegram, id=f"{eep}-{cmd}")
 
 
-@pytest.mark.parametrize(("eep", "cmd", "telegram"), _telegrams())
+@pytest.mark.parametrize(("eep", "cmd", "telegram"), list(_telegrams()))
 def test_observable_values_of_random_telegrams(eep, cmd, telegram):
     """Random data for every telegram of every profile never gives an 'Unknown(n)' text, nor a value a named set does not declare."""
     spec = EEP_SPECIFICATIONS[eep]
