@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.20.10-dev0] — 2026-12-19
+## [0.20.10] — 2026-12-20
 
 ### New features
 - **A5-07-02 occupancy sensors**: `motion` on the entity `motion` (the PIR status, one bit; "uncertain of occupancy status" is False, and a device need not send it) and the supply voltage as `voltage` on the entity `supply_voltage` (0 to 5 V; the error codes 251 to 255 give no value).

@@ -1,6 +1,6 @@
 [project]
 name = "enocean_async"
-version = "0.20.10-dev0"
+version = "0.20.10"
 authors = [
   { name="Henning Kerstan", email="mail@henningkerstan.de" },
 ]
@@ -78,7 +78,7 @@ split-on-trailing-comma = false
 case-sensitive = true
 
 [tool.bumpversion]
-current_version = "0.20.10-dev0"
+current_version = "0.20.10"
 parse = """(?x)
     (?P<major>\\d+)\\.
     (?P<minor>\\d+)\\.
