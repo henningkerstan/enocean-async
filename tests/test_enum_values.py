@@ -72,6 +72,57 @@ def test_reserved_pilot_wire_mode_gives_no_value(mode: int):
     assert Observable.PILOT_WIRE_MODE not in values
 
 
+def _fields(spec):
+    for telegram in (*spec.telegrams.values(), *spec.other_rorg_telegrams.values()):
+        yield from telegram.datafields
+
+
+def _fields_with_observable_values():
+    for eep, spec in EEP_SPECIFICATIONS.items():
+        for field in _fields(spec):
+            if field.observable_values is not None:
+                yield pytest.param(field, id=f"{eep}-{field.id}")
+
+
+def test_some_fields_have_observable_values():
+    assert list(_fields_with_observable_values())
+
+
+@pytest.mark.parametrize("field", list(_fields_with_observable_values()))
+def test_observable_values_are_values_of_a_named_set(field):
+    """observable_values maps raw values to an ENUM observable's values, not to a bool."""
+    assert field.observable is not None
+    assert field.observable.kind == ValueKind.ENUM
+    assert field.true_values is None
+    assert field.false_values is None
+    assert set(field.observable_values.values()) <= set(
+        field.observable.possible_values
+    )
+
+
+@pytest.mark.parametrize("field", list(_fields_with_observable_values()))
+def test_observable_values_map_raw_values_the_enumeration_lists(field):
+    """A raw value range_enum does not list never reaches observable_values."""
+    if field.range_enum is not None:
+        assert set(field.observable_values) <= set(field.range_enum)
+
+
+def test_no_named_set_field_reports_a_text_it_does_not_declare():
+    """Without observable_values, the text of range_enum is the value: it must be declared."""
+    undeclared = sorted(
+        f"{spec.eep}: {field.id}: {text}"
+        for spec in EEP_SPECIFICATIONS.values()
+        for field in _fields(spec)
+        if field.observable is not None
+        and field.observable.kind == ValueKind.ENUM
+        and field.observable_values is None
+        for text in (field.range_enum or {None: "no range_enum"}).values()
+        if text not in field.observable.possible_values
+    )
+
+    assert undeclared == []
+
+
 def _telegrams():
     for eep, spec in EEP_SPECIFICATIONS.items():
         for cmd, telegram in spec.telegrams.items():
@@ -84,6 +135,9 @@ def _telegrams():
 def test_observable_values_of_random_telegrams(eep, cmd, telegram):
     """Random data for every telegram of every profile never gives an 'Unknown(n)' text, nor a value a named set does not declare."""
     spec = EEP_SPECIFICATIONS[eep]
+    observable_of_field = {
+        field.id: field.observable for field in _fields(spec) if field.observable
+    }
     rng = random.Random(f"{eep}-{cmd}")
     for _ in range(200):
         erp1 = ERP1Telegram(RORG(eep.rorg), rng.randbytes(telegram.byte_size), SENDER)
@@ -94,9 +148,14 @@ def test_observable_values_of_random_telegrams(eep, cmd, telegram):
             )
             erp1.set_bitstring_raw_value(offset, spec.cmd_size, cmd)
 
-        values = EEPHandler(spec).decode(erp1).values
+        message = EEPHandler(spec).decode(erp1)
 
-        for observable, value in values.items():
+        for observable, value in message.values.items():
+            assert not str(value.value).startswith("Unknown("), (observable, value)
+            if observable.kind == ValueKind.ENUM:
+                assert value.value in observable.possible_values, (observable, value)
+        for field_id, value in message.field_values.items():
+            observable = observable_of_field[field_id]
             assert not str(value.value).startswith("Unknown("), (observable, value)
             if observable.kind == ValueKind.ENUM:
                 assert value.value in observable.possible_values, (observable, value)

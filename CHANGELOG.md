@@ -25,6 +25,7 @@
 
 ### Internal / maintenance
 - **The contract tests for Home Assistant cover the device API**: besides what core's EnOcean integration uses today, they pin the device API that the planned extensions of the integration use: the IDs of device types stored in config entries, the observables mapped to sensors, binary sensors and events with their units and values, adding and removing devices, observations, entities added from SIGNAL telegrams, sender slots and the result of a command.
+- **Tests check the values of named sets in every profile**: `observable_values` only on fields of an `ENUM` observable, without `true_values`, with values the observable declares and raw values its enumeration lists; the texts of an `ENUM` field without `observable_values` are values the observable declares; and random telegrams give declared values in `field_values` too, not only in `values`.
 
 ## [0.20.10] — 2026-12-20
 
