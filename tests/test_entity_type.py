@@ -9,7 +9,7 @@ ValueKind on Observable:
 Entity.entity_type:
 - Instructable.DIM → DIMMER
 - Instructable.SET_FAN_SPEED → FAN
-- Instructable.SET_SWITCH_OUTPUT → SWITCH
+- Instructable.SET_SWITCH_OUTPUT or CENTRAL_SWITCH → SWITCH
 - Cover instructables → COVER
 - Observable.BUTTON_EVENT → BUTTON
 - Metadata observables only → METADATA
@@ -20,6 +20,8 @@ Entity.entity_type:
 
 import pytest
 
+from enocean_async import EEP
+from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.semantics.entity import Entity, EntityType
 from enocean_async.semantics.instructable import Instructable
 from enocean_async.semantics.observable import Observable
@@ -128,6 +130,28 @@ class TestEntityTypeActuators:
             actions=frozenset({Instructable.SET_SWITCH_OUTPUT}),
         )
         assert e.entity_type == EntityType.SWITCH
+
+    def test_central_switch_gives_switch(self):
+        e = Entity(
+            id="switch",
+            observables=frozenset({Observable.SWITCH_STATE}),
+            actions=frozenset({Instructable.CENTRAL_SWITCH}),
+        )
+        assert e.entity_type == EntityType.SWITCH
+
+    def test_central_dim_with_central_switch_gives_dimmer(self):
+        e = Entity(
+            id="light",
+            observables=frozenset({Observable.OUTPUT_VALUE}),
+            actions=frozenset({Instructable.CENTRAL_DIM, Instructable.CENTRAL_SWITCH}),
+        )
+        assert e.entity_type == EntityType.DIMMER
+
+    def test_eltako_switching_relay_is_a_switch(self):
+        entities = {
+            e.id: e for e in EEP_SPECIFICATIONS[EEP("A5-38-08.ELTAKO.FSR")].entities
+        }
+        assert entities["switch"].entity_type == EntityType.SWITCH
 
     def test_cover_instructables_give_cover(self):
         e = Entity(

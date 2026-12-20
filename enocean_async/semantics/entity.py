@@ -139,6 +139,11 @@ _COVER_CONTROL_INSTRUCTABLES = frozenset(
     }
 )
 
+# switching on and off, directly or with the central command of A5-38-08
+_SWITCH_INSTRUCTABLES = frozenset(
+    {Instructable.SET_SWITCH_OUTPUT, Instructable.CENTRAL_SWITCH}
+)
+
 
 @dataclass(frozen=True)
 class Entity:
@@ -242,7 +247,7 @@ class Entity:
             return EntityType.DIMMER
         if Instructable.SET_FAN_SPEED in act:
             return EntityType.FAN
-        if Instructable.SET_SWITCH_OUTPUT in act:
+        if act & _SWITCH_INSTRUCTABLES:
             return EntityType.SWITCH
         if act & _COVER_CONTROL_INSTRUCTABLES:
             return EntityType.COVER
