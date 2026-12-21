@@ -384,11 +384,6 @@ def test_enum_sensor_options(observable: Observable, values: list[str]) -> None:
     assert observable.possible_values == values
 
 
-def test_acceleration_status_is_a_binary_sensor_by_its_periodic_update() -> None:
-    """binary_sensor.py reports a moving device for every status but periodic_update."""
-    assert "periodic_update" in (Observable.ACCELERATION_STATUS.possible_values or [])
-
-
 def test_rocker_buttons_report_the_mapped_events() -> None:
     """event.py maps pressed, clicked, held and released to event types."""
     spec = EEP_SPECIFICATIONS[EEP("F6-02-01")]

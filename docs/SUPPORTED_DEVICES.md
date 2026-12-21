@@ -60,23 +60,23 @@ These entries represent known physical products.
 | Eltako | FMH4 | F6-02-01 | Wireless 4-way mini handheld transmitter, laser engraved 1+2+3+4, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FMH4S | F6-02-01 | Wireless mini handheld transmitter for key ring, laser engraved 1+2+3+4, without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FMH8 | F6-02-01 | Wireless 8-way mini handheld transmitter, laser engraved 1+2+3+4+5+6+7+8, without battery or wire; two radio modules with a sender ID each (buttons 1–4 and 5–8), to be added as two devices | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
-| Eltako | FMS55ESB | D2-14-41 | Wireless multi sensor in E-Design55 (factory setting); temperature, humidity, illumination, acceleration and magnet contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| Eltako | FMS55ESB | D2-14-41 | Wireless multi sensor in E-Design55 (factory setting); temperature, humidity, illumination, acceleration and magnet contact | `temperature`, `humidity`, `illumination`, `vibration`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | Eltako | FMS55ESB | A5-02-05 | Wireless multi sensor in E-Design55, set to A5-02-05 by NFC: temperature (0 to 40 °C) | `temperature` | — |
 | Eltako | FMS55ESB | A5-04-01 | Wireless multi sensor in E-Design55, set to A5-04-01 by NFC: temperature (0 to 40 °C) and humidity | `humidity`, `temperature` | — |
 | Eltako | FMS55ESB | A5-04-03 | Wireless multi sensor in E-Design55, set to A5-04-03 by NFC: temperature (-20 to 60 °C) and humidity | `humidity`, `temperature` | — |
 | Eltako | FMS55ESB | A5-06-02 | Wireless multi sensor in E-Design55, set to A5-06-02 by NFC: illumination (up to 1020 lx) | `supply_voltage`, `illumination` | — |
 | Eltako | FMS55ESB | A5-06-03 | Wireless multi sensor in E-Design55, set to A5-06-03 by NFC: illumination (up to 1000 lx) | `supply_voltage`, `illumination` | — |
 | Eltako | FMS55ESB | A5-14-05 | Wireless multi sensor in E-Design55, set to A5-14-05 by NFC: vibration and supply voltage | `supply_voltage`, `vibration` | — |
-| Eltako | FMS55ESB | D2-14-40 | Wireless multi sensor in E-Design55, set to D2-14-40 by NFC: temperature, humidity, illumination and acceleration | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| Eltako | FMS55ESB | D2-14-40 | Wireless multi sensor in E-Design55, set to D2-14-40 by NFC: temperature, humidity, illumination and acceleration | `temperature`, `humidity`, `illumination`, `vibration`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | Eltako | FMS55ESB | D5-00-01 | Wireless multi sensor in E-Design55, set to D5-00-01 by NFC: magnet contact | `contact_state` | — |
-| Eltako | FMS55SB | D2-14-41 | Wireless multi sensor (factory setting); temperature, humidity, illumination, acceleration and magnet contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| Eltako | FMS55SB | D2-14-41 | Wireless multi sensor (factory setting); temperature, humidity, illumination, acceleration and magnet contact | `temperature`, `humidity`, `illumination`, `vibration`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | Eltako | FMS55SB | A5-02-05 | Wireless multi sensor, set to A5-02-05 by NFC: temperature (0 to 40 °C) | `temperature` | — |
 | Eltako | FMS55SB | A5-04-01 | Wireless multi sensor, set to A5-04-01 by NFC: temperature (0 to 40 °C) and humidity | `humidity`, `temperature` | — |
 | Eltako | FMS55SB | A5-04-03 | Wireless multi sensor, set to A5-04-03 by NFC: temperature (-20 to 60 °C) and humidity | `humidity`, `temperature` | — |
 | Eltako | FMS55SB | A5-06-02 | Wireless multi sensor, set to A5-06-02 by NFC: illumination (up to 1020 lx) | `supply_voltage`, `illumination` | — |
 | Eltako | FMS55SB | A5-06-03 | Wireless multi sensor, set to A5-06-03 by NFC: illumination (up to 1000 lx) | `supply_voltage`, `illumination` | — |
 | Eltako | FMS55SB | A5-14-05 | Wireless multi sensor, set to A5-14-05 by NFC: vibration and supply voltage | `supply_voltage`, `vibration` | — |
-| Eltako | FMS55SB | D2-14-40 | Wireless multi sensor, set to D2-14-40 by NFC: temperature, humidity, illumination and acceleration | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| Eltako | FMS55SB | D2-14-40 | Wireless multi sensor, set to D2-14-40 by NFC: temperature, humidity, illumination and acceleration | `temperature`, `humidity`, `illumination`, `vibration`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | Eltako | FMS55SB | D5-00-01 | Wireless multi sensor, set to D5-00-01 by NFC: magnet contact | `contact_state` | — |
 | Eltako | FNSN55EB | F6-01-01 | Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FPE-1 | F6-01-01 | Wireless position switch without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
@@ -121,7 +121,7 @@ These entries represent known physical products.
 | Eltako | FWS81 | F6-05-01.ELTAKO | Wireless water sensor with swelling discs | `water_detected` | — |
 | Eltako | FZS65 | F6-02-01 | Wireless pull switch in E-Design65; pulling the handle is button a0, letting go releases it | `a0`, `hold_threshold`, `release_timeout` | — |
 | Eltako | mTronic | A5-14-0A | Wireless window multisensor in the rebate with battery; its burglary alarm is reported as vibration | `supply_voltage`, `window_state`, `vibration` | — |
-| EnOcean GmbH | STM550 | D2-14-41 | Indoor multisensor with temperature, humidity, illumination, XYZ acceleration and window contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| EnOcean GmbH | STM550 | D2-14-41 | Indoor multisensor with temperature, humidity, illumination, XYZ acceleration and window contact | `temperature`, `humidity`, `illumination`, `vibration`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | Hoppe Holding AG | SecuSignal | F6-10-00 | Wireless window handle | `window_state` | — |
 | Jung | ENO | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | NodOn | PIR-2-1-01 | A5-07-03 | Motion sensor | `supply_voltage`, `illumination`, `motion` | — |
@@ -309,8 +309,8 @@ These entries cover any device implementing the given EEP.
 | D2-14-22 | Outdoor sensor for temperature, humidity and energy storage | `temperature`, `humidity` | — |
 | D2-14-23 | Outdoor sensor for temperature, illumination and energy storage | `temperature`, `illumination` | — |
 | D2-14-24 | Outdoor sensor for illumination and energy storage | `illumination` | — |
-| D2-14-40 | Indoor temperature, humidity, XYZ acceleration and illumination sensor | `temperature`, `humidity`, `illumination`, `acceleration_status`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
-| D2-14-41 | Indoor temperature, humidity, XYZ acceleration, illumination sensor and window contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| D2-14-40 | Indoor temperature, humidity, XYZ acceleration and illumination sensor | `temperature`, `humidity`, `illumination`, `vibration`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
+| D2-14-41 | Indoor temperature, humidity, XYZ acceleration, illumination sensor and window contact | `temperature`, `humidity`, `illumination`, `vibration`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | D2-14-53 | Leak detector | `water_detected` | — |
 | D2-14-54 | Leak detector with temperature and humidity sensing | `water_detected`, `temperature`, `humidity` | — |
 | D2-20-02 | Fan control, type 0x02 | `fan` | `set_fan_speed` |

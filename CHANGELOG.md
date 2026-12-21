@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.21.1-dev0] — 2026-12-21
+
+### Breaking changes
+- **The acceleration status of D2-14-40 and D2-14-41 is `vibration`, and `acceleration_status` is removed**: the field tells whether the change of the acceleration exceeds a threshold set in the device; the manual of the STM 550 (also inside the Eltako FMS55ESB and FMS55SB) lists it as "above / below threshold", like the vibration detector of A5-14-05 that the same sensors can send instead. `acceleration_status` passed on the profile's reason for the telegram (`periodic_update`, `threshold_1`, `threshold_2`), which an integration had to turn into a state itself. It is now the existing observable `vibration` (True = threshold 1 or 2 exceeded, False = a periodic telegram below them, Home Assistant's device class `vibration`) on the entity `vibration`, the same as for A5-14-05. Which threshold was exceeded stays in `EEPMessage.decoded`, now with the profile's texts (`Periodic update`, `Threshold 1 exceeded`, `Threshold 2 exceeded`).
+
 ## [0.21.0] — 2026-12-21
 
 ### Breaking changes

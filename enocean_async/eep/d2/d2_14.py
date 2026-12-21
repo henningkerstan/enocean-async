@@ -12,6 +12,12 @@ Reference: EnOcean Equipment Profiles (EEP), D2-14-41, and the EEP proposal D2-1
 (version 0.2 of 2018-04-25) in the EEP viewer of the EnOcean Alliance. The EnOcean STM 550
 sends D2-14-41 as delivered and D2-14-40 when set to it by NFC.
 
+The acceleration status tells whether the change of the acceleration exceeds a threshold that is
+set in the device (by NFC): the STM 550 manual lists it as "above / below threshold", like the
+vibration detector of A5-14-05 that the same sensor can send instead. A telegram that only
+reports periodically ("periodic update") is below the thresholds. So it is ``vibration``: True
+for either threshold; which one stays in ``decoded``.
+
 Telegram layout (9 data bytes = 72 bits):
 ┌──────┬─────────┬──────────────────────────────────────────────────────────────┐
 │ Name │  Bits   │ Description                                                  │
@@ -19,7 +25,7 @@ Telegram layout (9 data bytes = 72 bits):
 │ TMP  │  0– 9   │ Temperature: 0–1000 → -40–60 °C                              │
 │ HUM  │ 10–17   │ Relative humidity: 0–200 → 0–100 %                           │
 │ ILL  │ 18–34   │ Illumination: 0–100000 lx                                    │
-│ ACC  │ 35–36   │ Acceleration status: 0=periodic update, 1/2=threshold 1/2    │
+│ ACC  │ 35–36   │ Acceleration status: 0=below, 1/2=threshold 1/2 exceeded     │
 │ ACX  │ 37–46   │ Acceleration X: 0–1000 → -2.5–2.5 g                          │
 │ ACY  │ 47–56   │ Acceleration Y: 0–1000 → -2.5–2.5 g                          │
 │ ACZ  │ 57–66   │ Acceleration Z: 0–1000 → -2.5–2.5 g                          │
@@ -36,7 +42,7 @@ _OBSERVABLES = (
     Observable.TEMPERATURE,
     Observable.HUMIDITY,
     Observable.ILLUMINATION,
-    Observable.ACCELERATION_STATUS,
+    Observable.VIBRATION,
 )
 
 # the three axes share one observable: each entity reads its own field
@@ -85,11 +91,12 @@ _DATAFIELDS = [
         offset=35,
         size=2,
         range_enum={
-            0: "periodic_update",
-            1: "threshold_1",
-            2: "threshold_2",
+            0: "Periodic update",
+            1: "Threshold 1 exceeded",
+            2: "Threshold 2 exceeded",
         },
-        observable=Observable.ACCELERATION_STATUS,
+        observable=Observable.VIBRATION,
+        true_values=frozenset({1, 2}),
     ),
     EEPDataField(
         id="ACX",
