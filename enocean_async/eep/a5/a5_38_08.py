@@ -35,6 +35,9 @@ def _edim_to_value(scaled_pct: float, config: dict) -> ValueWithContext:
     max_b: float = config.get("max_brightness", 100.0)
     span = max_b - min_b
     dim_value = 0.0 if span == 0 else (scaled_pct - min_b) / span * 100.0
+    # the device can be dimmed outside min and max by other means (e.g. a wall switch):
+    # below min is 0 %, above max is 100 %
+    dim_value = min(max(dim_value, 0.0), 100.0)
     return ValueWithContext(name="Dimming value", value=round(dim_value, 1), unit="%")
 
 

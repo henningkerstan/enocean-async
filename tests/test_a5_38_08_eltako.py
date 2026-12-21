@@ -87,6 +87,40 @@ def test_dimmer_status_telegram_is_decoded_as_before():
     }
 
 
+@pytest.mark.parametrize(
+    ("data", "output_value", "dimmer_output"),
+    [
+        ("020A0009", 0.0, 10.0),  # below min_brightness
+        ("02140009", 0.0, 20.0),
+        ("02320009", 50.0, 50.0),
+        ("02500009", 100.0, 80.0),
+        ("025A0009", 100.0, 90.0),  # above max_brightness
+    ],
+)
+def test_output_value_is_clamped_to_min_and_max_brightness(
+    data: str, output_value: float, dimmer_output: float
+):
+    status = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
+    config = {"min_brightness": 20.0, "max_brightness": 80.0}
+
+    message = EEPHandler(EEP_SPECIFICATIONS[DIMMER]).decode(status, config)
+
+    assert message.values[Observable.OUTPUT_VALUE].value == output_value
+    assert message.values[Observable.DIMMER_OUTPUT].value == dimmer_output
+
+
+@pytest.mark.parametrize(("edim", "output_value"), [(10, 0.0), (50, 50.0), (90, 100.0)])
+def test_output_value_of_the_generic_dimmer_is_clamped(edim: int, output_value: float):
+    # CMD=2, EDIM in %, ramp 0, EDIMR=1 (relative), SW=1
+    data = bytes([0x02, edim, 0x00, 0x0D])
+    status = ERP1Telegram(RORG.RORG_4BS, data, SENDER)
+    config = {"min_brightness": 20.0, "max_brightness": 80.0}
+
+    message = EEPHandler(EEP_SPECIFICATIONS[EEP("A5-38-08")]).decode(status, config)
+
+    assert message.values[Observable.OUTPUT_VALUE].value == output_value
+
+
 # --- relay variant ------------------------------------------------------------------------
 
 
