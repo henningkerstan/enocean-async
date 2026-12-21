@@ -109,16 +109,6 @@ def _sender_slot_entity(with_eurid: bool) -> Entity:
 _SENDER_SLOT_ENTITY = _sender_slot_entity(with_eurid=True)
 _SENDER_SLOT_ENTITY_NO_EURID = _sender_slot_entity(with_eurid=False)
 
-_LEARNING_TOGGLE_ENTITY = Entity(
-    id="learning_toggle",
-    actions=frozenset({Instructable.LEARNING_TOGGLE}),
-)
-
-_LEARNING_REMAINING_ENTITY = Entity(
-    id="learning_remaining",
-    observables=frozenset({Observable.LEARNING_REMAINING}),
-)
-
 
 def _gateway_entities(with_eurid: bool) -> list[Entity]:
     """Entities of the gateway device; the sender choices offer ``"eurid"`` only if the module reports its EURID."""
@@ -1533,9 +1523,6 @@ class Gateway:
         reported = [
             e for e in spec.optional_entities if e.id in device.additional_entities
         ]
-        extra_gateway: list[Entity] = []
-        if not spec.uses_addressed_sending and spec.learn_telegram_payload is None:
-            extra_gateway = [_LEARNING_TOGGLE_ENTITY, _LEARNING_REMAINING_ENTITY]
         # a config entity tells the value the device starts with, which its product can set
         product_config = device.device_type.config
         entities = [
@@ -1556,7 +1543,6 @@ class Gateway:
         return DeviceSpec(
             device_type=device.device_type,
             entities=entities + extra_device,
-            gateway_entities=extra_gateway,
         )
 
     @property

@@ -252,7 +252,6 @@ await gateway.send_command(
 class DeviceSpec:
     device_type: DeviceType
     entities: list[Entity]
-    gateway_entities: list[Entity] = field(default_factory=list)
 
     @property
     def eep(self) -> EEP: ...  # shortcut for device_type.eep
@@ -265,15 +264,15 @@ class DeviceSpec:
 
 A device that reports a reading in a SIGNAL telegram (`semantics/signal.py`: `energy_level`, `backup_battery_level`, `harvester_energy`) gets the entity for it as well, placed before the metadata entities. No EEP says whether a device sends such telegrams. Likewise, an EEP can declare `optional_entities`, which a device has only once it reports them, e.g. the further channels and tariffs of a meter (A5-12: `ch2_counter` … `ch16_counter`, `tariff2_energy` …), of which the profile does not say how many a device has. These are the two cases in which `entities` grows after `add_device()`: on the first report the gateway adds the entity to the device, fires `add_device_entity_added_callback` with the device address, the entity and the reading, and then emits the reading as an `Observation`. An application remembers the IDs of these entities and hands them to `add_device(..., additional_entities=...)` the next time, so that the entities exist from the start. After its reading was reported, a SIGNAL telegram of a registered device takes the path of every telegram: no EEP declares its RORG, so the EEP-message callbacks get an empty message, and `rssi`, `last_seen` and `telegram_count` follow from it. A device whose EEP the library does not know has no `DeviceSpec` and gets no such entity.
 
-`gateway_entities` holds entities that are **sourced from the gateway device** (observed/commanded via the gateway) but **rendered on the device's config page** by the integration. The gateway injects these based on device type:
+The entities the gateway adds depend on how the device is addressed:
 
-| Device type | `entities` additions | `gateway_entities` |
-|---|---|---|
-| Destination-addressed (`uses_addressed_sending=True`) | metadata + `sender_slot` | — |
-| Sender-addressed, has `learn_telegram_payload` (e.g. Eltako) | metadata + `sender_slot` + `learn_telegram` | — |
-| Sender-addressed, no `learn_telegram_payload` | metadata + `sender_slot` | `learning_toggle`, `learning_remaining` |
+| Device type | `entities` additions |
+|---|---|
+| Destination-addressed (`uses_addressed_sending=True`) | metadata + `sender_slot` |
+| Sender-addressed, has `learn_telegram_payload` (e.g. Eltako) | metadata + `sender_slot` + `learn_telegram` |
+| Sender-addressed, no `learn_telegram_payload` | metadata + `sender_slot` |
 
-An integration (e.g. Home Assistant) uses `DeviceSpec.entities` to create device-scoped platform entities, and `DeviceSpec.gateway_entities` to create gateway-sourced entities that appear on the device's config page.
+An integration (e.g. Home Assistant) uses `DeviceSpec.entities` to create the entities of the device. The gateway's own entities, among them the learning mode, are in `gateway.gateway_entities`.
 
 ---
 
@@ -551,7 +550,7 @@ Some EEP profiles spread one observable across multiple fields (A5-06: two illum
 3. Annotate fields with `observable` where a 1:1 mapping to an observable exists. Add a `SemanticResolver` for multi-field combinations.
 4. Populate `observers` with the appropriate factory callables (e.g. `pass_through_factory`, `cover_factory`, `f6_button_factory`).
 5. Set `uses_addressed_sending=False` if the device is sender-addressed (learns the gateway's BaseID+n at teach-in). Default is `True` (VLD / destination-addressed).
-5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `learn_telegram_payload: bytes` (4 bytes). The gateway's `send_command(address, LearnTelegram())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `learn_telegram` trigger entity in `DeviceSpec.entities` but **not** `learning_toggle`/`learning_remaining` in `gateway_entities`.
+5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `learn_telegram_payload: bytes` (4 bytes). The gateway's `send_command(address, LearnTelegram())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `learn_telegram` trigger entity in `DeviceSpec.entities`.
 6. Optionally populate `encoders` if the device accepts instructions. Add the corresponding `Instruction` subclass in `semantics/instructions/<profile>.py`.
 7. Register in `eep/__init__.py`'s `EEP_SPECIFICATIONS`. A generic `DeviceType` entry is auto-derived from this automatically.
 8. Optionally add known physical products for this EEP to `_MANUFACTURER_TYPES` in `eep/device_type.py`.

@@ -33,10 +33,9 @@ def _entity_ids(gateway: Gateway) -> dict[str, dict[str, list[str]]]:
         spec = gateway.device_spec(DEVICE)
         gateway.remove_device(DEVICE)
         assert spec is not None, device_type_id
-        ids = {"entities": sorted(entity.id for entity in spec.entities)}
-        if spec.gateway_entities:
-            ids["gateway_entities"] = sorted(e.id for e in spec.gateway_entities)
-        result[device_type_id] = ids
+        result[device_type_id] = {
+            "entities": sorted(entity.id for entity in spec.entities)
+        }
     return result
 
 

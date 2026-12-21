@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ..eep.id import EEP
@@ -27,9 +27,6 @@ class DeviceSpec:
     always added by the gateway, and the entities for what the device has
     reported in SIGNAL telegrams (e.g. energy_level).
     """
-
-    gateway_entities: list[Entity] = field(default_factory=list)
-    """Entities sourced from the gateway device but useful for configuration of this device. """
 
     @property
     def eep(self) -> EEP:

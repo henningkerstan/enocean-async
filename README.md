@@ -168,7 +168,6 @@ Every outbound telegram carries a sender address. The gateway selects it as foll
 | Sender-addressed (`uses_addressed_sending=False`, e.g. A5-38-08, A5-3F-7F Eltako) | Next free BaseID+n slot (1–127) | Device filters incoming telegrams by the sender address it learned at teach-in time |
 
 The slot is allocated at teach-in time (or at `add_device()` time if `sender=None`) and stored in `device.sender`. The `sender_slot` config entity reflects this as `"0"`–`"127"` or `"eurid"` (not available on ESP2 modules). `"auto"` means no sender has been assigned yet — the first `send_command()` (also of `LearnTelegram()`) that needs one will allocate the next free slot from the pool and backfill `device.sender` and `device.config["sender_slot"]`.
-- **`DeviceSpec.gateway_entities`**: for sender-addressed devices that need an inbound teach-in from the device (no fixed teach-in payload), `device_spec()` populates this list with `learning_toggle` and `learning_remaining` so integrations can surface them on the device's config page (observed/commanded via `gateway.device_address`).
 
 
 ## ESP2 modules
@@ -223,7 +222,6 @@ enocean-async talks to EnOcean devices over the radio, through an EnOcean module
 - EURID, Base ID, firmware version retrieval; Base ID change
 - Gateway device: connection status, telegram counters, learning state (active/remaining), learning control entities (see [Gateway utilities](#gateway-utilities))
 - Per-device `sender_slot` config entity; runtime slot change updates `device.sender` with collision detection
-- `DeviceSpec.gateway_entities` for gateway-sourced entities rendered on device config pages
 - Parsing of all EEPs listed in [SUPPORTED_DEVICES.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/SUPPORTED_DEVICES.md)
 - Sending instructions for: D2-05-00 (covers), D2-20-02 (fan), A5-38-08 (dim gateway + cover status receive + teach-in), A5-3F-7F Eltako FSB (shutter + teach-in), D2-01 (switches/dimmers), A5-20-01 (valve position, set point, service; sent as the answer to the valve's telegrams)
 
