@@ -76,13 +76,6 @@ class Observable(str, Enum):
     """Accumulated since the device started; a sensor of state class ``total_increasing``."""
     ACCELERATION = ("acceleration", "g", _S)
     """Acceleration along one axis."""
-    ACCELERATION_STATUS = (
-        "acceleration_status",
-        None,
-        _E,
-        ["periodic_update", "threshold_1", "threshold_2"],
-    )
-    """Why the acceleration was sent: periodic_update, or a threshold (1 or 2) was exceeded."""
     MOTION = ("motion", None, _B)
     """True = motion detected."""
     VOLTAGE = ("voltage", "V", _S)

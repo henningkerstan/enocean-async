@@ -59,7 +59,7 @@ async def observe(payload: bytes) -> dict[str, dict[Observable, object]]:
                 "temperature": {Observable.TEMPERATURE: 24.2},
                 "humidity": {Observable.HUMIDITY: 39.5},
                 "illumination": {Observable.ILLUMINATION: 4.0},
-                "acceleration_status": {Observable.ACCELERATION_STATUS: "threshold_1"},
+                "vibration": {Observable.VIBRATION: True},
                 "acceleration_x": {Observable.ACCELERATION: -0.055},
                 "acceleration_y": {Observable.ACCELERATION: 0.05},
                 "acceleration_z": {Observable.ACCELERATION: 1.0},
@@ -83,7 +83,7 @@ async def observe(payload: bytes) -> dict[str, dict[Observable, object]]:
                 "temperature": {Observable.TEMPERATURE: 24.4},
                 "humidity": {Observable.HUMIDITY: 41.0},
                 "illumination": {Observable.ILLUMINATION: 0.0},
-                "acceleration_status": {Observable.ACCELERATION_STATUS: "threshold_1"},
+                "vibration": {Observable.VIBRATION: True},
                 "acceleration_x": {Observable.ACCELERATION: 1.01},
                 "acceleration_y": {Observable.ACCELERATION: 0.155},
                 "acceleration_z": {Observable.ACCELERATION: 0.165},
@@ -107,7 +107,7 @@ async def observe(payload: bytes) -> dict[str, dict[Observable, object]]:
                 "temperature": {Observable.TEMPERATURE: 24.5},
                 "humidity": {Observable.HUMIDITY: 41.0},
                 "illumination": {Observable.ILLUMINATION: 2.0},
-                "acceleration_status": {Observable.ACCELERATION_STATUS: "threshold_1"},
+                "vibration": {Observable.VIBRATION: True},
                 "acceleration_x": {Observable.ACCELERATION: -0.08},
                 "acceleration_y": {Observable.ACCELERATION: 0.05},
                 "acceleration_z": {Observable.ACCELERATION: 0.99},
@@ -177,19 +177,20 @@ def test_special_values_are_not_measurements(field, field_id: str, raw: int):
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        pytest.param(0, "periodic_update", id="periodic-update"),
-        pytest.param(1, "threshold_1", id="threshold-1"),
-        pytest.param(2, "threshold_2", id="threshold-2"),
+        pytest.param(0, False, id="periodic-update"),
+        pytest.param(1, True, id="threshold-1"),
+        pytest.param(2, True, id="threshold-2"),
         pytest.param(3, None, id="reserved"),
     ],
 )
-def test_acceleration_status(raw: int, expected: str | None):
+def test_acceleration_status_is_vibration(raw: int, expected: bool | None):
     message = decode_fields({(35, 2): raw})
 
     if expected is None:
         assert "ACC" not in message.field_values
+        assert Observable.VIBRATION not in message.values
     else:
-        assert message.field_values["ACC"].value == expected
+        assert message.values[Observable.VIBRATION].value is expected
 
 
 @pytest.mark.parametrize(
@@ -207,7 +208,7 @@ def test_entities():
         "temperature",
         "humidity",
         "illumination",
-        "acceleration_status",
+        "vibration",
         "contact_state",
         "acceleration_x",
         "acceleration_y",

@@ -365,40 +365,40 @@ def test_captured_teach_in_of_an_fms55esb():
 
 
 @pytest.mark.parametrize(
-    ("data", "temperature", "humidity", "illumination", "status", "xyz", "is_open"),
+    ("data", "temperature", "humidity", "illumination", "vibration", "xyz", "is_open"),
     [
         pytest.param(
-            *("A017001783E8F958C0", 24.0, 46.0, 188.0, "periodic_update"),
+            *("A017001783E8F958C0", 24.0, 46.0, 188.0, False),
             *((0.0, -0.01, 1.05), True),
             id="lying_face_up",
         ),
         pytest.param(
-            *("A056C00003E8F858A0", 24.1, 45.5, 0.0, "periodic_update"),
+            *("A056C00003E8F858A0", 24.1, 45.5, 0.0, False),
             *((0.0, -0.02, 1.045), True),
             id="solar_cell_covered",
         ),
         pytest.param(
-            *("A19E400043E8F526C0", 24.6, 60.5, 2.0, "periodic_update"),
+            *("A19E400043E8F526C0", 24.6, 60.5, 2.0, False),
             *((0.0, -0.05, -0.95), True),
             id="lying_face_down",
         ),
         pytest.param(
-            *("A1DC801383E892BFE0", 24.7, 57.0, 156.0, "periodic_update"),
+            *("A1DC801383E892BFE0", 24.7, 57.0, 156.0, False),
             *((0.0, -1.035, 0.055), True),
             id="standing_on_its_edge",
         ),
         pytest.param(
-            *("A2E580024BD6B5D2A0", 25.1, 75.0, 18.0, "threshold_1"),
+            *("A2E580024BD6B5D2A0", 25.1, 75.0, 18.0, True),
             *((-0.045, -0.685, 0.805), True),
             id="breathed_on_while_held",
         ),
         pytest.param(
-            *("A614C001E40910A830", 26.4, 41.5, 15.0, "periodic_update"),
+            *("A614C001E40910A830", 26.4, 41.5, 15.0, False),
             *((0.08, 0.225, -0.895), False),
             id="magnet_at_the_contact",
         ),
         pytest.param(
-            *("A6150002A4E5353280", 26.4, 42.0, 21.0, "periodic_update"),
+            *("A6150002A4E5353280", 26.4, 42.0, 21.0, False),
             *((0.63, 0.59, -0.48), True),
             id="magnet_taken_away",
         ),
@@ -409,7 +409,7 @@ async def test_captured_telegram_of_an_fms55esb(
     temperature: float,
     humidity: float,
     illumination: float,
-    status: str,
+    vibration: bool,
     xyz: tuple[float, float, float],
     is_open: bool,
 ):
@@ -417,7 +417,7 @@ async def test_captured_telegram_of_an_fms55esb(
         "temperature": pytest.approx(temperature),
         "humidity": pytest.approx(humidity),
         "illumination": pytest.approx(illumination),
-        "acceleration_status": status,
+        "vibration": vibration,
         "contact_state": is_open,
         "acceleration_x": pytest.approx(xyz[0]),
         "acceleration_y": pytest.approx(xyz[1]),
@@ -442,7 +442,7 @@ async def test_captured_telegram_of_an_fms55esb_set_to_d2_14_40():
         "temperature": pytest.approx(24.8),
         "humidity": pytest.approx(40.5),
         "illumination": pytest.approx(116.0),
-        "acceleration_status": "periodic_update",
+        "vibration": False,
         "acceleration_x": pytest.approx(-0.005),
         "acceleration_y": pytest.approx(-0.03),
         "acceleration_z": pytest.approx(1.055),
