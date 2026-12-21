@@ -486,6 +486,36 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FT55", EEP("F6-02-01"), "Wireless pushbutton 55x55mm without battery and wire"
     ),
     _Eltako(
+        "FT55EL",
+        EEP("F6-02-01"),
+        "Wireless 2- or 4-way pushbutton Finland, without frame, elko",
+    ),
+    _Eltako(
+        "FT55ES",
+        EEP("F6-02-01"),
+        "Wireless 2- or 4-way pushbutton Sweden, without frame, exxact",
+    ),
+    _Eltako(
+        "FT55R",
+        EEP("F6-02-01"),
+        "Wireless 4-way pushbutton 55x55mm for Busch Jäger Reflex and Duro cover frames",
+    ),
+    _Eltako(
+        "FT55RS",
+        EEP("F6-02-01"),
+        "Wireless 2- or 4-way pushbutton Sweden, without frame, jussi",
+    ),
+    _Eltako(
+        "FMT55/2",
+        EEP("F6-02-01"),
+        "Wireless 2-way mini pushbutton without battery or wire, with rocker",
+    ),
+    _Eltako(
+        "FMT55/4",
+        EEP("F6-02-01"),
+        "Wireless mini pushbutton without battery or wire, with double rocker",
+    ),
+    _Eltako(
         "F2T55E",
         EEP("F6-02-01"),
         "Wireless 2-way pushbutton in E-Design55 (also F2T55EOR, without frame)",
@@ -514,6 +544,11 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless 4-way pushbutton with battery in E-Design55",
     ),
     _Eltako(
+        "F4PT55E",
+        EEP("F6-02-01"),
+        "Wireless 4-way profile pushbutton in E-Design55",
+    ),
+    _Eltako(
         "F6T55EB",
         EEP("F6-02-01"),
         "Wireless 6-way pushbutton without wire; two rockers on one sender ID, buttons a0, a1, b0 and b1; the third rocker on a second sender ID, to be added as a second device with its own entry",
@@ -530,6 +565,41 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FT4F", EEP("F6-02-01"), "Wireless flat pushbutton without battery or wire"
     ),
     _Eltako(
+        "FT4B",
+        EEP("F6-02-01"),
+        "Wireless 2- or 4-way pushbutton 45x45mm Belgium, without frame, niko, without battery and wire",
+    ),
+    _Eltako(
+        "FT4BI",
+        EEP("F6-02-01"),
+        "Wireless 2- or 4-way pushbutton 43x43mm, without frame, without battery and wire, bticino",
+    ),
+    _Eltako(
+        "FT4BO",
+        EEP("F6-02-01"),
+        "Wireless 2- or 4-way pushbutton 43x43mm, without frame, without battery and wire, bticino Light Now",
+    ),
+    _Eltako(
+        "FT4CH",
+        EEP("F6-02-01"),
+        "Wireless 2- or 4-way pushbutton without battery or wire, without frame, Swiss design",
+    ),
+    _Eltako(
+        "FT4CH+2P",
+        EEP("F6-02-01"),
+        "Wireless pushbutton without battery or wire, without frame, laser engraved",
+    ),
+    _Eltako(
+        "FTE215",
+        EEP("F6-02-01"),
+        "Wireless pushbutton insert EnOcean, encrypted, with mounting plate and attachment frame",
+    ),
+    _Eltako(
+        "FTE215B",
+        EEP("F6-02-01"),
+        "Wireless pushbutton insert with 4-channel pushbutton module, with battery",
+    ),
+    _Eltako(
         "FHS2",
         EEP("F6-02-01"),
         "Wireless 2-way handheld transmitter without battery or wire, with rocker",
@@ -539,6 +609,16 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FHS4",
         EEP("F6-02-01"),
         "Wireless 4-way handheld transmitter without battery or wire, with double rocker",
+    ),
+    _Eltako(
+        "FHS8",
+        EEP("F6-02-01"),
+        "Wireless handheld transmitter, 2 double rockers; two radio modules with a sender ID each, one per double rocker, to be added as two devices",
+    ),
+    _Eltako(
+        "FHS8B",
+        EEP("F6-02-01"),
+        "Wireless handheld transmitter with battery, 2 double rockers; two radio modules with a sender ID each, one per double rocker, to be added as two devices",
     ),
     _Eltako(
         "FMH2",
@@ -566,6 +646,13 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FMH8",
         EEP("F6-02-01"),
         "Wireless 8-way mini handheld transmitter, laser engraved 1+2+3+4+5+6+7+8, without battery or wire; two radio modules with a sender ID each (buttons 1–4 and 5–8), to be added as two devices",
+    ),
+    _Eltako(
+        "FF8",
+        EEP("F6-02-01"),
+        "Wireless 8-way remote control with 2 double rockers, without battery or wire; two radio modules with a sender ID each, one per double rocker, to be added as two devices; the modules are turned by 90°, so the upper rocker of each is buttons b0 and b1, the lower a0 and a1, with b0 and a0 on the left",
+        # its manual: the modules are turned by 90° to the left, so the upper rocker half is the
+        # right rocker of a pushbutton (0x70, 0x50); the telegram list gives the unturned codes
     ),
     # --- switches and transmitter modules that send the rocker codes (F6-02-01)
     _Eltako(
