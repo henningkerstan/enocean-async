@@ -24,7 +24,7 @@ These entries represent known physical products.
 | Eltako | FABH65S | A5-08-01.ELTAKO | Wireless outdoor motion/brightness sensor | `supply_voltage`, `illumination`, `motion` | — |
 | Eltako | FAH65S | A5-06-01.ELTAKO | Wireless outdoor brightness sensor | `illumination` | — |
 | Eltako | FASM60 | F6-02-01 | Wireless outdoor transmitter module 2 channels; input A1 is button b0, input A3 button b1, opening the contact releases it | `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
-| Eltako | FASWZ-16A | A5-12-01 | Wireless outdoor socket energy meter with consumption and power | `energy`, `power` | — |
+| Eltako | FASWZ-16A | A5-12-01.ELTAKO.FASWZ | Wireless outdoor socket bidirectional energy meter | `energy`, `delivered_energy`, `power` | — |
 | Eltako | FB55EB | A5-07-01 | Wireless motion sensor in E-Design55 | `motion` | — |
 | Eltako | FB65B | A5-07-01 | Wireless motion sensor | `motion` | — |
 | Eltako | FBHT55ESB | A5-08-01.ELTAKO.FBHT55ESB | Wireless motion brightness temperature sensor in E-Design55 with solar cells and battery (protocol A5-08-01 FBH, the factory setting, or A5-08-01 EnOcean) | `supply_voltage`, `illumination`, `temperature`, `motion` | — |
@@ -225,6 +225,7 @@ These entries cover any device implementing the given EEP.
 | A5-10-23 | Room operating panel – temperature, set point, humidity, fan speed, occupancy | `setpoint`, `humidity`, `temperature`, `fan_stage`, `occupancy` | — |
 | A5-12-00 | Automated meter reading (AMR), counter | `counter`, `counter_rate`; when reported: `ch2_counter` … `ch16_counter_rate` (30) | — |
 | A5-12-01 | Automated meter reading (AMR), electricity | `energy`, `power`; when reported: `tariff2_energy` … `tariff16_energy` (15) | — |
+| A5-12-01.ELTAKO.FASWZ | Automated meter reading (AMR), electricity, consumption and delivery (Eltako FASWZ) | `energy`, `delivered_energy`, `power` | — |
 | A5-12-02 | Automated meter reading (AMR), gas | `gas_volume`, `gas_flow`; when reported: `tariff2_gas_volume` … `tariff16_gas_volume` (15) | — |
 | A5-12-03 | Automated meter reading (AMR), water | `water_volume`, `water_flow`; when reported: `tariff2_water_volume` … `tariff16_water_volume` (15) | — |
 | A5-13-01 | Weather station | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain`, `daylight` | — |

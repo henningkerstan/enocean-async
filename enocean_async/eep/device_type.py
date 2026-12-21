@@ -663,10 +663,8 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     # --- energy meters (A5-12-01)
     _Eltako(
         "FASWZ-16A",
-        EEP("A5-12-01"),
-        "Wireless outdoor socket energy meter with consumption and power",
-        # its tariff bit gives the direction: tariff 1 is the energy delivered, not a tariff
-        absent_entities=frozenset({f"tariff{n}_energy" for n in range(2, 17)}),
+        EEP("A5-12-01.ELTAKO.FASWZ"),
+        "Wireless outdoor socket bidirectional energy meter",
     ),
     # --- water
     _Eltako(

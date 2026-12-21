@@ -9,6 +9,15 @@ channels of other profiles: raw channel 1 is ``ch2_counter``, raw tariff 1 ``tar
 The current value of A5-12-00 belongs to its channel. The other profiles do not say what the tariff
 of a current value means; it is taken as the tariff that is active at the moment, which is how
 Eltako's electricity meters send their power, so there is one entity for it (``power``, …).
+
+A5-12-01.ELTAKO.FASWZ: the Eltako FASWZ meters in both directions and uses the tariff field for
+the direction: tariff 0 is consumption, tariff 1 delivery (DB0 ``0x09`` consumption reading,
+``0x19`` reading of delivered energy, ``0x0C`` power; Eltako manual FASWZ-16A, 30 100 015 - 2).
+Its delivered energy is the entity ``delivered_energy``, and its power while it delivers
+(``0x1C`` by Eltako's telegram document, "Inhalte der Eltako-Funktelegramme", T-12) is reported
+as negative. The telegram document also gives it the serial-number telegram of Eltako's meters,
+DB0 ``0x8F`` (tariff 8, current value, x/1000): it is no reading, and the variant ignores every
+tariff but 0 and 1.
 """
 
 from ...semantics.observable import Observable
@@ -243,4 +252,77 @@ EEP_A5_12_03 = _tariff_meter(
     _cumulative_resolver("m³"),
     Observable.WATER_FLOW,
     _current_resolver("L/s"),
+)
+
+
+# ---------------------------------------------------------------------------------------------
+# A5-12-01.ELTAKO.FASWZ: Eltako's meter in both directions, the direction in the tariff field
+# ---------------------------------------------------------------------------------------------
+
+_DIRECTIONS = {0: "Consumption", 1: "Delivery"}
+"""The tariffs of the FASWZ, which are its directions; any other (8: serial number) is no reading."""
+
+
+def _faswz_datafields() -> list[EEPDataField]:
+    """The fields of A5-12-01, with the tariff field read as the direction."""
+    direction = EEPDataField(
+        id="TI",
+        name="Direction (tariff info)",
+        offset=24,
+        size=4,
+        range_enum=_DIRECTIONS,
+    )
+    return [
+        direction if datafield.id == "TI" else datafield
+        for datafield in _datafields("TI", "Tariff info")
+    ]
+
+
+def _faswz_energy_resolver(
+    raw: dict[str, int], scaled: dict[str, ValueWithContext], config: dict
+) -> ValueWithContext | None:
+    """The reading of consumption or delivery, in Wh."""
+    if raw.get("TI") not in _DIRECTIONS:
+        return None
+    return _energy_resolver(raw, scaled, config)
+
+
+_power_resolver = _current_resolver("W")
+
+
+def _faswz_power_resolver(
+    raw: dict[str, int], scaled: dict[str, ValueWithContext], config: dict
+) -> ValueWithContext | None:
+    """The power in W, negative while the meter delivers."""
+    if raw.get("TI") not in _DIRECTIONS:
+        return None
+    power = _power_resolver(raw, scaled, config)
+    if power is None or raw["TI"] == 0:
+        return power
+    # 0.0 - x, not -x: no delivery is 0 W, not -0 W
+    return ValueWithContext(value=0.0 - power.value, unit=power.unit, name=power.name)
+
+
+EEP_A5_12_01_ELTAKO_FASWZ = SimpleProfileSpecification(
+    eep=EEP("A5-12-01.ELTAKO.FASWZ"),
+    name="Automated meter reading (AMR), electricity, consumption and delivery (Eltako FASWZ)",
+    datafields=_faswz_datafields(),
+    semantic_resolvers={
+        Observable.ENERGY: _faswz_energy_resolver,
+        Observable.POWER: _faswz_power_resolver,
+    },
+    observers=[
+        pass_through_factory(
+            Observable.ENERGY,
+            entity_id_field="TI",
+            entity_id_not_applicable=0,
+            entity_id_names={1: "delivered_energy"},
+        ),
+        pass_through_factory(Observable.POWER),
+    ],
+    entities=[
+        Entity("energy", frozenset({Observable.ENERGY})),
+        Entity("delivered_energy", frozenset({Observable.ENERGY})),
+        Entity("power", frozenset({Observable.POWER})),
+    ],
 )

@@ -307,7 +307,7 @@ Observers consume decoded `EEPMessage` data and emit `Observation` objects. They
 
 Available built-in factories (from `semantics/observers/`):
 
-- **`pass_through_factory(observable, entity_id=...)`** — covers every observable whose decoded value is passed on unchanged, of any kind (temperature, motion, window state, output value, …). With `field_id=...` it reads one of several fields of the same observable (see §7).
+- **`pass_through_factory(observable, entity_id=...)`** — covers every observable whose decoded value is passed on unchanged, of any kind (temperature, motion, window state, output value, …). With `field_id=...` it reads one of several fields of the same observable (see §7). With `entity_id_field=...` it takes the entity from a field of the telegram, numbered (a channel or tariff, see below) or, with `entity_id_names`, by name: the Eltako FASWZ gives the direction in the tariff field, and `entity_id_names={1: "delivered_energy"}` reports tariff 1 on its entity `delivered_energy` (`A5-12-01.ELTAKO.FASWZ`).
 - **`cover_factory(message_type_id=4)`** — stateful; infers cover state from successive position deltas.
 - **`f6_button_factory()`** — stateful; decodes rocker-switch bit patterns (F6-02-01/02).
 - **`f6_01_01_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.
