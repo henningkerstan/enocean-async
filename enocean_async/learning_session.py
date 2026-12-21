@@ -1,4 +1,4 @@
-"""Teach-in: the learning session."""
+"""The learning session, during which the gateway teaches devices in."""
 
 import asyncio
 from dataclasses import dataclass

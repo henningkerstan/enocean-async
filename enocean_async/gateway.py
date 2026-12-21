@@ -17,6 +17,7 @@ from .eep.handler import EEPHandler
 from .eep.id import EEP
 from .eep.message import EEPMessage
 from .eep.profile import EEPSpecification
+from .learning_session import LearningSession
 from .protocol.erp1.duplicate_filter import DuplicateFilter
 from .protocol.erp1.fourbs import (
     FourBSLearnStatus,
@@ -48,7 +49,6 @@ from .semantics.observation import Observation, ObservationCallback, Observation
 from .semantics.observers.metadata import MetaDataObserver
 from .semantics.observers.observer import Observer
 from .semantics.signal import SIGNAL_ENTITIES, signal_reading
-from .teach_in import LearningSession
 
 MAX_KNOWN_SENDERS = 4096
 """Senders that are not registered devices and are remembered as seen. Any radio telegram can name a new sender, so the number must have a limit; the one seen first is forgotten first."""
