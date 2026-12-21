@@ -100,6 +100,11 @@ class EEP:
     def __repr__(self) -> str:
         return str(self)
 
+    @property
+    def generic(self) -> "EEP":
+        """The EEP without manufacturer and variant, e.g. ``A5-30-03`` for ``A5-30-03.ELTAKO.FSM60B``."""
+        return EEP([self.rorg, self.func, self.type])
+
     def __hash__(self) -> int:
         return hash((self.rorg, self.func, self.type, self.manufacturer, self.variant))
 

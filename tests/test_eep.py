@@ -53,6 +53,14 @@ def test_variant_conflict_raises():
         EEP("A5-3F-7F.ELTAKO.FSB", variant="FRGBW")
 
 
+@pytest.mark.parametrize(
+    "eep",
+    ["A5-30-03", "A5-30-03.ELTAKO", "A5-30-03.ELTAKO.FSM60B"],
+)
+def test_generic_eep_has_neither_manufacturer_nor_variant(eep):
+    assert EEP(eep).generic == EEP("A5-30-03")
+
+
 def test_former_name_of_the_eltako_fsb_profile_is_not_the_profile():
     """The FSB profile was named A5-7F-3F, with FUNC and TYPE swapped; that name is gone."""
     from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS

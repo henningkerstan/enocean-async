@@ -48,6 +48,7 @@ from .semantics.observation import Observation, ObservationCallback, Observation
 from .semantics.observers.metadata import MetaDataObserver
 from .semantics.observers.observer import Observer
 from .semantics.signal import SIGNAL_ENTITIES, signal_reading
+from .teach_in import LearningSession
 
 type RSSI = int
 
@@ -339,14 +340,8 @@ class Gateway:
         self.__send_lock: asyncio.Lock = asyncio.Lock()
         self.__send_future: asyncio.Future | None = None
 
-        # learning
-        self.__is_learning: bool = False
-        self.__learning_timeout_task: asyncio.Task | None = None
-        self.__learning_deadline: float = 0.0
-        self.__learning_tick_handle: asyncio.TimerHandle | None = None
-        self.__sender_id_for_learning: SenderAddress | None = None
-        self.__allow_teach_out: bool = False
-        self.__focus_device: DeviceAddress | None = None
+        # the running learning session, if any
+        self.__learning_session: LearningSession | None = None
 
         # gateway config (in-memory; integration re-applies at startup)
         self.config: dict[str, Any] = {
@@ -368,7 +363,7 @@ class Gateway:
         self.__background_tasks: set[asyncio.Task] = set()
 
         # own telegrams echoed back and repeated copies relayed by repeaters are dropped
-        self.__duplicates = DuplicateFilter()
+        self.__duplicate_filter = DuplicateFilter()
 
         self.auto_reconnect: bool = True
         """If True (default), automatically attempt to reconnect when the connection is lost. Set to False to disable reconnection entirely."""
@@ -719,13 +714,18 @@ class Gateway:
                 f"Invalid sender_id {sender_id} for learning mode. Must be a valid sender address for this gateway."
             )
 
-        self.__is_learning = True
-        self.__allow_teach_out = allow_teach_out
-        self.__focus_device = for_device
-        self.__sender_id_for_learning = sender_id if sender_id is not None else base_id
+        if self.__learning_session is not None:
+            self.__learning_session.cancel_timers()
+        session = LearningSession(
+            sender=sender_id if sender_id is not None else base_id,
+            allow_teach_out=allow_teach_out,
+            focus_device=for_device,
+            deadline=time.monotonic() + timeout,
+        )
+        self.__learning_session = session
 
         if sender_id is not None:
-            sender_info = f"Manually selected sender {self.__sender_id_for_learning}"
+            sender_info = f"Manually selected sender {session.sender}"
         else:
             try:
                 next_sender = self.__next_available_sender()
@@ -742,38 +742,24 @@ class Gateway:
         self._logger.info(
             f"Learning mode started.{focus_info} {sender_info}. Learning mode will timeout after {timeout} seconds."
         )
-        if self.__learning_timeout_task is not None:
-            self.__learning_timeout_task.cancel()
-        self.__learning_timeout_task = asyncio.create_task(
-            self.__learning_timeout(timeout)
-        )
-
-        self.__learning_deadline = time.monotonic() + timeout
+        session.timeout_task = asyncio.create_task(self.__learning_timeout(timeout))
         self.__emit_gateway_observation(
             "learning_active", Observable.LEARNING_ACTIVE, True
         )
         self.__emit_gateway_observation(
             "learning_remaining", Observable.LEARNING_REMAINING, timeout
         )
-        if self.__learning_tick_handle is not None:
-            self.__learning_tick_handle.cancel()
-        self.__learning_tick_handle = asyncio.get_running_loop().call_later(
+        session.tick_handle = asyncio.get_running_loop().call_later(
             1, self.__tick_learning_remaining
         )
 
     def stop_learning(self) -> None:
         """Stop learning mode."""
-        if not self.__is_learning:
+        if self.__learning_session is None:
             return
-        self.__is_learning = False
-        self.__focus_device = None
+        self.__learning_session.cancel_timers()
+        self.__learning_session = None
         self._logger.info("Learning mode stopped.")
-        if self.__learning_timeout_task is not None:
-            self.__learning_timeout_task.cancel()
-            self.__learning_timeout_task = None
-        if self.__learning_tick_handle is not None:
-            self.__learning_tick_handle.cancel()
-            self.__learning_tick_handle = None
         self.__emit_gateway_observation(
             "learning_active", Observable.LEARNING_ACTIVE, False
         )
@@ -782,23 +768,24 @@ class Gateway:
         )
 
     def __tick_learning_remaining(self) -> None:
-        if not self.__is_learning:
+        session = self.__learning_session
+        if session is None:
             return
-        remaining = max(0, round(self.__learning_deadline - time.monotonic()))
+        remaining = max(0, round(session.deadline - time.monotonic()))
         self.__emit_gateway_observation(
             "learning_remaining", Observable.LEARNING_REMAINING, remaining
         )
         if remaining > 0:
-            self.__learning_tick_handle = asyncio.get_running_loop().call_later(
+            session.tick_handle = asyncio.get_running_loop().call_later(
                 1, self.__tick_learning_remaining
             )
         else:
-            self.__learning_tick_handle = None
+            session.tick_handle = None
 
     async def __learning_timeout(self, timeout_seconds: int) -> None:
         try:
             await asyncio.sleep(timeout_seconds)
-            if self.__is_learning:
+            if self.__learning_session is not None:
                 self.stop_learning()
         except asyncio.CancelledError:
             pass
@@ -836,7 +823,7 @@ class Gateway:
                 # send the frame
                 self.__transport.write(frame)
                 if packet.packet_type == ESP3PacketType.RADIO_ERP1:
-                    self.__duplicates.remember_sent(packet)
+                    self.__duplicate_filter.remember_sent(packet)
                     # counted only once actually written: a packet which cannot be serialized or a missing connection must not count
                     self.__erp1_sent += 1
                     self.__emit_gateway_observation(
@@ -1429,7 +1416,7 @@ class Gateway:
                 ``start()``, as ``start_learning()`` needs the base ID.
         """
         if isinstance(command, LearningToggle):
-            if self.__is_learning:
+            if self.__learning_session is not None:
                 self.stop_learning()
             else:
                 timeout = int(self.config.get("learning_timeout", 30))
@@ -1950,13 +1937,13 @@ class Gateway:
 
     def __process_erp1_telegram(self, erp1: ERP1Telegram) -> None:
         """Process a received ERP1 telegram. This includes emitting it to registered callbacks and further processing based on RORG and learning bit."""
-        if self.__duplicates.is_own_echo(erp1):
+        if self.__duplicate_filter.is_own_echo(erp1):
             self._logger.debug(
                 f"Received own packet echoed back by repeater; dropping: {erp1}"
             )
             return
 
-        if self.__duplicates.is_repeated_copy(erp1):
+        if self.__duplicate_filter.is_repeated_copy(erp1):
             self._logger.debug(
                 f"Received repeated copy of already-processed telegram; dropping: {erp1}"
             )
@@ -2142,25 +2129,34 @@ class Gateway:
                     f"Failed to decode EEP message {eep_message} using capability {capability}: {e}",
                 )
 
-    async def __send_ute_response(self, response: UTEMessage) -> bool:
-        """Send a UTE teach-in response; return whether the module sent it."""
+    async def __send_telegram(
+        self, telegram: ERP1Telegram | UTEMessage | FourBSTeachInTelegram, what: str
+    ) -> bool:
+        """Send a telegram the gateway sends of its own (a response or an answer).
+
+        Returns whether the module sent it. A failure is logged, not raised: no caller waits
+        for it, and the device behaves as if it had not received the telegram.
+        """
         try:
-            self._logger.debug(f"Sending UTE response: {response}")
-            erp1 = response.to_erp1()
-            esp3 = erp1.to_esp3()
-            send_result = await self.send_esp3_packet(esp3)
-
+            erp1 = (
+                telegram if isinstance(telegram, ERP1Telegram) else telegram.to_erp1()
+            )
+            send_result = await self.send_esp3_packet(erp1.to_esp3())
         except Exception as e:
-            self._logger.warning(f"Failed to send UTE response: {e}")
+            self._logger.warning(f"Failed to send {what}: {e}")
             return False
-
         if (
             send_result.response is None
             or send_result.response.return_code != ResponseCode.OK
         ):
-            self._logger.warning(
-                f"Failed to send UTE response. Send result: {send_result}"
-            )
+            self._logger.warning(f"Failed to send {what}. Send result: {send_result}")
+            return False
+        return True
+
+    async def __send_ute_response(self, response: UTEMessage) -> bool:
+        """Send a UTE teach-in response; return whether the module sent it."""
+        self._logger.debug(f"Sending UTE response: {response}")
+        if not await self.__send_telegram(response, "UTE response"):
             return False
 
         action = (
@@ -2216,20 +2212,9 @@ class Gateway:
 
     async def __send_answer(self, answer: ERP1Telegram) -> None:
         """Send the answer kept for a device that has just sent a telegram."""
-        try:
-            send_result = await self.send_esp3_packet(answer.to_esp3())
-        except Exception as e:
-            self._logger.warning(
-                f"Failed to send the answer to {answer.destination}: {e}"
-            )
-            return
-        if (
-            send_result.response is None
-            or send_result.response.return_code != ResponseCode.OK
+        if not await self.__send_telegram(
+            answer, f"the answer to {answer.destination}"
         ):
-            self._logger.warning(
-                f"Failed to send the answer to {answer.destination}. Send result: {send_result}"
-            )
             return
         self._logger.debug(
             f"Sent the answer {answer.telegram_data.hex()} to {answer.destination}."
@@ -2238,21 +2223,7 @@ class Gateway:
     async def __send_4bs_teach_in_response(
         self, response: FourBSTeachInTelegram
     ) -> None:
-        try:
-            erp1 = response.to_erp1()
-            esp3 = erp1.to_esp3()
-            send_result = await self.send_esp3_packet(esp3)
-        except Exception as e:
-            self._logger.warning(f"Failed to send 4BS teach-in response: {e}")
-            return
-
-        if (
-            send_result.response is None
-            or send_result.response.return_code != ResponseCode.OK
-        ):
-            self._logger.warning(
-                f"Failed to send 4BS teach-in response. Send result: {send_result}"
-            )
+        if not await self.__send_telegram(response, "4BS teach-in response"):
             return
 
         result = (
@@ -2268,7 +2239,8 @@ class Gateway:
         self.__emit(self.__ute_receive_callbacks, ute)
 
         # ignore messages when not in learning mode — teach-out also requires an active session
-        if not self.__is_learning:
+        session = self.__learning_session
+        if session is None:
             self._logger.debug(
                 f"UTE message from {ute.sender} received but not in learning mode; ignoring."
             )
@@ -2288,10 +2260,10 @@ class Gateway:
             return
 
         # focused learning: only accept telegrams from the targeted device
-        if self.__focus_device is not None and device_address != self.__focus_device:
+        if not session.accepts(device_address):
             self._logger.debug(
                 f"Focused learning: ignoring UTE message from {device_address} "
-                f"(expected {self.__focus_device})."
+                f"(expected {session.focus_device})."
             )
             return
 
@@ -2306,56 +2278,66 @@ class Gateway:
         match request_type:
             case UTEQueryRequestType.TEACH_IN:
                 self._logger.info(f"UTE teach-in query from {device_address}.")
-                self.__handle_ute_teach_in(ute, device_address, response_expected)
+                self.__handle_ute_teach_in(
+                    session, ute, device_address, response_expected
+                )
 
             case UTEQueryRequestType.TEACH_IN_OR_DELETION_OF_TEACH_IN:
                 if device_address in self.__devices:
                     self._logger.info(
                         f"UTE teach-in or deletion-of-teach-in from {device_address}: device registered → treating as teach-out."
                     )
-                    self.__handle_ute_teach_out(ute, device_address, response_expected)
+                    self.__handle_ute_teach_out(
+                        session, ute, device_address, response_expected
+                    )
                 else:
                     self._logger.info(
                         f"UTE teach-in or deletion-of-teach-in from {device_address}: device not registered → treating as teach-in."
                     )
-                    self.__handle_ute_teach_in(ute, device_address, response_expected)
+                    self.__handle_ute_teach_in(
+                        session, ute, device_address, response_expected
+                    )
 
             case UTEQueryRequestType.TEACH_IN_DELETION:
                 self._logger.info(
                     f"UTE explicit teach-out request from {device_address}."
                 )
-                self.__handle_ute_teach_out(ute, device_address, response_expected)
+                self.__handle_ute_teach_out(
+                    session, ute, device_address, response_expected
+                )
+
+    @staticmethod
+    def __supported_eep(eep: EEP) -> EEP | None:
+        """The EEP a teach-in with this EEP gives a device: the manufacturer's variant if the
+        library has it, otherwise the generic EEP; ``None`` if neither is supported."""
+        for candidate in (eep, eep.generic):
+            if candidate in EEP_SPECIFICATIONS:
+                return candidate
+        return None
 
     @staticmethod
     def __teach_in_matches(registered: EEP, taught_in: EEP) -> bool:
         """Whether a teach-in with an EEP agrees with the EEP a device is registered with.
 
-        A variant is never carried on the wire: a teach-in with the same RORG, FUNC and TYPE does
-        not contradict the variant the device was registered with.
+        A variant is never carried on the wire: a teach-in with the same RORG, FUNC and TYPE
+        does not contradict the variant the device was registered with.
         """
         if registered == taught_in:
             return True
-        return registered.variant is not None and (
-            registered.rorg,
-            registered.func,
-            registered.type,
-        ) == (taught_in.rorg, taught_in.func, taught_in.type)
+        return (
+            registered.variant is not None and registered.generic == taught_in.generic
+        )
 
     def __handle_ute_teach_in(
         self,
+        session: LearningSession,
         ute: UTEMessage,
         device_address: DeviceAddress,
         response_expected: bool,
     ) -> None:
-        # use the manufacturer-specific EEP if it is supported, otherwise the generic EEP (as for 4BS teach-in)
-        specific_eep = EEP([ute.eep.rorg, ute.eep.func, ute.eep.type], ute.manufacturer)
-        generic_eep = EEP([ute.eep.rorg, ute.eep.func, ute.eep.type])
-        if specific_eep in EEP_SPECIFICATIONS:
-            eep = specific_eep
-        elif generic_eep in EEP_SPECIFICATIONS:
-            eep = generic_eep
-        else:
-            eep = None
+        eep = self.__supported_eep(
+            EEP([ute.eep.rorg, ute.eep.func, ute.eep.type], ute.manufacturer)
+        )
         if eep is None:
             self._logger.info(
                 f"UTE teach-in from {device_address}: EEP {ute.eep} not supported."
@@ -2366,7 +2348,7 @@ class Gateway:
                         UTEMessage.response_for_query(
                             ute,
                             UTEResponseType.NOT_ACCEPTED_EEP_NOT_SUPPORTED,
-                            sender=self.__learning_sender,
+                            sender=session.sender,
                         )
                     )
                 )
@@ -2381,12 +2363,12 @@ class Gateway:
             self._logger.info(
                 f"UTE re-teach-in from {device_address}: device already registered; reusing sender slot."
             )
-            sender = existing.sender or self.__learning_sender
+            sender = existing.sender or session.sender
         elif pending is not None:
             # the device repeated its query before the response was sent: promise the same sender
             sender = pending
         elif spec.uses_addressed_sending:
-            sender = self.__learning_sender
+            sender = session.sender
         else:
             try:
                 sender = self.__next_available_sender()
@@ -2394,7 +2376,7 @@ class Gateway:
                 self._logger.warning(
                     f"UTE teach-in from {device_address}: no sender slots available; falling back to base ID."
                 )
-                sender = self.__learning_sender
+                sender = session.sender
 
         def register() -> None:
             self.__register_ute_teach_in(device_address, eep, sender)
@@ -2437,11 +2419,12 @@ class Gateway:
 
     def __handle_ute_teach_out(
         self,
+        session: LearningSession,
         ute: UTEMessage,
         device_address: DeviceAddress,
         response_expected: bool,
     ) -> None:
-        if not self.__allow_teach_out:
+        if not session.allow_teach_out:
             self._logger.info(
                 f"UTE teach-out from {device_address}: teach-out not allowed in this learning session; rejecting."
             )
@@ -2451,7 +2434,7 @@ class Gateway:
                         UTEMessage.response_for_query(
                             ute,
                             UTEResponseType.NOT_ACCEPTED_GENERAL_REASON,
-                            sender=self.__learning_sender,
+                            sender=session.sender,
                         )
                     )
                 )
@@ -2467,7 +2450,7 @@ class Gateway:
                         UTEMessage.response_for_query(
                             ute,
                             UTEResponseType.NOT_ACCEPTED_GENERAL_REASON,
-                            sender=self.__learning_sender,
+                            sender=session.sender,
                         )
                     )
                 )
@@ -2488,24 +2471,11 @@ class Gateway:
                 UTEMessage.response_for_query(
                     ute,
                     UTEResponseType.ACCEPTED_DELETION_OF_TEACH_IN,
-                    sender=self.__learning_sender,
+                    sender=session.sender,
                 ),
                 remove,
             )
         )
-
-    @property
-    def __learning_sender(self) -> SenderAddress:
-        """The sender of teach-in responses and of devices taught in without a slot of their own.
-
-        Set by start_learning(), which refuses to start without the base ID; the teach-in
-        handlers only run while learning.
-        """
-        if self.__sender_id_for_learning is None:
-            raise RuntimeError(
-                "No sender for teach-in: learning mode was never started."
-            )
-        return self.__sender_id_for_learning
 
     def __next_available_sender(self) -> BaseAddress:
         """Return the lowest free BaseAddress slot (offset 1–127).
@@ -2533,7 +2503,10 @@ class Gateway:
         return BaseAddress(int(self.__base_id) + offset)
 
     def __teach_in_sender(
-        self, spec: EEPSpecification | None, address: DeviceAddress
+        self,
+        session: LearningSession,
+        spec: EEPSpecification | None,
+        address: DeviceAddress,
     ) -> SenderAddress:
         """Return the sender a device learns at its teach-in: a slot of its own if it is sender-addressed."""
         if spec is not None and not spec.uses_addressed_sending:
@@ -2543,20 +2516,21 @@ class Gateway:
                 self._logger.warning(
                     f"4BS teach-in from {address}: no sender slots available; falling back to base ID."
                 )
-        return self.__learning_sender
+        return session.sender
 
     def __handle_4bs_teach_in_telegram(self, erp1: ERP1Telegram) -> None:
-        if not self.__is_learning:
+        session = self.__learning_session
+        if session is None:
             self._logger.debug(
                 "4BS teach-in telegram received but not in learning mode; ignoring telegram."
             )
             return
 
         # focused learning: only accept telegrams from the targeted device
-        if self.__focus_device is not None and erp1.sender != self.__focus_device:
+        if not session.accepts(erp1.sender):
             self._logger.debug(
                 f"Focused learning: ignoring 4BS teach-in from {erp1.sender} "
-                f"(expected {self.__focus_device})."
+                f"(expected {session.focus_device})."
             )
             return
 
@@ -2582,12 +2556,11 @@ class Gateway:
             )
             return
 
-        # use the manufacturer-specific EEP if it is supported, otherwise fall back to the generic EEP (as for UTE teach-in)
+        # an EEP supported in neither form can still match the variant a device is registered
+        # with (e.g. A5-3F-7F of an Eltako FSB), so it is kept for the check below
         eep = teach_in_telegram.eep
-        if eep is not None and eep not in EEP_SPECIFICATIONS:
-            generic_eep = EEP([eep.rorg, eep.func, eep.type])
-            if generic_eep in EEP_SPECIFICATIONS:
-                eep = generic_eep
+        if eep is not None:
+            eep = self.__supported_eep(eep) or eep
 
         existing = self.__devices.get(erp1.sender)
         if existing is not None:
@@ -2599,7 +2572,7 @@ class Gateway:
                 # one now, so that it learns the sender the gateway uses for it
                 if existing.sender is None:
                     existing.sender = self.__teach_in_sender(
-                        EEP_SPECIFICATIONS.get(existing.eep), erp1.sender
+                        session, EEP_SPECIFICATIONS.get(existing.eep), erp1.sender
                     )
                     if self.__base_id is not None:
                         existing.config["sender_slot"] = _sender_to_slot_string(
@@ -2614,7 +2587,7 @@ class Gateway:
                         FourBSTeachInTelegram.response_for_query(
                             teach_in_telegram,
                             FourBSTeachInResult.SENDER_ID_STORED,
-                            existing.sender or self.__learning_sender,
+                            existing.sender or session.sender,
                         )
                     )
                 )
@@ -2643,7 +2616,7 @@ class Gateway:
                     FourBSTeachInTelegram.response_for_query(
                         teach_in_telegram,
                         FourBSTeachInResult.SENDER_ID_STORED,
-                        existing.sender or self.__learning_sender,
+                        existing.sender or session.sender,
                     )
                 )
             )
@@ -2652,7 +2625,7 @@ class Gateway:
 
         # unlike UTE, a 4BS teach-in query does not say whether the device waits for the response
         # (a sensor sends the same query and never listens), so the device is registered at once
-        sender = self.__teach_in_sender(spec, erp1.sender)
+        sender = self.__teach_in_sender(session, spec, erp1.sender)
         self.add_device(
             address=erp1.sender, device_type=DeviceType.generic(eep), sender=sender
         )

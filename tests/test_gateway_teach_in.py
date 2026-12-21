@@ -123,6 +123,21 @@ async def test_re_teach_in_with_the_base_eep_keeps_the_registered_variant(
     assert learning_gateway.device_spec(SENSOR).device_type.eep == variant
 
 
+async def test_re_teach_in_with_an_eep_supported_only_as_the_variant_is_confirmed(
+    module, learning_gateway, taught_in
+):
+    """The Eltako FSB's A5-3F-7F is supported only as its variant, not as a generic EEP."""
+    variant = EEP("A5-3F-7F.ELTAKO.FSB")
+    learning_gateway.add_device(address=SENSOR, device_type=DeviceType.generic(variant))
+
+    module.receive(teach_in_query(0x3F, 0x7F, Manufacturer.ELTAKO))
+    await settle()
+
+    assert taught_in == []
+    assert learning_gateway.device_spec(SENSOR).device_type.eep == variant
+    assert len(module.sent_telegrams) == 1
+
+
 async def test_re_teach_in_with_another_eep_replaces_a_registered_variant(
     module, learning_gateway, taught_in
 ):
