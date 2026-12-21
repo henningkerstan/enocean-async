@@ -185,6 +185,12 @@ class EEPSpecification:
     """Physical entities declared by this EEP — one per real-world sub-unit (push button,
     relay channel, sensor element, cover motor). Consumed by ``device_spec()``."""
 
+    optional_entities: list[Entity] = field(default_factory=list)
+    """Entities a device of this EEP has only once it reports them, e.g. the further channels of a
+    meter (A5-12-00), of which the profile does not say how many a device has. The gateway adds
+    such an entity to the device at its first observation and tells the entity-added callbacks
+    (``Gateway.add_device_entity_added_callback()``); ``device_spec()`` includes it from then on."""
+
     uses_addressed_sending: bool = True
     """If True (default), the device is destination-addressed (VLD): the gateway uses BaseID+0
     and sets the destination field to the device's EURID.
@@ -227,6 +233,7 @@ class SimpleProfileSpecification(EEPSpecification):
         observers: list[ObserverFactory] | None = None,
         encoders: dict[Instructable, InstructionEncoder] | None = None,
         entities: list[Entity] | None = None,
+        optional_entities: list[Entity] | None = None,
         uses_addressed_sending: bool = True,
         learn_telegram_payload: bytes | None = None,
         other_rorg_telegrams: dict[int, EEPTelegram] | None = None,
@@ -242,6 +249,7 @@ class SimpleProfileSpecification(EEPSpecification):
             observers: Optional list of observer factory callables.
             encoders: Optional dict of Instructable → encoder callables.
             entities: Optional list of Entity declarations for this EEP.
+            optional_entities: See EEPSpecification.optional_entities.
             uses_addressed_sending: See EEPSpecification.uses_addressed_sending.
             learn_telegram_payload: See EEPSpecification.learn_telegram_payload.
             other_rorg_telegrams: See EEPSpecification.other_rorg_telegrams.
@@ -258,6 +266,7 @@ class SimpleProfileSpecification(EEPSpecification):
             observers=observers or [],
             encoders=encoders or {},
             entities=entities or [],
+            optional_entities=optional_entities or [],
             uses_addressed_sending=uses_addressed_sending,
             learn_telegram_payload=learn_telegram_payload,
             other_rorg_telegrams=other_rorg_telegrams or {},

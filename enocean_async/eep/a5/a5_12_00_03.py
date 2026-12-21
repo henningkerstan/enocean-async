@@ -1,11 +1,30 @@
-"""A5-12-XX: Automated meter reading (AMR) — counter, electricity, gas, water."""
+"""A5-12-XX: Automated meter reading (AMR) — counter, electricity, gas, water.
+
+A meter sends a reading for each of its measurement channels (A5-12-00, CH) or tariffs (A5-12-01
+to 03, TI), 0 to 15; the profile does not say how many a device has. Channel or tariff 0 is
+reported on the entities named after the observable (``counter``, ``energy``, …); each other one
+is an optional entity that a device gets when it first reports it, numbered from 1 like the
+channels of other profiles: raw channel 1 is ``ch2_counter``, raw tariff 1 ``tariff2_energy``.
+
+The current value of A5-12-00 belongs to its channel. The other profiles do not say what the tariff
+of a current value means; it is taken as the tariff that is active at the moment, which is how
+Eltako's electricity meters send their power, so there is one entity for it (``power``, …).
+"""
 
 from ...semantics.observable import Observable
+from ...semantics.observer_factory import ObserverFactory
 from ...semantics.observers.pass_through import pass_through_factory
 from ...semantics.types import SemanticResolver
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
+
+# ---------------------------------------------------------------------------------------------
+# Shared by all four types
+# ---------------------------------------------------------------------------------------------
+
+_FURTHER_NUMBERS = range(2, 17)
+"""The entity numbers of raw channels or tariffs 1 to 15; raw 0 has the plain entity."""
 
 
 def _compute_mr_scale_max(raw_values: dict[str, int]) -> float:
@@ -16,17 +35,58 @@ def _compute_mr_scale_max(raw_values: dict[str, int]) -> float:
     return 16777215.0 / divisor
 
 
-def _cumulative_resolver(unit: str | None, info_id: str) -> SemanticResolver:
-    """The cumulative value of a meter.
+def _datafields(number_id: str, number_name: str) -> list[EEPDataField]:
+    """The fields of all four types; they differ only in the name of the channel/tariff field."""
+    return [
+        EEPDataField(
+            id="MR",
+            name="Meter reading",
+            offset=0,
+            size=24,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=_compute_mr_scale_max,
+        ),
+        EEPDataField(
+            id=number_id,
+            name=number_name,
+            offset=24,
+            size=4,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 15.0,
+            unit_fn=lambda _: "",
+        ),
+        EEPDataField(
+            id="DT",
+            name="Data type (unit)",
+            offset=29,
+            size=1,
+            range_enum={
+                0: "Cumulative value",
+                1: "Current value",
+            },
+        ),
+        EEPDataField(
+            id="DIV",
+            name="Divisor (scale)",
+            offset=30,
+            size=2,
+            range_enum={
+                0: "x/1",
+                1: "x/10",
+                2: "x/100",
+                3: "x/1000",
+            },
+        ),
+    ]
 
-    A meter has a reading for each of its channels (CH) or tariffs (TI); only the one of
-    channel or tariff 0 is reported, the others would overwrite it.
-    """
+
+def _cumulative_resolver(unit: str | None) -> SemanticResolver:
+    """The cumulative value of a meter, of the channel or tariff the telegram gives."""
 
     def resolver(
         raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
     ) -> ValueWithContext | None:
-        if raw.get("DT") != 0 or raw.get(info_id) != 0:
+        if raw.get("DT") != 0:
             return None
         mr = scaled.get("MR")
         return (
@@ -41,15 +101,13 @@ def _cumulative_resolver(unit: str | None, info_id: str) -> SemanticResolver:
 def _energy_resolver(
     raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
 ) -> ValueWithContext | None:
-    """The meter reading of an electricity meter, in Wh.
+    """The meter reading of an electricity meter, in Wh, of the tariff the telegram gives.
 
     The profile gives the cumulative value in kWh, with up to three decimals (DIV). In Wh
     this is a whole number; it is computed from the raw values, as the scaled kWh value
-    times 1000 is not exact (1234.3 kWh would be 1234300.0000000002 Wh). A meter with
-    several tariffs has a reading for each of them (TI); only the one of tariff 0 is the
-    energy of the meter, the others would overwrite it.
+    times 1000 is not exact (1234.3 kWh would be 1234300.0000000002 Wh).
     """
-    if raw.get("DT") != 0 or raw.get("TI") != 0:
+    if raw.get("DT") != 0:
         return None
     if "MR" not in raw or "DIV" not in raw:
         return None
@@ -60,23 +118,13 @@ def _energy_resolver(
     )
 
 
-def _current_resolver(
-    unit: str | None, channel_id: str | None = None
-) -> SemanticResolver:
-    """The current value of a meter.
-
-    The profiles do not say what the tariff of a current value means. It is taken as
-    the tariff that is active at the moment, which is how Eltako's electricity meters
-    send their power, so the value is reported for every tariff. A channel (channel_id)
-    is a meter of its own: only channel 0 is reported.
-    """
+def _current_resolver(unit: str | None) -> SemanticResolver:
+    """The current value of a meter, of the channel the telegram gives, or of the active tariff."""
 
     def resolver(
         raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
     ) -> ValueWithContext | None:
         if raw.get("DT") != 1:
-            return None
-        if channel_id is not None and raw.get(channel_id) != 0:
             return None
         mr = scaled.get("MR")
         return (
@@ -88,125 +136,111 @@ def _current_resolver(
     return resolver
 
 
-_AMR_CONFIGS = {
-    0x00: (
-        {
-            Observable.COUNTER: _cumulative_resolver(None, "CH"),
-            Observable.COUNTER_RATE: _current_resolver("1/s", "CH"),
-        },
-        [
-            pass_through_factory(Observable.COUNTER),
-            pass_through_factory(Observable.COUNTER_RATE),
-        ],
-        [
-            Entity("counter", frozenset({Observable.COUNTER})),
-            Entity("counter_rate", frozenset({Observable.COUNTER_RATE})),
-        ],
-    ),
-    0x01: (
-        {
-            Observable.ENERGY: _energy_resolver,
-            Observable.POWER: _current_resolver("W"),
-        },
-        [
-            pass_through_factory(Observable.ENERGY),
-            pass_through_factory(Observable.POWER),
-        ],
-        [
-            Entity("energy", frozenset({Observable.ENERGY})),
-            Entity("power", frozenset({Observable.POWER})),
-        ],
-    ),
-    0x02: (
-        {
-            Observable.GAS_VOLUME: _cumulative_resolver("m³", "TI"),
-            Observable.GAS_FLOW: _current_resolver("L/s"),
-        },
-        [
-            pass_through_factory(Observable.GAS_VOLUME),
-            pass_through_factory(Observable.GAS_FLOW),
-        ],
-        [
-            Entity("gas_volume", frozenset({Observable.GAS_VOLUME})),
-            Entity("gas_flow", frozenset({Observable.GAS_FLOW})),
-        ],
-    ),
-    0x03: (
-        {
-            Observable.WATER_VOLUME: _cumulative_resolver("m³", "TI"),
-            Observable.WATER_FLOW: _current_resolver("L/s"),
-        },
-        [
-            pass_through_factory(Observable.WATER_VOLUME),
-            pass_through_factory(Observable.WATER_FLOW),
-        ],
-        [
-            Entity("water_volume", frozenset({Observable.WATER_VOLUME})),
-            Entity("water_flow", frozenset({Observable.WATER_FLOW})),
-        ],
-    ),
-}
+def _numbered_observer(
+    observable: Observable, number_id: str, prefix: str
+) -> ObserverFactory:
+    """An observer that reports the value on the entity of the channel or tariff it belongs to.
 
-_AMR_NAMES = {0x00: "counter", 0x01: "electricity", 0x02: "gas", 0x03: "water"}
+    Raw 0 goes to the entity named after the observable (``energy``), raw n to
+    ``{prefix}{n + 1}_{observable}`` (raw tariff 1: ``tariff2_energy``).
+    """
+    return pass_through_factory(
+        observable,
+        entity_id_field=number_id,
+        entity_id_not_applicable=0,
+        entity_id_prefix=prefix,
+        entity_id_offset=1,
+        entity_id_suffix=f"_{observable.value}",
+    )
 
 
-class _EEP_A5_12_00_03(SimpleProfileSpecification):
-    def __init__(self, _type: int, info_id: str, info_name: str) -> None:
-        resolvers, observers, entities = _AMR_CONFIGS[_type]
-
-        super().__init__(
-            eep=EEP(f"A5-12-{_type:02X}"),
-            name=f"Automated meter reading (AMR), {_AMR_NAMES[_type]}",
-            datafields=[
-                EEPDataField(
-                    id="MR",
-                    name="Meter reading",
-                    offset=0,
-                    size=24,
-                    scale_min_fn=lambda _: 0.0,
-                    scale_max_fn=_compute_mr_scale_max,
-                ),
-                EEPDataField(
-                    id=info_id,
-                    name=info_name,
-                    offset=24,
-                    size=4,
-                    scale_min_fn=lambda _: 0.0,
-                    scale_max_fn=lambda _: 15.0,
-                    unit_fn=lambda _: "",
-                ),
-                EEPDataField(
-                    id="DT",
-                    name="Data type (unit)",
-                    offset=29,
-                    size=1,
-                    range_enum={
-                        0: "Cumulative value",
-                        1: "Current value",
-                    },
-                ),
-                EEPDataField(
-                    id="DIV",
-                    name="Divisor (scale)",
-                    offset=30,
-                    size=2,
-                    range_enum={
-                        0: "x/1",
-                        1: "x/10",
-                        2: "x/100",
-                        3: "x/1000",
-                    },
-                ),
-            ],
-            semantic_resolvers=resolvers,
-            observers=observers,
-            entities=entities,
-        )
+def _numbered_entity(prefix: str, number: int, observable: Observable) -> Entity:
+    """The entity of a further channel or tariff, e.g. ``tariff2_energy``."""
+    return Entity(f"{prefix}{number}_{observable.value}", frozenset({observable}))
 
 
-EEP_A5_12_00 = _EEP_A5_12_00_03(
-    _type=0x00, info_id="CH", info_name="Measurement channel"
+# ---------------------------------------------------------------------------------------------
+# A5-12-00: counter with up to 16 channels, each a meter of its own (reading and rate)
+# ---------------------------------------------------------------------------------------------
+
+EEP_A5_12_00 = SimpleProfileSpecification(
+    eep=EEP("A5-12-00"),
+    name="Automated meter reading (AMR), counter",
+    datafields=_datafields("CH", "Measurement channel"),
+    semantic_resolvers={
+        Observable.COUNTER: _cumulative_resolver(None),
+        Observable.COUNTER_RATE: _current_resolver("1/s"),
+    },
+    observers=[
+        _numbered_observer(Observable.COUNTER, "CH", "ch"),
+        _numbered_observer(Observable.COUNTER_RATE, "CH", "ch"),
+    ],
+    entities=[
+        Entity("counter", frozenset({Observable.COUNTER})),
+        Entity("counter_rate", frozenset({Observable.COUNTER_RATE})),
+    ],
+    optional_entities=[
+        _numbered_entity("ch", number, observable)
+        for number in _FURTHER_NUMBERS
+        for observable in (Observable.COUNTER, Observable.COUNTER_RATE)
+    ],
 )
-EEP_A5_12_01 = _EEP_A5_12_00_03(_type=0x01, info_id="TI", info_name="Tariff info")
-EEP_A5_12_02 = _EEP_A5_12_00_03(_type=0x02, info_id="TI", info_name="Tariff info")
-EEP_A5_12_03 = _EEP_A5_12_00_03(_type=0x03, info_id="TI", info_name="Tariff info")
+
+
+# ---------------------------------------------------------------------------------------------
+# A5-12-01 to 03: electricity, gas and water meters with up to 16 tariffs
+# ---------------------------------------------------------------------------------------------
+
+
+def _tariff_meter(
+    type_: str,
+    kind: str,
+    reading: Observable,
+    reading_resolver: SemanticResolver,
+    current: Observable,
+    current_resolver: SemanticResolver,
+) -> SimpleProfileSpecification:
+    """A meter with a reading per tariff, and one current value: that of the active tariff."""
+    return SimpleProfileSpecification(
+        eep=EEP(f"A5-12-{type_}"),
+        name=f"Automated meter reading (AMR), {kind}",
+        datafields=_datafields("TI", "Tariff info"),
+        semantic_resolvers={reading: reading_resolver, current: current_resolver},
+        observers=[
+            _numbered_observer(reading, "TI", "tariff"),
+            pass_through_factory(current),
+        ],
+        entities=[
+            Entity(reading.value, frozenset({reading})),
+            Entity(current.value, frozenset({current})),
+        ],
+        optional_entities=[
+            _numbered_entity("tariff", number, reading) for number in _FURTHER_NUMBERS
+        ],
+    )
+
+
+EEP_A5_12_01 = _tariff_meter(
+    "01",
+    "electricity",
+    Observable.ENERGY,
+    _energy_resolver,
+    Observable.POWER,
+    _current_resolver("W"),
+)
+EEP_A5_12_02 = _tariff_meter(
+    "02",
+    "gas",
+    Observable.GAS_VOLUME,
+    _cumulative_resolver("m³"),
+    Observable.GAS_FLOW,
+    _current_resolver("L/s"),
+)
+EEP_A5_12_03 = _tariff_meter(
+    "03",
+    "water",
+    Observable.WATER_VOLUME,
+    _cumulative_resolver("m³"),
+    Observable.WATER_FLOW,
+    _current_resolver("L/s"),
+)

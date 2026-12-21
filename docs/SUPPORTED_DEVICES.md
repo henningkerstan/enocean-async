@@ -223,10 +223,10 @@ These entries cover any device implementing the given EEP.
 | A5-10-21 | Room operating panel – set point, humidity, temperature, set point mode, battery, user activity | `setpoint`, `humidity`, `temperature`, `battery_low` | — |
 | A5-10-22 | Room operating panel – temperature, set point, humidity, fan speed | `setpoint`, `humidity`, `temperature`, `fan_stage` | — |
 | A5-10-23 | Room operating panel – temperature, set point, humidity, fan speed, occupancy | `setpoint`, `humidity`, `temperature`, `fan_stage`, `occupancy` | — |
-| A5-12-00 | Automated meter reading (AMR), counter | `counter`, `counter_rate` | — |
-| A5-12-01 | Automated meter reading (AMR), electricity | `energy`, `power` | — |
-| A5-12-02 | Automated meter reading (AMR), gas | `gas_volume`, `gas_flow` | — |
-| A5-12-03 | Automated meter reading (AMR), water | `water_volume`, `water_flow` | — |
+| A5-12-00 | Automated meter reading (AMR), counter | `counter`, `counter_rate`; when reported: `ch2_counter` … `ch16_counter_rate` (30) | — |
+| A5-12-01 | Automated meter reading (AMR), electricity | `energy`, `power`; when reported: `tariff2_energy` … `tariff16_energy` (15) | — |
+| A5-12-02 | Automated meter reading (AMR), gas | `gas_volume`, `gas_flow`; when reported: `tariff2_gas_volume` … `tariff16_gas_volume` (15) | — |
+| A5-12-03 | Automated meter reading (AMR), water | `water_volume`, `water_flow`; when reported: `tariff2_water_volume` … `tariff16_water_volume` (15) | — |
 | A5-13-01 | Weather station | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain`, `daylight` | — |
 | A5-13-01.ELTAKO | Weather station (Eltako FWS61) | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain` | — |
 | A5-13-07 | Wind sensor | `wind_speed`, `wind_speed_maximum`, `wind_direction`, `battery_low` | — |

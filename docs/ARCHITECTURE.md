@@ -263,7 +263,7 @@ class DeviceSpec:
 - Three **metadata** entities (`rssi`, `last_seen`, `telegram_count`)
 - One **`sender_slot`** `CONFIG_ENUM` entity (options: `"auto"`, `"0"`–`"127"`, `"eurid"`). Setting this via `set_device_config(address, "sender_slot", value)` immediately updates `device.sender` and validates no collision with other devices.
 
-A device that reports a reading in a SIGNAL telegram (`semantics/signal.py`: `energy_level`, `backup_battery_level`, `harvester_energy`) gets the entity for it as well, placed before the metadata entities. No EEP says whether a device sends such telegrams, so this is the one case in which `entities` grows after `add_device()`: on the first report the gateway adds the entity to the device, fires `add_device_entity_added_callback` with the device address, the entity and the reading, and then emits the reading as an `Observation`. An application remembers the IDs of these entities and hands them to `add_device(..., signal_entities=...)` the next time, so that the entities exist from the start. After its reading was reported, a SIGNAL telegram of a registered device takes the path of every telegram: no EEP declares its RORG, so the EEP-message callbacks get an empty message, and `rssi`, `last_seen` and `telegram_count` follow from it. A device whose EEP the library does not know has no `DeviceSpec` and gets no such entity.
+A device that reports a reading in a SIGNAL telegram (`semantics/signal.py`: `energy_level`, `backup_battery_level`, `harvester_energy`) gets the entity for it as well, placed before the metadata entities. No EEP says whether a device sends such telegrams. Likewise, an EEP can declare `optional_entities`, which a device has only once it reports them, e.g. the further channels and tariffs of a meter (A5-12: `ch2_counter` … `ch16_counter`, `tariff2_energy` …), of which the profile does not say how many a device has. These are the two cases in which `entities` grows after `add_device()`: on the first report the gateway adds the entity to the device, fires `add_device_entity_added_callback` with the device address, the entity and the reading, and then emits the reading as an `Observation`. An application remembers the IDs of these entities and hands them to `add_device(..., additional_entities=...)` the next time, so that the entities exist from the start (`signal_entities=` is the deprecated name, which still works). After its reading was reported, a SIGNAL telegram of a registered device takes the path of every telegram: no EEP declares its RORG, so the EEP-message callbacks get an empty message, and `rssi`, `last_seen` and `telegram_count` follow from it. A device whose EEP the library does not know has no `DeviceSpec` and gets no such entity.
 
 `gateway_entities` holds entities that are **sourced from the gateway device** (observed/commanded via the gateway) but **rendered on the device's config page** by the integration. The gateway injects these based on device type:
 
@@ -466,7 +466,7 @@ At teach-in time the gateway uses `DeviceType.generic` to associate the taught-i
 
 **File:** `device.py`
 
-`Device` is a runtime object (created by `add_device()`) holding the device's address, `DeviceType` (EEP + optional manufacturer/model), name, instantiated `Observer` list, and `signal_entities`, the IDs of the entities for what it has reported in SIGNAL telegrams. Every incoming `EEPMessage` is forwarded to all observers. `Device.eep` is a convenience property returning `device_type.eep`.
+`Device` is a runtime object (created by `add_device()`) holding the device's address, `DeviceType` (EEP + optional manufacturer/model), name, instantiated `Observer` list, and `additional_entities`, the IDs of the entities it got because it reported them (SIGNAL readings and optional entities of its EEP; `signal_entities` is a deprecated alias). Every incoming `EEPMessage` is forwarded to all observers. `Device.eep` is a convenience property returning `device_type.eep`.
 
 ### 6. Gateway Layer
 
@@ -482,7 +482,7 @@ Layered callbacks for application code:
 - `add_new_device_callback` — first telegram seen from an unknown EURID (again, if the EURID was forgotten: only the last `MAX_KNOWN_SENDERS` unregistered senders are remembered)
 - `add_device_taught_in_callback` — fires after a device is successfully taught in and auto-registered, carrying `(address: EURID, eep: EEP)`
 - `add_signal_received_callback` — every received SIGNAL telegram (RORG `0xD0`) as a `SignalMessage`, from any sender
-- `add_device_entity_added_callback` — a registered device got an entity it did not have when it was added (a reading first reported in a SIGNAL telegram), carrying `(address, entity: Entity, observation: Observation)`
+- `add_device_entity_added_callback` — a registered device got an entity it did not have when it was added (a reading first reported in a SIGNAL telegram, or an optional entity of its EEP), carrying `(address, entity: Entity, observation: Observation)`
 
 `gateway.device_spec(address)` returns a `DeviceSpec` for one registered device. `gateway.device_specs` (property) returns `dict[EURID, DeviceSpec]` for all registered devices.
 
@@ -524,7 +524,7 @@ When the serial connection is lost unexpectedly, the gateway automatically attem
 
 ### Entities are physical things, declared in the EEP
 
-Each EEP statically declares its `Entity` list. Entities are physical real-world sub-units (push buttons, relay channels, cover motors, sensor elements). The EEP fully specifies what entities exist — including their observable types and accepted instructables — before any telegram arrives. The one exception are the entities for what a device reports about itself in SIGNAL telegrams, which belong to no EEP (see [DeviceSpec](#devicespec)).
+Each EEP statically declares its `Entity` list. Entities are physical real-world sub-units (push buttons, relay channels, cover motors, sensor elements). The EEP fully specifies what entities exist — including their observable types and accepted instructables — before any telegram arrives. The exceptions are the entities for what a device reports about itself in SIGNAL telegrams, which belong to no EEP, and the `optional_entities` of an EEP, e.g. the further channels of a meter: a device gets them when it first reports them (see [DeviceSpec](#devicespec)).
 
 ### Observable carries intrinsic metadata
 

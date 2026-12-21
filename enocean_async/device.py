@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Any
+import warnings
 
 from .address import DeviceAddress, SenderAddress
 from .eep.device_type import DeviceType
@@ -19,10 +20,20 @@ class Device:
     config: dict[str, Any] = field(default_factory=dict)
     """Per-device configuration values keyed by entity ID (e.g. ``"min_brightness": 20.0``).
     Populated from EEP spec defaults at registration time; updated via ``gateway.set_device_config()``."""
-    signal_entities: set[str] = field(default_factory=set)
-    """IDs of the entities for what the device has reported in SIGNAL telegrams (e.g.
-    ``"energy_level"``). Given at registration time, and grown by the gateway when the device
-    reports another one."""
+    additional_entities: set[str] = field(default_factory=set)
+    """IDs of the entities the device got because it reported them: readings in SIGNAL telegrams
+    (e.g. ``"energy_level"``) and the optional entities of its EEP (e.g. ``"ch2_counter"``). Given
+    at registration time, and grown by the gateway when the device reports another one."""
+
+    @property
+    def signal_entities(self) -> set[str]:
+        """Deprecated: use ``additional_entities``, which also holds the EEP's optional entities."""
+        warnings.warn(
+            "Device.signal_entities is deprecated; use Device.additional_entities.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.additional_entities
 
     @property
     def eep(self) -> EEP:

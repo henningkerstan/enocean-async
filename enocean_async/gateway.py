@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 import logging
 import time
 from typing import Any, Callable, cast
+import warnings
 
 import serialx
 
@@ -444,12 +445,14 @@ class Gateway:
         """Add a callback fired when a registered device gets an entity it did not have when it was added.
 
         That happens the first time a device reports a reading in a SIGNAL telegram, e.g. its
-        energy level: no EEP says whether a device sends one. The callback receives the device
-        address, the entity and the reading that made it known; ``device_spec(address)``
-        includes the entity from then on. The same reading is emitted as an Observation right
-        after, in the same iteration of the event loop: an application that sets its entity up
-        later takes the reading from this callback. Hand the ID of the entity to
-        ``add_device()`` the next time, so that the device has it from the start.
+        energy level (no EEP says whether a device sends one), or the first time it reports an
+        optional entity of its EEP, e.g. a further channel of a meter (``ch2_counter``). The
+        callback receives the device address, the entity and the reading that made it known;
+        ``device_spec(address)`` includes the entity from then on. The same reading is emitted as
+        an Observation right after, in the same iteration of the event loop: an application that
+        sets its entity up later takes the reading from this callback. Hand the ID of the entity
+        to ``add_device(additional_entities=...)`` the next time, so that the device has it from the
+        start.
         """
         self.__device_entity_added_callbacks.append(cb)
 
@@ -1075,6 +1078,7 @@ class Gateway:
         sender: SenderAddress | None = None,
         name: str | None = None,
         config: dict[str, Any] | None = None,
+        additional_entities: Iterable[str] | None = None,
         signal_entities: Iterable[str] | None = None,
     ) -> None:
         """Register a device with its DeviceType (EEP + optional manufacturer/model).
@@ -1087,22 +1091,37 @@ class Gateway:
             config: Per-device configuration values keyed by entity ID (e.g. ``{"min_brightness": 20.0}``).
                     Missing keys are filled from the config of the product (``DeviceType.config``), then from
                     the EEP spec's entity ``config_spec.default`` values.
-            signal_entities: IDs of the entities for what the device was seen to report in SIGNAL telegrams
-                    in an earlier run (e.g. ``["energy_level"]``, see ``add_device_entity_added_callback()``),
-                    so that it has them from the start. An ID this version does not know is ignored.
+            additional_entities: IDs of the entities the device got in an earlier run because it
+                    reported them (e.g. ``["energy_level", "ch2_counter"]``, see
+                    ``add_device_entity_added_callback()``), so that it has them from the start. An
+                    ID this version does not know is ignored.
+            signal_entities: Deprecated: use ``additional_entities``, which takes the same IDs and
+                    more.
         """
         if address in self.__devices:
             raise ValueError(f"Device {address} is already registered.")
 
-        requested_signal_entities = set(signal_entities or ())
-        if unknown := requested_signal_entities - SIGNAL_ENTITIES.keys():
-            # e.g. stored by a version which knew more of them: the device is still added
-            self._logger.warning(
-                f"Device {address}: unknown SIGNAL entities {sorted(unknown)}; ignoring them."
-            )
-
         eep = device_type.eep
         spec = EEP_SPECIFICATIONS.get(eep)
+
+        if signal_entities is not None:
+            warnings.warn(
+                "add_device(signal_entities=...) is deprecated; use additional_entities=...",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+        requested_additional_entities = {
+            *(additional_entities or ()),
+            *(signal_entities or ()),
+        }
+        known_additional_entities = SIGNAL_ENTITIES.keys() | {
+            entity.id for entity in (spec.optional_entities if spec else [])
+        }
+        if unknown := requested_additional_entities - known_additional_entities:
+            # e.g. stored by a version which knew more of them: the device is still added
+            self._logger.warning(
+                f"Device {address}: unknown additional entities {sorted(unknown)}; ignoring them."
+            )
 
         if sender is None and spec is not None and not spec.uses_addressed_sending:
             # A sender-addressed device reacts to every telegram from a sender it has learned, so it
@@ -1129,7 +1148,8 @@ class Gateway:
             device_type=device_type,
             name=name or str(address),
             sender=sender,
-            signal_entities=requested_signal_entities & SIGNAL_ENTITIES.keys(),
+            additional_entities=requested_additional_entities
+            & known_additional_entities,
         )
         self.__devices[address] = device
         self._logger.info(
@@ -1202,7 +1222,7 @@ class Gateway:
 
         The observers and config defaults depend on the EEP, so the device is set up anew as by
         ``add_device()``. It keeps its name, its sender, the config values which the new EEP
-        also has, and the entities for what it reported in SIGNAL telegrams.
+        also has, and the entities it got because it reported them, as far as the new EEP has them.
         """
         new_spec = EEP_SPECIFICATIONS.get(device_type.eep)
         config_ids = (
@@ -1211,6 +1231,14 @@ class Gateway:
             else set()
         )
         kept_config = {k: v for k, v in device.config.items() if k in config_ids}
+        optional_ids = {
+            e.id for e in (new_spec.optional_entities if new_spec is not None else [])
+        }
+        kept_additional = {
+            e
+            for e in device.additional_entities
+            if e in SIGNAL_ENTITIES or e in optional_ids
+        }
 
         for observer in device.capabilities:
             observer.stop()
@@ -1223,7 +1251,7 @@ class Gateway:
             sender=device.sender,
             name=device.name,
             config=kept_config or None,
-            signal_entities=device.signal_entities,
+            additional_entities=kept_additional,
         )
         return self.__devices[device.address]
 
@@ -1327,14 +1355,32 @@ class Gateway:
     def __on_observation(self, observation: Observation) -> None:
         """Internal callback forwarding observer Observations to registered callbacks.
 
-        An observation of an entity that the device's product does not have is dropped.
+        An observation of an entity that the device's product does not have is dropped. The first
+        observation of an optional entity of the EEP adds the entity to the device: the entity-added
+        callbacks get it before the observation is emitted.
         """
         device = self.__devices.get(observation.device)
-        if (
-            device is not None
-            and observation.entity in device.device_type.absent_entities
-        ):
+        if device is None:
+            self.__emit(self.__observation_callbacks, observation)
             return
+        if observation.entity in device.device_type.absent_entities:
+            return
+        spec = EEP_SPECIFICATIONS.get(device.eep)
+        if spec is not None and observation.entity not in device.additional_entities:
+            entity = next(
+                (e for e in spec.optional_entities if e.id == observation.entity), None
+            )
+            if entity is not None:
+                device.additional_entities.add(entity.id)
+                self._logger.info(
+                    f"Device {device.address} reports its {entity.id}; added the entity."
+                )
+                self.__emit(
+                    self.__device_entity_added_callbacks,
+                    device.address,
+                    entity,
+                    observation,
+                )
         self.__emit(self.__observation_callbacks, observation)
 
     def __emit_gateway_observation(
@@ -1512,7 +1558,8 @@ class Gateway:
         The DeviceSpec describes what observables and commands the device supports,
         allowing integrations (e.g. Home Assistant) to create entities at setup time
         without waiting for the first incoming telegram. Only the entities for what a device
-        reports in SIGNAL telegrams can come later, see ``add_device_entity_added_callback()``.
+        reports in SIGNAL telegrams and the optional entities of its EEP (e.g. the further
+        channels of a meter) can come later, see ``add_device_entity_added_callback()``.
         """
         device = self.__devices.get(address)
         if device is None:
@@ -1528,9 +1575,13 @@ class Gateway:
         signal_entities = [
             entity
             for entity_id, entity in SIGNAL_ENTITIES.items()
-            if entity_id in device.signal_entities
+            if entity_id in device.additional_entities
         ]
         extra_device = signal_entities + list(_METADATA_ENTITIES) + [sender_slot_entity]
+        # the optional entities of the EEP that the device has reported, like the others of the EEP
+        reported = [
+            e for e in spec.optional_entities if e.id in device.additional_entities
+        ]
         extra_gateway: list[Entity] = []
         if not spec.uses_addressed_sending and spec.learn_telegram_payload is None:
             extra_gateway = [_LEARNING_TOGGLE_ENTITY, _LEARNING_REMAINING_ENTITY]
@@ -1547,7 +1598,7 @@ class Gateway:
             and entity.id in product_config
             and _config_value_error(entity, product_config[entity.id]) is None
             else entity
-            for entity in spec.entities
+            for entity in [*spec.entities, *reported]
             # an entity of the EEP that its product does not have is no entity of the device
             if entity.id not in device.device_type.absent_entities
         ]
@@ -2090,8 +2141,8 @@ class Gateway:
                 timestamp=time.time(),
                 source=ObservationSource.TELEGRAM,
             )
-            if entity_id not in device.signal_entities:
-                device.signal_entities.add(entity_id)
+            if entity_id not in device.additional_entities:
+                device.additional_entities.add(entity_id)
                 self._logger.info(
                     f"Device {device.address} reports its {entity_id} in SIGNAL telegrams; added the entity."
                 )

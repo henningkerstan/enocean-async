@@ -295,7 +295,7 @@ async def test_each_kind_of_reading_adds_its_own_entity(
 async def test_entities_given_when_the_device_is_added_are_there_from_the_start(
     gateway: Gateway, module: FakeESP3Module
 ):
-    gateway.add_device(SENSOR, SENSOR_TYPE, signal_entities=["energy_level"])
+    gateway.add_device(SENSOR, SENSOR_TYPE, additional_entities=["energy_level"])
     listener = Listener(gateway)
     assert "energy_level" in entity_ids(gateway)
 
@@ -309,13 +309,23 @@ async def test_unknown_entity_given_when_the_device_is_added_is_ignored(
     gateway: Gateway, caplog: pytest.LogCaptureFixture
 ):
     gateway.add_device(
-        SENSOR, SENSOR_TYPE, signal_entities=["energy_level", "moon_phase"]
+        SENSOR, SENSOR_TYPE, additional_entities=["energy_level", "moon_phase"]
     )
 
-    assert gateway._Gateway__devices[SENSOR].signal_entities == {"energy_level"}
+    assert gateway._Gateway__devices[SENSOR].additional_entities == {"energy_level"}
     assert "moon_phase" not in entity_ids(gateway)
     assert "energy_level" in entity_ids(gateway)
     assert "moon_phase" in caplog.text
+
+
+async def test_signal_entities_still_work_but_are_deprecated(gateway: Gateway):
+    with pytest.deprecated_call(match="additional_entities"):
+        gateway.add_device(SENSOR, SENSOR_TYPE, signal_entities=["energy_level"])
+
+    assert "energy_level" in entity_ids(gateway)
+    device = gateway._Gateway__devices[SENSOR]
+    with pytest.deprecated_call(match="additional_entities"):
+        assert device.signal_entities == {"energy_level"}
 
 
 @pytest.mark.parametrize(

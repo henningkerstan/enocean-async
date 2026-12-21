@@ -315,9 +315,10 @@ def test_absent_entities_are_entities_of_the_profile():
     """A typo would hide nothing: every absent entity is one of the profile's, and none is a
     config entity, which add_device() and set_device_config() still take."""
     for device_type in DEVICE_TYPES.values():
+        spec = EEP_SPECIFICATIONS[device_type.eep]
         entities = {
             entity.id
-            for entity in EEP_SPECIFICATIONS[device_type.eep].entities
+            for entity in [*spec.entities, *spec.optional_entities]
             if entity.config_spec is None
         }
         assert device_type.absent_entities <= entities, device_type.id

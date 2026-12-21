@@ -54,6 +54,16 @@ def _entities_str(spec, absent: frozenset[str] = frozenset()) -> str:
     return ", ".join(parts)
 
 
+def _optional_str(spec, absent: frozenset[str] = frozenset()) -> str:
+    # the entities a device gets when it first reports them, e.g. the further channels of a meter
+    optional = [e.id for e in spec.optional_entities if e.id not in absent]
+    if not optional:
+        return ""
+    if len(optional) <= 2:
+        return "; when reported: " + ", ".join(f"`{e}`" for e in optional)
+    return f"; when reported: `{optional[0]}` … `{optional[-1]}` ({len(optional)})"
+
+
 def _instr_str(spec) -> str:
     keys = list(spec.encoders.keys())
     return ", ".join(f"`{k.value}`" for k in keys) if keys else "—"
@@ -72,7 +82,12 @@ with OUT.open("w", encoding="utf-8") as f:
     for dt in specific:
         mfr = dt.manufacturer.display_name  # type: ignore[union-attr]
         spec = EEP_SPECIFICATIONS.get(dt.eep)
-        entities = _entities_str(spec, dt.absent_entities) if spec else "—"
+        entities = (
+            _entities_str(spec, dt.absent_entities)
+            + _optional_str(spec, dt.absent_entities)
+            if spec
+            else "—"
+        )
         instr = _instr_str(spec) if spec else "—"
         f.write(
             f"| {mfr} | {dt.model} | {dt.eep} | {dt.description} | {entities} | {instr} |\n"
@@ -84,7 +99,7 @@ with OUT.open("w", encoding="utf-8") as f:
     f.write("|---|---|---|---|\n")
     for dt in generic:
         spec = EEP_SPECIFICATIONS.get(dt.eep)
-        entities = _entities_str(spec) if spec else "—"
+        entities = _entities_str(spec) + _optional_str(spec) if spec else "—"
         instr = _instr_str(spec) if spec else "—"
         f.write(f"| {dt.eep} | {dt.model} | {entities} | {instr} |\n")
 
