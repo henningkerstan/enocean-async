@@ -233,7 +233,7 @@
   "ELTAKO/FJ62NP": {"entities": ["backup_battery_level", "cover", "energy_level", "harvester_energy", "last_seen", "learn_telegram", "max_travel_time", "rssi", "sender_slot", "telegram_count"]},
   "ELTAKO/FKD": {"entities": ["backup_battery_level", "button", "energy_level", "harvester_energy", "hold_threshold", "last_seen", "release_timeout", "rssi", "sender_slot", "telegram_count"]},
   "ELTAKO/FKF65": {"entities": ["backup_battery_level", "button", "energy_level", "harvester_energy", "hold_threshold", "last_seen", "release_timeout", "rssi", "sender_slot", "telegram_count"]},
-  "ELTAKO/FKS-SV": {"entities": ["backup_battery_level", "climate", "energy_level", "harvester_energy", "last_seen", "rssi", "sender_slot", "telegram_count", "temperature", "valve_position", "valve_service"], "gateway_entities": ["learning_remaining", "learning_toggle"]},
+  "ELTAKO/FKS-SV": {"entities": ["backup_battery_level", "climate", "energy_level", "harvester_energy", "last_seen", "rssi", "sender_slot", "telegram_count", "temperature", "valve_position", "valve_service"]},
   "ELTAKO/FL62": {"entities": ["backup_battery_level", "energy_level", "harvester_energy", "last_seen", "learn_telegram", "rssi", "sender_slot", "switch", "telegram_count"]},
   "ELTAKO/FL62NP": {"entities": ["backup_battery_level", "energy_level", "harvester_energy", "last_seen", "learn_telegram", "rssi", "sender_slot", "switch", "telegram_count"]},
   "ELTAKO/FLC61NP": {"entities": ["backup_battery_level", "energy_level", "harvester_energy", "last_seen", "learn_telegram", "rssi", "sender_slot", "switch", "telegram_count"]},
