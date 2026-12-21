@@ -402,6 +402,8 @@ Every EEP gets a generic catalog entry automatically. Products that send it belo
 
 `docs/SUPPORTED_DEVICES.md` is generated from the catalog and the EEP specifications by the pre-commit hook (`python scripts/generate_list_of_devices.py`); never edit it by hand.
 
+The entity IDs of every device type are kept in `tests/entity_ids.json`, since integrations build unique IDs from them (Home Assistant: the device address and the entity ID). A new profile, device type or entity makes `tests/test_entity_ids.py` fail until you update the snapshot with `UPDATE_ENTITY_IDS=1 python -m pytest tests/test_entity_ids.py`. A released entity ID never changes: if the test reports a removed one, rename it back, unless the change is meant as a breaking one.
+
 ---
 
 ## 14. Verify
@@ -417,7 +419,7 @@ python -m pytest -q
 
 mypy refuses a function without full type annotations. Use `python -m pytest` rather than `pytest`, so that the tests import the code of the checkout you run them in.
 
-New EEPs are picked up by the parametrised profile smoke tests in `tests/test_eep_profile.py` as soon as they are registered in `EEP_SPECIFICATIONS`. Beyond these, add tests that fail without your change:
+New EEPs are picked up by the tests that run over every profile in `EEP_SPECIFICATIONS` as soon as they are registered, e.g. random telegrams of each profile in `tests/test_enum_values.py` and the units in `tests/test_observable_units.py`. Beyond these, add tests that fail without your change:
 
 - telegrams captured from a real device, if you have one (with its sender ID replaced), checked as the observations users get;
 - the boundaries of the fields, and the values the profile reserves for errors or out of range;
