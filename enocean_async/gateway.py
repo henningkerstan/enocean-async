@@ -18,6 +18,7 @@ from .eep.handler import EEPHandler
 from .eep.id import EEP
 from .eep.message import EEPMessage
 from .eep.profile import EEPSpecification
+from .protocol.erp1.duplicate_filter import DuplicateFilter
 from .protocol.erp1.fourbs import (
     FourBSLearnStatus,
     FourBSLearnType,
@@ -25,7 +26,7 @@ from .protocol.erp1.fourbs import (
     FourBSTeachInTelegram,
 )
 from .protocol.erp1.signal import SignalMessage
-from .protocol.erp1.telegram import RORG, ERP1Telegram, RepeaterCount
+from .protocol.erp1.telegram import RORG, ERP1Telegram
 from .protocol.erp1.ute import (
     EEPTeachInResponseMessageExpectation,
     UTEMessage,
@@ -367,17 +368,8 @@ class Gateway:
         # background tasks (teach-in response sends); tracked for clean cancellation on stop()
         self.__background_tasks: set[asyncio.Task] = set()
 
-        # echo filter: cache of recently sent ERP1 fingerprints (RORG + data + sender bytes)
-        # used to detect and drop our own packets echoed back by repeaters
-        self.__sent_erp1_cache: list[tuple[bytes, float]] = []
-        self.__sent_erp1_cache_ttl: float = 2.0
-        self.__sent_erp1_cache_max: int = 32
-
-        # repeat filter: cache of recently received original ERP1 fingerprints
-        # used to detect and drop repeated copies relayed by repeaters
-        self.__received_erp1_cache: list[tuple[bytes, float]] = []
-        self.__received_erp1_cache_ttl: float = 2.0
-        self.__received_erp1_cache_max: int = 64
+        # own telegrams echoed back and repeated copies relayed by repeaters are dropped
+        self.__duplicates = DuplicateFilter()
 
         self.auto_reconnect: bool = True
         """If True (default), automatically attempt to reconnect when the connection is lost. Set to False to disable reconnection entirely."""
@@ -845,7 +837,7 @@ class Gateway:
                 # send the frame
                 self.__transport.write(frame)
                 if packet.packet_type == ESP3PacketType.RADIO_ERP1:
-                    self.__cache_sent_erp1(packet.data[:-1])
+                    self.__duplicates.remember_sent(packet)
                     # counted only once actually written: a packet which cannot be serialized or a missing connection must not count
                     self.__erp1_sent += 1
                     self.__emit_gateway_observation(
@@ -1969,94 +1961,15 @@ class Gateway:
         if self.__send_future and not self.__send_future.done():
             self.__send_future.set_result(response)
 
-    @staticmethod
-    def __erp1_fingerprint(erp1: ERP1Telegram) -> bytes:
-        """Compute the echo fingerprint for an ERP1 telegram: RORG + data + sender.
-
-        Matches the fingerprint cached for a sent telegram (its ESP3 data without the status byte).
-        """
-        return bytes([erp1.rorg]) + erp1.telegram_data + bytes(erp1.sender.bytelist)
-
-    @classmethod
-    def __erp1_repeat_fingerprint(cls, erp1: ERP1Telegram) -> bytes:
-        """Compute the repeat-filter fingerprint for a received ERP1 telegram.
-
-        The echo fingerprint + the status byte without its repeater count: two RPS telegrams
-        may differ in the T21 and NU bits of the status only.
-        """
-        return cls.__erp1_fingerprint(erp1) + bytes([erp1.status & 0xF0])
-
-    @staticmethod
-    def __cache_fingerprint(
-        cache: list[tuple[bytes, float]],
-        fingerprint: bytes,
-        ttl: float,
-        max_size: int,
-    ) -> None:
-        """Append a fingerprint to a ring-buffer cache, pruning expired and excess entries."""
-        now = time.monotonic()
-        cutoff = now - ttl
-        cache[:] = [(fp, ts) for fp, ts in cache if ts > cutoff]
-        if len(cache) >= max_size:
-            cache.pop(0)
-        cache.append((fingerprint, now))
-
-    @staticmethod
-    def __fingerprint_in_cache(
-        cache: list[tuple[bytes, float]], fingerprint: bytes, ttl: float
-    ) -> bool:
-        """Return True if fingerprint is present in cache and not yet expired."""
-        cutoff = time.monotonic() - ttl
-        return any(fp == fingerprint and ts > cutoff for fp, ts in cache)
-
-    def __cache_sent_erp1(self, fingerprint: bytes) -> None:
-        """Add a sent ERP1 fingerprint to the echo-filter cache."""
-        self.__cache_fingerprint(
-            self.__sent_erp1_cache,
-            fingerprint,
-            self.__sent_erp1_cache_ttl,
-            self.__sent_erp1_cache_max,
-        )
-
-    def __is_own_echo(self, erp1: ERP1Telegram) -> bool:
-        """Return True if this telegram is an echo of a packet we sent recently."""
-        return self.__fingerprint_in_cache(
-            self.__sent_erp1_cache,
-            self.__erp1_fingerprint(erp1),
-            self.__sent_erp1_cache_ttl,
-        )
-
-    def __cache_received_erp1(self, erp1: ERP1Telegram) -> None:
-        """Cache an original received ERP1 telegram for repeat-filter tracking."""
-        self.__cache_fingerprint(
-            self.__received_erp1_cache,
-            self.__erp1_repeat_fingerprint(erp1),
-            self.__received_erp1_cache_ttl,
-            self.__received_erp1_cache_max,
-        )
-
-    def __is_repeated_copy(self, erp1: ERP1Telegram) -> bool:
-        """Return True if this telegram is a repeated copy of one we already processed."""
-        return self.__fingerprint_in_cache(
-            self.__received_erp1_cache,
-            self.__erp1_repeat_fingerprint(erp1),
-            self.__received_erp1_cache_ttl,
-        )
-
     def __process_erp1_telegram(self, erp1: ERP1Telegram) -> None:
         """Process a received ERP1 telegram. This includes emitting it to registered callbacks and further processing based on RORG and learning bit."""
-        if self.__is_own_echo(erp1):
+        if self.__duplicates.is_own_echo(erp1):
             self._logger.debug(
                 f"Received own packet echoed back by repeater; dropping: {erp1}"
             )
             return
 
-        if erp1.repeater_count in (
-            RepeaterCount.Original,
-            RepeaterCount.ShallNotBeRepeated,
-        ):
-            self.__cache_received_erp1(erp1)
-        elif self.__is_repeated_copy(erp1):
+        if self.__duplicates.is_repeated_copy(erp1):
             self._logger.debug(
                 f"Received repeated copy of already-processed telegram; dropping: {erp1}"
             )

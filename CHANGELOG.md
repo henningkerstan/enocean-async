@@ -11,6 +11,7 @@
 
 ### Internal / maintenance
 - **A snapshot of the entity IDs of every device type**: integrations build unique IDs from them (Home Assistant: the device address and the entity ID), so a renamed or removed entity ID orphans the entity there. `tests/test_entity_ids.py` compares the entity IDs a device of each type gets, including the entities every device has and those SIGNAL telegrams add, with `tests/entity_ids.json`, and lists what was removed and what was added. After a deliberate change, `UPDATE_ENTITY_IDS=1 python -m pytest tests/test_entity_ids.py` updates the snapshot; IMPLEMENT_EEP.md says so.
+- **The gateway is split into smaller parts, starting with the duplicate filter**: recognising own telegrams echoed by a repeater and repeated copies of received ones moved from `Gateway` into `DuplicateFilter` (`protocol/erp1/duplicate_filter.py`), unchanged, with tests of its time and size bounds. The public API of `Gateway` stays as it is.
 
 ## [0.21.0] — 2026-12-21
 
