@@ -666,6 +666,16 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("A5-12-01.ELTAKO.FASWZ"),
         "Wireless outdoor socket bidirectional energy meter",
     ),
+    _Eltako(
+        "FSS12",
+        EEP("A5-12-01.ELTAKO"),
+        "Wireless energy meter transmitter module",
+    ),
+    _Eltako(
+        "FWZ12-65A",
+        EEP("A5-12-01.ELTAKO"),
+        "Wireless single-phase energy meter",
+    ),
     # --- water
     _Eltako(
         "FSM60B",

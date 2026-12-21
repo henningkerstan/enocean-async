@@ -360,6 +360,53 @@ def test_captured_teach_in_of_a_faswz_names_a5_12_01_of_eltako():
     )
 
 
+# --- Eltako meters with a normal and an off-peak rate ---------------------------------------
+
+# Eltako's telegram document (T-12): DB0 0x09 / 0x19 readings in 0.1 kWh, 0x0C / 0x1C power in W,
+# and, named after the DSZ14(W)DRS of the same group, the serial number S-AABBCC in two telegrams
+# with DB0 0x8F (DB1 0x00: AA in DB3; DB1 0x01: BB in DB2, CC in DB3). The FSS12 sends both rates
+# (main catalogue 2027); the FWZ12-65A sends the off-peak rate only when wired the wrong way round.
+
+
+@pytest.mark.parametrize(
+    ("data", "entity", "observable", "value"),
+    [
+        pytest.param(
+            "00303909", "energy", Observable.ENERGY, 1_234_500.0, id="normal_rate"
+        ),
+        pytest.param(
+            "00303919",
+            "tariff2_energy",
+            Observable.ENERGY,
+            1_234_500.0,
+            id="off_peak_rate",
+        ),
+        pytest.param("0000640C", "power", Observable.POWER, 100.0, id="power_normal"),
+        pytest.param("0000641C", "power", Observable.POWER, 100.0, id="power_off_peak"),
+    ],
+)
+async def test_eltako_meter_reports_its_rates(
+    data: str, entity: str, observable: Observable, value: float
+):
+    observations = await observe(str(DEVICE_TYPES["ELTAKO/FSS12"].eep), data)
+
+    assert observations == {entity: (observable, pytest.approx(value))}
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param("1200008F", id="serial_number_first_digits"),
+        pytest.param("3456018F", id="serial_number_further_digits"),
+        pytest.param("00006429", id="another_tariff_reading"),
+        pytest.param("0000642C", id="another_tariff_power"),
+    ],
+)
+async def test_eltako_meter_reports_nothing_for_another_tariff(data: str):
+    assert decode("A5-12-01.ELTAKO", data) == {}
+    assert await observe("A5-12-01.ELTAKO", data) == {}
+
+
 # --- the gateway: a channel or tariff is an entity of the device from its first report -------
 
 METER = EURID("01:02:03:05")
@@ -453,3 +500,49 @@ async def test_faswz_reports_its_delivered_energy_on_an_entity_it_has(
 
     assert listener.events == [("observed", "delivered_energy")]
     assert "tariff2_energy" not in entity_ids(gateway)
+
+
+async def test_eltako_meter_gets_its_off_peak_reading_when_it_first_reports_it(
+    gateway: Gateway, module: FakeESP3Module
+):
+    gateway.add_device(METER, DEVICE_TYPES["ELTAKO/FWZ12-65A"])
+    listener = Listener(gateway)
+    assert "tariff2_energy" not in entity_ids(gateway)
+
+    module.receive(meter_telegram("1200008F"))  # serial number: nothing
+    module.receive(meter_telegram("00303919"))  # off-peak rate
+    await settle()
+
+    assert listener.events == [
+        ("added", "tariff2_energy", "tariff2_energy"),
+        ("observed", "tariff2_energy"),
+    ]
+
+
+# the teach-in of an Eltako meter at power-up, captured from a FASWZ-16A
+ELTAKO_METER_TEACH_IN = "48080D80"
+
+
+async def test_an_eltako_meter_that_teaches_in_gets_the_eltako_variant(
+    learning_gateway: Gateway, module: FakeESP3Module
+):
+    module.receive(meter_telegram(ELTAKO_METER_TEACH_IN))
+    await settle()
+
+    assert learning_gateway.device_spec(METER).device_type.eep == EEP("A5-12-01.ELTAKO")
+
+
+async def test_a_generic_eltako_meter_that_teaches_in_again_keeps_its_entities(
+    learning_gateway: Gateway, module: FakeESP3Module
+):
+    learning_gateway.add_device(METER, DEVICE_TYPES["EEP/A5-12-01"])
+    before = entity_ids(learning_gateway)
+
+    module.receive(meter_telegram(ELTAKO_METER_TEACH_IN))
+    await settle()
+
+    assert learning_gateway.device_spec(METER).device_type.eep == EEP("A5-12-01.ELTAKO")
+    assert {"energy", "power"} <= entity_ids(learning_gateway) and {
+        "energy",
+        "power",
+    } <= before
