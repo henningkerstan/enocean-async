@@ -7,7 +7,7 @@
 - **Entities a device gets when it first reports them, for EEPs too**: `EEPSpecification.optional_entities` declares entities a device of the EEP has only once it reports them, such as the further channels of a meter. The gateway adds such an entity at its first observation and tells `add_device_entity_added_callback()`, as it did for the readings of SIGNAL telegrams; `device_spec()` includes it from then on. `add_device()` takes the IDs of all these entities with the new `additional_entities`, and `Device.additional_entities` holds them.
 
 ### Deprecations
-- **`add_device(signal_entities=...)` and `Device.signal_entities`**: use `additional_entities`, which takes the same IDs and the optional entities of the EEP. The old names still work and raise a `DeprecationWarning`; they will be removed with the next release that has breaking changes, at the latest in 1.0.
+- **`add_device(signal_entities=...)` and `Device.signal_entities`**: use `additional_entities`, which takes the same IDs and the optional entities of the EEP. The old names still work and raise a `DeprecationWarning`; they will be removed in the release after 0.22.0, at the latest in 1.0.
 
 ### Internal / maintenance
 - **A snapshot of the entity IDs of every device type**: integrations build unique IDs from them (Home Assistant: the device address and the entity ID), so a renamed or removed entity ID orphans the entity there. `tests/test_entity_ids.py` compares the entity IDs a device of each type gets, including the entities every device has and those SIGNAL telegrams add, with `tests/entity_ids.json`, and lists what was removed and what was added. After a deliberate change, `UPDATE_ENTITY_IDS=1 python -m pytest tests/test_entity_ids.py` updates the snapshot; IMPLEMENT_EEP.md says so.
