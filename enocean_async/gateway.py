@@ -625,7 +625,7 @@ class Gateway:
     def __stop_observers(self) -> None:
         """Stop the observers of all devices: their timers end and report nothing any more."""
         for device in self.__devices.values():
-            for observer in device.capabilities:
+            for observer in device.observers:
                 observer.stop()
 
     def is_valid_sender(self, sender: SenderAddress) -> bool:
@@ -1144,17 +1144,17 @@ class Gateway:
             return
 
         cb = self.__on_observation
-        capabilities: list[Observer] = [
+        observers: list[Observer] = [
             MetaDataObserver(device_address=address, on_observation=cb)
         ]
         for factory in eep_spec.observers:
-            capabilities.append(factory(address, cb))
+            observers.append(factory(address, cb))
 
-        device.capabilities = capabilities
-        for capability in capabilities:
-            capability.apply_config(device.config)
+        device.observers = observers
+        for observer in observers:
+            observer.apply_config(device.config)
         self._logger.debug(
-            f"Initialized device {address} with {len(device.capabilities)} capabilities"
+            f"Initialized device {address} with {len(device.observers)} observers"
         )
 
     def __change_device_type(self, device: Device, device_type: DeviceType) -> Device:
@@ -1180,7 +1180,7 @@ class Gateway:
             if e in SIGNAL_ENTITIES or e in optional_ids
         }
 
-        for observer in device.capabilities:
+        for observer in device.observers:
             observer.stop()
         del self.__devices[device.address]
         self.__answers.pop(device.address, None)
@@ -1237,8 +1237,8 @@ class Gateway:
                 f"Device {address}: sender_slot changed to {value!r} → sender={new_sender}"
             )
         device.config[entity_id] = value
-        for capability in device.capabilities:
-            capability.apply_config(device.config)
+        for observer in device.observers:
+            observer.apply_config(device.config)
 
     @property
     def __has_eurid_sender(self) -> bool:
@@ -1492,7 +1492,7 @@ class Gateway:
     def remove_device(self, address: DeviceAddress) -> None:
         """Deregister a device by its sender address (EURID). This removes the device from the registry of known devices, so that incoming messages from this address will no longer be recognized as coming from a known device and will not be decoded as EEP messages."""
         if address in self.__devices:
-            for observer in self.__devices[address].capabilities:
+            for observer in self.__devices[address].observers:
                 observer.stop()
             del self.__devices[address]
             self.__answers.pop(address, None)
@@ -2073,16 +2073,16 @@ class Gateway:
         self._logger.debug(
             f"ERP1 telegram successfully decoded to EEP message: {eep_message}"
         )
-        for capability in sender_device.capabilities:
+        for observer in sender_device.observers:
             try:
-                capability.decode(eep_message)
+                observer.decode(eep_message)
             except Exception as e:
                 self._logger.debug(
-                    f"Failed to decode EEP message {eep_message} using capability {capability}: {e}"
+                    f"Failed to decode EEP message {eep_message} using observer {observer}: {e}"
                 )
                 self.__emit(
                     self.__parsing_failed_callbacks,
-                    f"Failed to decode EEP message {eep_message} using capability {capability}: {e}",
+                    f"Failed to decode EEP message {eep_message} using observer {observer}: {e}",
                 )
 
     async def __send_telegram(

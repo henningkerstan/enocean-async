@@ -1,4 +1,4 @@
-"""Stable semantic observable constants shared across capabilities and EEP definitions."""
+"""Stable semantic observable constants shared across observers and EEP definitions."""
 
 from enum import Enum
 
