@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.21.1-dev0] — 2026-12-21
+## [0.22.0-dev0] — 2026-12-21
 
 ### New features
 - **A5-12 meters report every channel and tariff, each on an entity of its own**: a meter sends a reading for each of its measurement channels (A5-12-00) or tariffs (A5-12-01 to 03), 0 to 15, but only channel or tariff 0 was reported; the others were dropped, as they would have overwritten it. Channel or tariff 0 keeps its entity (`counter`, `energy`, `gas_volume`, `water_volume`); each other one is an entity of its own, numbered from 1 like the channels of other profiles: raw channel 1 is `ch2_counter` and `ch2_counter_rate`, raw tariff 1 is `tariff2_energy`, `tariff2_gas_volume` or `tariff2_water_volume`. The profile does not say how many channels or tariffs a meter has, so a device gets such an entity when it first reports it (see the next entry). The current value of a tariff meter stays one entity (`power`, `gas_flow`, `water_flow`), as the value of the active tariff. `EEPMessage.values` now has the reading of every channel and tariff, not only of 0. The Eltako FASWZ-16A uses its tariff bit for the direction, so its tariff 1 is the energy it delivered: it gets no tariff entities, and its delivered energy is left to an Eltako variant of A5-12-01.
