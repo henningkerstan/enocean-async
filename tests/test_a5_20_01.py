@@ -12,7 +12,7 @@ from enocean_async import (
     SetValveService,
     SetValveSetpoint,
 )
-from enocean_async.eep import EEP_SPECIFICATIONS
+from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.device_type import DeviceType
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
@@ -435,6 +435,16 @@ async def test_captured_teach_in_is_answered_and_commands_come_from_that_sender(
         str(VALVE),
         "32000008",
     )
+
+
+async def test_captured_teach_in_keeps_the_fks_sv_of_the_catalog(learning, module):
+    """The FKS-SV teaches in with the manufacturer ID 0x062, not Eltako's: the product stays."""
+    learning.add_device(VALVE, DEVICE_TYPES["ELTAKO/FKS-SV"])
+
+    await receive(module, TEACH_IN)
+
+    assert learning.device_spec(VALVE).device_type.id == "ELTAKO/FKS-SV"
+    assert [data for _, _, data in sent(module)] == ["800862f0"]
 
 
 async def test_teach_in_of_a_registered_valve_is_answered_with_its_sender(

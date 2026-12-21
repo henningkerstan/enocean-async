@@ -48,6 +48,7 @@ These entries represent known physical products.
 | Eltako | FJ62NP | A5-3F-7F.ELTAKO.FSB | Wireless shading element and roller shutter actuator, 1+1 NO contact 4A | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
 | Eltako | FKD | F6-01-01 | Wireless bell pushbutton without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FKF65 | F6-01-01 | Key card switch in E-Design65; inserting a card presses the push button, removing it releases it | `button`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FKS-SV | A5-20-01 | Wireless small actuator Smart Valve for radiators, without battery and wire | `valve_position`, `temperature`, `climate`, `valve_service` | `set_valve_position`, `set_valve_setpoint`, `set_valve_service` |
 | Eltako | FL62 | A5-38-08.ELTAKO.FSR | Wireless light actuator, 1 NO contact 10A | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FL62NP | A5-38-08.ELTAKO.FSR | Wireless light actuator, 1 NO contact 10A | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FLC61NP | A5-38-08.ELTAKO.FSR | Wireless actuator light controller | `switch`, `learn_telegram` | `central_switch` |
