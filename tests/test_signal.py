@@ -318,16 +318,6 @@ async def test_unknown_entity_given_when_the_device_is_added_is_ignored(
     assert "moon_phase" in caplog.text
 
 
-async def test_signal_entities_still_work_but_are_deprecated(gateway: Gateway):
-    with pytest.deprecated_call(match="additional_entities"):
-        gateway.add_device(SENSOR, SENSOR_TYPE, signal_entities=["energy_level"])
-
-    assert "energy_level" in entity_ids(gateway)
-    device = gateway._Gateway__devices[SENSOR]
-    with pytest.deprecated_call(match="additional_entities"):
-        assert device.signal_entities == {"energy_level"}
-
-
 @pytest.mark.parametrize(
     "data",
     [

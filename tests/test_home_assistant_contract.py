@@ -421,20 +421,6 @@ async def test_added_device_has_a_spec_until_it_is_removed(gateway: Gateway) -> 
     assert gateway.device_specs == {}
 
 
-async def test_device_is_added_with_its_signal_entities(gateway: Gateway) -> None:
-    """A subentry stores the entities a device got from SIGNAL telegrams, and passes them on.
-
-    ``signal_entities`` is deprecated in favour of ``additional_entities``, but still works."""
-    with pytest.deprecated_call():
-        gateway.add_device(
-            DEVICE, DEVICE_TYPES["EEP/D2-14-41"], signal_entities=["energy_level"]
-        )
-
-    spec = gateway.device_spec(DEVICE)
-    assert spec is not None
-    assert "energy_level" in [e.id for e in spec.entities]
-
-
 async def test_device_is_added_with_its_additional_entities(gateway: Gateway) -> None:
     """A subentry stores every entity a device got because it reported it, and passes them on."""
     gateway.add_device(

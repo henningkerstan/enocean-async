@@ -4,7 +4,6 @@ from dataclasses import dataclass, replace
 import logging
 import time
 from typing import Any, Callable, cast
-import warnings
 
 import serialx
 
@@ -1071,7 +1070,6 @@ class Gateway:
         name: str | None = None,
         config: dict[str, Any] | None = None,
         additional_entities: Iterable[str] | None = None,
-        signal_entities: Iterable[str] | None = None,
     ) -> None:
         """Register a device with its DeviceType (EEP + optional manufacturer/model).
 
@@ -1087,8 +1085,6 @@ class Gateway:
                     reported them (e.g. ``["energy_level", "ch2_counter"]``, see
                     ``add_device_entity_added_callback()``), so that it has them from the start. An
                     ID this version does not know is ignored.
-            signal_entities: Deprecated: use ``additional_entities``, which takes the same IDs and
-                    more.
         """
         if address in self.__devices:
             raise ValueError(f"Device {address} is already registered.")
@@ -1096,16 +1092,7 @@ class Gateway:
         eep = device_type.eep
         spec = EEP_SPECIFICATIONS.get(eep)
 
-        if signal_entities is not None:
-            warnings.warn(
-                "add_device(signal_entities=...) is deprecated; use additional_entities=...",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-        requested_additional_entities = {
-            *(additional_entities or ()),
-            *(signal_entities or ()),
-        }
+        requested_additional_entities = set(additional_entities or ())
         known_additional_entities = SIGNAL_ENTITIES.keys() | {
             entity.id for entity in (spec.optional_entities if spec else [])
         }
