@@ -535,14 +535,15 @@ async def test_an_eltako_meter_that_teaches_in_gets_the_eltako_variant(
 async def test_a_generic_eltako_meter_that_teaches_in_again_keeps_its_entities(
     learning_gateway: Gateway, module: FakeESP3Module
 ):
-    learning_gateway.add_device(METER, DEVICE_TYPES["EEP/A5-12-01"])
+    """Also the off-peak reading it has reported: the variant has it under the same entity ID."""
+    learning_gateway.add_device(
+        METER, DEVICE_TYPES["EEP/A5-12-01"], additional_entities=["tariff2_energy"]
+    )
     before = entity_ids(learning_gateway)
 
     module.receive(meter_telegram(ELTAKO_METER_TEACH_IN))
     await settle()
 
     assert learning_gateway.device_spec(METER).device_type.eep == EEP("A5-12-01.ELTAKO")
-    assert {"energy", "power"} <= entity_ids(learning_gateway) and {
-        "energy",
-        "power",
-    } <= before
+    assert "tariff2_energy" in before
+    assert entity_ids(learning_gateway) == before

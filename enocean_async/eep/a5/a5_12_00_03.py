@@ -311,7 +311,7 @@ def _eltako_power_resolver(
 
 EEP_A5_12_01_ELTAKO = SimpleProfileSpecification(
     eep=EEP("A5-12-01.ELTAKO"),
-    name="Automated meter reading (AMR), electricity (Eltako FWZ12, FSS12)",
+    name="Automated meter reading (AMR), electricity (Eltako)",
     datafields=_eltako_datafields(
         {0: "Normal rate", 1: "Off-peak rate"}, "Rate (tariff info)"
     ),
