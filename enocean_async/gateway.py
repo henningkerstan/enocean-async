@@ -1572,12 +1572,12 @@ class Gateway:
             if self.__has_eurid_sender
             else _SENDER_SLOT_ENTITY_NO_EURID
         )
-        signal_entities = [
+        signal_readings = [
             entity
             for entity_id, entity in SIGNAL_ENTITIES.items()
             if entity_id in device.additional_entities
         ]
-        extra_device = signal_entities + list(_METADATA_ENTITIES) + [sender_slot_entity]
+        extra_device = signal_readings + list(_METADATA_ENTITIES) + [sender_slot_entity]
         # the optional entities of the EEP that the device has reported, like the others of the EEP
         reported = [
             e for e in spec.optional_entities if e.id in device.additional_entities
