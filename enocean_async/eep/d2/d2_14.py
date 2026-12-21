@@ -12,11 +12,13 @@ Reference: EnOcean Equipment Profiles (EEP), D2-14-41, and the EEP proposal D2-1
 (version 0.2 of 2018-04-25) in the EEP viewer of the EnOcean Alliance. The EnOcean STM 550
 sends D2-14-41 as delivered and D2-14-40 when set to it by NFC.
 
-The acceleration status tells whether the change of the acceleration exceeds a threshold that is
-set in the device (by NFC): the STM 550 manual lists it as "above / below threshold", like the
-vibration detector of A5-14-05 that the same sensor can send instead. A telegram that only
-reports periodically ("periodic update") is below the thresholds. So it is ``vibration``: True
-for either threshold; which one stays in ``decoded``.
+The acceleration status tells whether the change of the acceleration exceeded a threshold that is
+set in the device (by NFC) since the previous telegram: the STM 550 manual lists it as "above /
+below threshold", like the vibration detector of A5-14-05 that the same sensor can send instead.
+It is not the reason for the telegram: an Eltako FMS55ESB turned over between two telegrams sent
+none of its own, and its next regular telegram said "threshold 1 exceeded". So it is
+``vibration``: True for either threshold, False for "periodic update" (none exceeded); which
+threshold stays in ``decoded``.
 
 Telegram layout (9 data bytes = 72 bits):
 ┌──────┬─────────┬──────────────────────────────────────────────────────────────┐
