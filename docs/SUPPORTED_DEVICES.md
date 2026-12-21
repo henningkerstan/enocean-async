@@ -96,6 +96,7 @@ These entries represent known physical products.
 | Eltako | FSR61/8 | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FSR61LN | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FSR61NP | A5-38-08.ELTAKO.FSR | Wireless actuator impulse switch with integrated relay function | `switch`, `learn_telegram` | `central_switch` |
+| Eltako | FSS12 | A5-12-01.ELTAKO | Wireless energy meter transmitter module | `energy`, `power`; when reported: `tariff2_energy` | — |
 | Eltako | FSSG | F6-02-01.ELTAKO.FSSG | Wireless socket signal generator with confirmation telegrams of its alarm readiness and relay state | `alarm_armed`, `relay` | — |
 | Eltako | FSUD | A5-38-08.ELTAKO.FSUD | Wireless actuator socket universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
 | Eltako | FT4F | F6-02-01 | Wireless flat pushbutton without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
@@ -119,6 +120,7 @@ These entries represent known physical products.
 | Eltako | FUD71L/1200W | A5-38-08.ELTAKO | Wireless actuator universal dimmer switch | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
 | Eltako | FWS61 | A5-13-01.ELTAKO | Wireless weather data transmitter module | `dawn`, `sun_west`, `sun_south`, `sun_east`, `temperature`, `wind_speed`, `rain` | — |
 | Eltako | FWS81 | F6-05-01.ELTAKO | Wireless water sensor with swelling discs | `water_detected` | — |
+| Eltako | FWZ12-65A | A5-12-01.ELTAKO | Wireless single-phase energy meter | `energy`, `power`; when reported: `tariff2_energy` | — |
 | Eltako | FZS65 | F6-02-01 | Wireless pull switch in E-Design65; pulling the handle is button a0, letting go releases it | `a0`, `hold_threshold`, `release_timeout` | — |
 | Eltako | mTronic | A5-14-0A | Wireless window multisensor in the rebate with battery; its burglary alarm is reported as vibration | `supply_voltage`, `window_state`, `vibration` | — |
 | EnOcean GmbH | STM550 | D2-14-41 | Indoor multisensor with temperature, humidity, illumination, XYZ acceleration and window contact | `temperature`, `humidity`, `illumination`, `acceleration_status`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
@@ -225,6 +227,7 @@ These entries cover any device implementing the given EEP.
 | A5-10-23 | Room operating panel – temperature, set point, humidity, fan speed, occupancy | `setpoint`, `humidity`, `temperature`, `fan_stage`, `occupancy` | — |
 | A5-12-00 | Automated meter reading (AMR), counter | `counter`, `counter_rate`; when reported: `ch2_counter` … `ch16_counter_rate` (30) | — |
 | A5-12-01 | Automated meter reading (AMR), electricity | `energy`, `power`; when reported: `tariff2_energy` … `tariff16_energy` (15) | — |
+| A5-12-01.ELTAKO | Automated meter reading (AMR), electricity (Eltako FWZ12, FSS12) | `energy`, `power`; when reported: `tariff2_energy` | — |
 | A5-12-01.ELTAKO.FASWZ | Automated meter reading (AMR), electricity, consumption and delivery (Eltako FASWZ) | `energy`, `delivered_energy`, `power` | — |
 | A5-12-02 | Automated meter reading (AMR), gas | `gas_volume`, `gas_flow`; when reported: `tariff2_gas_volume` … `tariff16_gas_volume` (15) | — |
 | A5-12-03 | Automated meter reading (AMR), water | `water_volume`, `water_flow`; when reported: `tariff2_water_volume` … `tariff16_water_volume` (15) | — |
