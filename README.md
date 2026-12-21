@@ -65,12 +65,15 @@ gateway.add_device(address=EURID("01:23:45:67"), device_type=nodon_shutter)
 
 `DeviceType.generic(eep)` raises `KeyError` for unsupported EEPs; it never returns a specific product, which can only be chosen by its ID. `DEVICE_TYPES` is a `dict[str, DeviceType]` keyed by `DeviceType.id`, containing generic entries (one per supported EEP, `manufacturer=None`) and manufacturer-specific entries (known physical products). Each `DeviceType` has a stable `id` string in `NAMESPACE/CODE` format (e.g. `"EEP/D2-05-00"`, `"NODON/SIN-2-RS-01"`).
 
-#### Readings a device reports about itself
-Beside the telegrams of its EEP, a device may send SIGNAL telegrams, e.g. with its energy level. No EEP says whether a device does, so a device gets such an entity the first time it reports the reading:
+#### Entities a device gets when it first reports them
+Most entities come with the EEP, but for some the profile cannot say whether a device has them. A device gets such an entity the first time it reports it:
+
+- readings in SIGNAL telegrams, e.g. the energy level: no EEP says whether a device sends them (table below);
+- the further channels and tariffs of a meter (A5-12): the profile does not say how many a meter has. Channel or tariff 0 is the entity named after the observable (`counter`, `energy`, `gas_volume`, `water_volume`); the others are numbered from 1 like the channels of other profiles: raw channel 1 is `ch2_counter` (and `ch2_counter_rate`), raw tariff 1 is `tariff2_energy`.
 
 ```python
 def on_entity_added(address, entity, observation):
-    # e.g. entity.id == "energy_level"; device_spec(address) has it from now on.
+    # e.g. entity.id == "energy_level" or "ch2_counter"; device_spec(address) has it from now on.
     # observation is the reading that made it known; it is also emitted as an
     # Observation right after, which may be before your entity exists
     remember(address, entity.id)  # your own storage
@@ -79,7 +82,7 @@ gateway.add_device_entity_added_callback(on_entity_added)
 
 # after a restart, hand the remembered IDs back, so the device has these entities from the start
 gateway.add_device(address=EURID("01:23:45:67"), device_type=nodon_shutter,
-                   signal_entities=["energy_level"])
+                   additional_entities=["energy_level"])
 ```
 
 | Entity | Reading | From SIGNAL message |
@@ -212,7 +215,7 @@ enocean-async talks to EnOcean devices over the radio, through an EnOcean module
 - ESP2 modules (e.g. Eltako FAM-USB): receiving and sending RPS, 1BS and 4BS telegrams, receiving VLD, UTE and SIGNAL telegrams the module passes, base ID and firmware version retrieval (see [ESP2 modules](#esp2-modules))
 - Full send pipeline: typed `Instruction` → `EEPHandler.encode()` → ERP1 → ESP3 → serial
 - Device registration with per-device EEP and observer instantiation
-- SIGNAL telegrams: energy level, backup battery level and energy delivery of the harvester, as entities a device gets when it first reports them (see [Readings a device reports about itself](#readings-a-device-reports-about-itself))
+- SIGNAL telegrams: energy level, backup battery level and energy delivery of the harvester, as entities a device gets when it first reports them (see [Entities a device gets when it first reports them](#entities-a-device-gets-when-it-first-reports-them))
 - Learning mode: UTE and 4BS-with-profile teach-in (auto-response, device registration, sender pool allocation); UTE and 4BS re-teach-in with EEP change supported; focused learning mode (restricted to one device address)
 - Outbound learn telegram (`LearnTelegram`) for Eltako-style sender-addressed actuators
 - `DeviceTaughtInCallback` with device address + EEP on successful teach-in

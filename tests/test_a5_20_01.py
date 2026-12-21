@@ -1,6 +1,6 @@
 """Tests for A5-20-01 (battery powered valve actuator): status, command, and the answer on receipt."""
 
-from fake_esp3 import FakeESP3Module, install, settle
+from fake_esp3 import FakeESP3Module, settle
 import pytest
 
 from enocean_async import (
@@ -248,17 +248,10 @@ def test_profile_listens_only_after_sending():
 
 
 @pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
+def gateway(gateway: Gateway) -> Gateway:
+    """The shared gateway, with the valve."""
     gateway.add_device(VALVE, DeviceType.generic(A5_20_01), sender=SENDER)
-    yield gateway
-    await gateway.stop()
+    return gateway
 
 
 @pytest.fixture

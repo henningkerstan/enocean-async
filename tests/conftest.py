@@ -1,16 +1,47 @@
 """Shared fixtures for the enocean-async test suite.
 
 All fixtures are session- or function-scoped and kept deliberately small so
-that individual test modules can compose them freely.
+that individual test modules can compose them freely. A test module that only
+adds to a fixture (devices, a module setting) may override it by its name and build
+on the shared one, e.g. ``def gateway(gateway): gateway.add_device(...)``.
 """
 
+from fake_esp3 import FakeESP3Module, install
 import pytest
 
+from enocean_async import Gateway
 from enocean_async.address import EURID, BaseAddress
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 from enocean_async.protocol.esp3.packet import SYNC_BYTE, crc8
 from enocean_async.semantics.observation import Observation
+
+# ---------------------------------------------------------------------------
+# A gateway on a fake ESP3 module
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
+    """A fake ESP3 module in place of the serial port."""
+    return install(monkeypatch)
+
+
+@pytest.fixture
+async def gateway(module: FakeESP3Module):
+    """A gateway started on the fake module, without reconnecting."""
+    gateway = Gateway("/dev/null")
+    await gateway.start(auto_reconnect=False)
+    yield gateway
+    await gateway.stop()
+
+
+@pytest.fixture
+async def learning_gateway(gateway: Gateway) -> Gateway:
+    """The gateway, learning: it teaches in devices that send a teach-in telegram."""
+    await gateway.start_learning(timeout=5)
+    return gateway
+
 
 # ---------------------------------------------------------------------------
 # Address fixtures

@@ -5,7 +5,7 @@ A5-38-08 and D2-05, and Eltako's telegram descriptions for
 the Eltako variants.
 """
 
-from fake_esp3 import FakeESP3Module, install
+from fake_esp3 import FakeESP3Module
 import pytest
 
 from enocean_async import EEP, EURID, DeviceType, Gateway
@@ -31,19 +31,6 @@ from enocean_async.semantics.instructions.switch import (
 )
 
 DEVICE = EURID("01:23:45:67")
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    yield gateway
-    await gateway.stop()
 
 
 async def sent(

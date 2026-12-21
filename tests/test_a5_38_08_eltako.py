@@ -2,10 +2,10 @@
 
 import asyncio
 
-from fake_esp3 import FakeESP3Module, install, settle
+from fake_esp3 import settle
 import pytest
 
-from enocean_async import EEP, EURID, Gateway, LearnTelegram, Observable, Observation
+from enocean_async import EEP, EURID, LearnTelegram, Observable, Observation
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
@@ -215,19 +215,6 @@ def test_captured_teach_in_of_the_twilight_switch_names_a5_38_08():
 
 
 # --- at the gateway -----------------------------------------------------------------------
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    yield gateway
-    await gateway.stop()
 
 
 async def test_relay_is_taught_in_switched_and_confirms(gateway, module):

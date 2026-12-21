@@ -327,6 +327,8 @@ observers=[
 
 `MetaDataObserver` (RSSI, last_seen, telegram_count) is always prepended automatically by the gateway — do not add it yourself.
 
+An entity whose existence the profile leaves open, e.g. a further channel of a meter (A5-12: up to 16, but the profile does not say how many a device has), goes into `optional_entities` instead of `entities`: a device gets it when the first observation of it arrives, and the gateway tells the application through `add_device_entity_added_callback()`. The observer names it from a field with `entity_id_field` (see `a5_12_00_03.py`). Declare entities a device always has in `entities`, even if it reports them rarely.
+
 ---
 
 ## 11. Config entities (per-device configuration)

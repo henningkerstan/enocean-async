@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Callable
 import time
 
-from fake_esp3 import MODULE_EURID, FakeESP3Module, install, settle
+from fake_esp3 import MODULE_EURID, FakeESP3Module, settle
 import pytest
 
 from enocean_async import (
@@ -25,9 +25,10 @@ SENSOR = EURID("01:23:45:67")
 
 
 @pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
+def module(module: FakeESP3Module, monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
+    """The shared fake module, with a short delay before reconnecting."""
     monkeypatch.setattr("enocean_async.gateway._RECONNECT_FIRST_DELAY", 0.01)
-    return install(monkeypatch)
+    return module
 
 
 @pytest.fixture

@@ -1,8 +1,11 @@
 """Tests for A5-12 (automated meter reading)."""
 
+import asyncio
+
+from fake_esp3 import FakeESP3Module, settle
 import pytest
 
-from enocean_async import EEP, EURID, Observable
+from enocean_async import EEP, EURID, Gateway, Observable, Observation
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
@@ -38,18 +41,6 @@ def test_a5_12_01_cumulative_value_is_in_kwh(data: str, energy: float):
     values = decode("A5-12-01", data)
 
     assert values == {Observable.ENERGY: (energy, "Wh")}
-
-
-@pytest.mark.parametrize(
-    "data",
-    [
-        pytest.param("00006419", id="tariff_1"),
-        pytest.param("000064F9", id="tariff_15"),
-    ],
-)
-def test_a5_12_01_reading_of_another_tariff_is_not_the_energy(data: str):
-    """A reading of another tariff would overwrite the one of tariff 0."""
-    assert decode("A5-12-01", data) == {}
 
 
 @pytest.mark.parametrize(
@@ -113,21 +104,100 @@ def test_other_meters_report_their_values_as_the_profile_gives_them(
     assert decode(eep, data) == expected
 
 
+# --- channels and tariffs: an entity of its own each ---------------------------------------
+
+
+async def observe(eep: str, data: str) -> dict[str, tuple[Observable, object]]:
+    """The observations of the profile's observers, by entity."""
+    spec = EEP_SPECIFICATIONS[EEP(eep)]
+    telegram = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
+    message = EEPHandler(spec).decode(telegram)
+    observations: list[Observation] = []
+    for factory in spec.observers:
+        factory(SENDER, observations.append).decode(message)
+    await asyncio.sleep(0)  # observers emit on the event loop
+    return {o.entity: next(iter(o.values.items())) for o in observations}
+
+
 @pytest.mark.parametrize(
-    ("eep", "data"),
+    ("eep", "data", "entity", "observable"),
     [
-        pytest.param("A5-12-00", "00006419", id="counter_of_channel_1"),
-        pytest.param("A5-12-00", "000064F9", id="counter_of_channel_15"),
-        pytest.param("A5-12-00", "0000641D", id="counter_rate_of_channel_1"),
-        pytest.param("A5-12-02", "00006419", id="gas_volume_of_tariff_1"),
-        pytest.param("A5-12-02", "000064F9", id="gas_volume_of_tariff_15"),
-        pytest.param("A5-12-03", "00006419", id="water_volume_of_tariff_1"),
-        pytest.param("A5-12-03", "000064F9", id="water_volume_of_tariff_15"),
+        pytest.param(
+            "A5-12-00", "00006409", "counter", Observable.COUNTER, id="counter_ch0"
+        ),
+        pytest.param(
+            "A5-12-00", "00006419", "ch2_counter", Observable.COUNTER, id="counter_ch1"
+        ),
+        pytest.param(
+            "A5-12-00",
+            "000064F9",
+            "ch16_counter",
+            Observable.COUNTER,
+            id="counter_ch15",
+        ),
+        pytest.param(
+            "A5-12-00",
+            "0000641D",
+            "ch2_counter_rate",
+            Observable.COUNTER_RATE,
+            id="counter_rate_ch1",
+        ),
+        pytest.param(
+            "A5-12-01", "00006419", "tariff2_energy", Observable.ENERGY, id="energy_t1"
+        ),
+        pytest.param(
+            "A5-12-01",
+            "000064F9",
+            "tariff16_energy",
+            Observable.ENERGY,
+            id="energy_t15",
+        ),
+        pytest.param(
+            "A5-12-02",
+            "00006419",
+            "tariff2_gas_volume",
+            Observable.GAS_VOLUME,
+            id="gas_volume_t1",
+        ),
+        pytest.param(
+            "A5-12-03",
+            "000064F9",
+            "tariff16_water_volume",
+            Observable.WATER_VOLUME,
+            id="water_volume_t15",
+        ),
     ],
 )
-def test_reading_of_another_channel_or_tariff_is_not_reported(eep: str, data: str):
-    """Another channel or tariff would overwrite the reading of channel or tariff 0."""
-    assert decode(eep, data) == {}
+async def test_each_channel_or_tariff_has_its_entity(
+    eep: str, data: str, entity: str, observable: Observable
+):
+    observations = await observe(eep, data)
+
+    assert list(observations) == [entity]
+    assert observations[entity][0] is observable
+    spec = EEP_SPECIFICATIONS[EEP(eep)]
+    assert entity in {e.id for e in [*spec.entities, *spec.optional_entities]}
+
+
+async def test_current_value_of_a_tariff_is_the_one_entity():
+    """The current value is of the active tariff: one entity, whatever the tariff."""
+    assert await observe("A5-12-01", "0000641C") == {
+        "power": (Observable.POWER, pytest.approx(100.0))
+    }
+
+
+def test_optional_entities_are_channels_or_tariffs_1_to_15():
+    ids = {
+        eep: [e.id for e in EEP_SPECIFICATIONS[EEP(eep)].optional_entities]
+        for eep in ("A5-12-00", "A5-12-01", "A5-12-02", "A5-12-03")
+    }
+
+    assert len(ids["A5-12-00"]) == 30
+    assert ids["A5-12-00"][:2] == ["ch2_counter", "ch2_counter_rate"]
+    assert ids["A5-12-00"][-1] == "ch16_counter_rate"
+    assert ids["A5-12-01"] == [f"tariff{n}_energy" for n in range(2, 17)]
+    assert ids["A5-12-02"][0] == "tariff2_gas_volume"
+    assert ids["A5-12-03"][-1] == "tariff16_water_volume"
 
 
 @pytest.mark.parametrize(
@@ -175,8 +245,8 @@ def test_faswz_is_listed_with_a5_12_01():
         ),
         pytest.param("0004E50C", {Observable.POWER: (1253.0, "W")}, id="power_1253_w"),
         pytest.param("0000000C", {Observable.POWER: (0.0, "W")}, id="power_0_w"),
-        # the reading of delivered energy is not reported yet
-        pytest.param("00000019", {}, id="delivery"),
+        # its tariff bit gives the direction: the reading of delivered energy is tariff 1
+        pytest.param("00000019", {Observable.ENERGY: (0.0, "Wh")}, id="delivery"),
     ],
 )
 def test_captured_telegrams_of_a_faswz(data: str, values: dict):
@@ -193,3 +263,96 @@ def test_captured_teach_in_of_a_faswz_names_a5_12_01_of_eltako():
     assert FourBSTeachInTelegram.from_erp1(telegram).eep == EEP(
         "A5-12-01", Manufacturer.ELTAKO
     )
+
+
+# --- the gateway: a channel or tariff is an entity of the device from its first report -------
+
+METER = EURID("01:02:03:05")
+
+
+class Listener:
+    """Collects the entities the gateway adds and the observations of the meter, in order."""
+
+    def __init__(self, gateway: Gateway) -> None:
+        self.events: list[tuple] = []
+        gateway.add_device_entity_added_callback(
+            lambda address, entity, observation: self.events.append(
+                ("added", entity.id, observation.entity)
+            )
+        )
+        gateway.add_observation_callback(self.__observed)
+
+    def __observed(self, observation: Observation) -> None:
+        # the readings of the meter, not its metadata or the gateway's own observations
+        metadata = {"rssi", "last_seen", "telegram_count"}
+        if observation.device == METER and observation.entity not in metadata:
+            self.events.append(("observed", observation.entity))
+
+
+def meter_telegram(data: str) -> ERP1Telegram:
+    return ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), METER)
+
+
+def entity_ids(gateway: Gateway) -> set[str]:
+    return {entity.id for entity in gateway.device_spec(METER).entities}
+
+
+async def test_first_report_of_a_channel_adds_its_entity(
+    gateway: Gateway, module: FakeESP3Module
+):
+    gateway.add_device(METER, DEVICE_TYPES["EEP/A5-12-00"])
+    listener = Listener(gateway)
+    assert "ch2_counter" not in entity_ids(gateway)
+
+    module.receive(meter_telegram("00006409"))  # channel 0: an entity it has
+    module.receive(meter_telegram("00006419"))  # channel 1: first report
+    module.receive(meter_telegram("00006519"))  # channel 1 again
+    await settle()
+
+    assert listener.events == [
+        ("observed", "counter"),
+        ("added", "ch2_counter", "ch2_counter"),
+        ("observed", "ch2_counter"),
+        ("observed", "ch2_counter"),
+    ]
+    assert "ch2_counter" in entity_ids(gateway)
+    assert "ch3_counter" not in entity_ids(gateway)
+
+
+async def test_additional_entities_are_there_from_the_start(
+    gateway: Gateway, module: FakeESP3Module
+):
+    gateway.add_device(
+        METER, DEVICE_TYPES["EEP/A5-12-01"], additional_entities=["tariff2_energy"]
+    )
+    listener = Listener(gateway)
+    assert "tariff2_energy" in entity_ids(gateway)
+
+    module.receive(meter_telegram("00006419"))
+    await settle()
+
+    assert listener.events == [("observed", "tariff2_energy")]
+
+
+async def test_additional_entity_of_another_profile_is_ignored(
+    gateway: Gateway, caplog: pytest.LogCaptureFixture
+):
+    gateway.add_device(
+        METER, DEVICE_TYPES["EEP/A5-12-01"], additional_entities=["ch2_counter"]
+    )
+
+    assert "ch2_counter" not in entity_ids(gateway)
+    assert "ch2_counter" in caplog.text
+
+
+async def test_faswz_does_not_get_the_delivered_energy_as_a_tariff(
+    gateway: Gateway, module: FakeESP3Module
+):
+    gateway.add_device(METER, DEVICE_TYPES["ELTAKO/FASWZ-16A"])
+    listener = Listener(gateway)
+
+    module.receive(meter_telegram("00000019"))
+    await settle()
+
+    assert listener.events == []
+    assert "tariff2_energy" not in entity_ids(gateway)

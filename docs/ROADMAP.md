@@ -26,6 +26,8 @@ more profiles:
 
 - Contract tests for all of the API the integration uses, then deprecations instead of breaking
   changes, towards 1.0.
+- Remove `add_device(signal_entities=...)` and `Device.signal_entities` (deprecated in 0.21.1, use
+  `additional_entities`) with the next release that has breaking changes, at the latest in 1.0.
 
 ## 2. Documentation
 

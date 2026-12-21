@@ -1,6 +1,6 @@
 """Sending commands at the Gateway (module simulated on the serial level)."""
 
-from fake_esp3 import BASE_ID, FakeESP3Module, install
+from fake_esp3 import BASE_ID
 import pytest
 
 from enocean_async import (
@@ -19,18 +19,11 @@ DIMMER = EURID("01:23:45:68")
 
 
 @pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
+def gateway(gateway: Gateway) -> Gateway:
+    """The shared gateway, with the switch and the dimmer."""
     gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-00")))
     gateway.add_device(DIMMER, DeviceType.generic(EEP("A5-38-08.ELTAKO")))
-    yield gateway
-    await gateway.stop()
+    return gateway
 
 
 def senders_in_use(gateway: Gateway) -> dict:

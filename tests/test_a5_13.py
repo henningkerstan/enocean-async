@@ -2,10 +2,9 @@
 
 import asyncio
 
-from fake_esp3 import FakeESP3Module, install
 import pytest
 
-from enocean_async import EEP, EURID, Gateway, Observable, Observation
+from enocean_async import EEP, EURID, Observable, Observation
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
@@ -133,23 +132,9 @@ def test_fws61_is_listed():
     assert device_type.eep == FWS61
 
 
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    await gateway.start_learning(timeout=5)
-    yield gateway
-    await gateway.stop()
-
-
-async def test_fws61_teach_in_selects_the_eltako_variant(gateway, module):
+async def test_fws61_teach_in_selects_the_eltako_variant(learning_gateway, module):
     taught_in: list[tuple[EURID, EEP]] = []
-    gateway.add_device_taught_in_callback(
+    learning_gateway.add_device_taught_in_callback(
         lambda address, eep: taught_in.append((address, eep))
     )
 

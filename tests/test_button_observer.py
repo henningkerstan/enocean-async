@@ -3,7 +3,7 @@
 import asyncio
 import time
 
-from fake_esp3 import FakeESP3Module, install, settle
+from fake_esp3 import FakeESP3Module, settle
 import pytest
 
 from enocean_async import EEP, EURID, DeviceType, Gateway, Observable, Observation
@@ -283,19 +283,6 @@ def test_rocker_has_config_entities_for_the_thresholds():
     assert entities["hold_threshold"].config_spec.unit == "s"
     assert entities["release_timeout"].config_spec.default == 10.0
     assert entities["release_timeout"].config_spec.unit == "s"
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    yield gateway
-    await gateway.stop()
 
 
 def button_events(gateway: Gateway) -> list[str]:
