@@ -45,6 +45,9 @@ class PassThroughObserver(Observer):
     entity_id_suffix: str = field(default="", kw_only=True)
     """Suffix appended when building entity_id from entity_id_field (e.g. ``"_switch_state"`` → ``"ch1_switch_state"``)."""
 
+    entity_id_names: dict[int, str] = field(default_factory=dict, kw_only=True)
+    """Entity IDs by raw value of entity_id_field, for values that name an entity instead of numbering one (e.g. ``{1: "delivered_energy"}``); they take precedence over prefix, offset and suffix, not over entity_id_not_applicable."""
+
     field_id: str | None = field(default=None, kw_only=True)
     """If set, emit the value of this field (``message.field_values``) instead of ``message.values[observable]``; for a telegram with several fields of the same observable."""
 
@@ -53,6 +56,8 @@ class PassThroughObserver(Observer):
         if self.entity_id_field is not None:
             raw = message.raw.get(self.entity_id_field)
             if raw is not None and raw != self.entity_id_not_applicable:
+                if raw in self.entity_id_names:
+                    return self.entity_id_names[raw]
                 return f"{self.entity_id_prefix}{raw + self.entity_id_offset}{self.entity_id_suffix}"
         return self.entity_id or self.observable.value
 
@@ -84,6 +89,7 @@ def pass_through_factory(
     entity_id_prefix: str = "",
     entity_id_offset: int = 0,
     entity_id_suffix: str = "",
+    entity_id_names: dict[int, str] | None = None,
     field_id: str | None = None,
 ) -> ObserverFactory:
     """Return an ``ObserverFactory`` that creates a ``PassThroughObserver`` for ``observable``.
@@ -97,6 +103,8 @@ def pass_through_factory(
         entity_id_prefix: Prefix prepended to the field value (e.g. ``"ch"`` → ``"ch1"``).
         entity_id_offset: Offset added to the raw field value (e.g. ``1`` to produce ``"ch1"`` from raw=0).
         entity_id_suffix: Suffix appended to the derived id (e.g. ``"_switch_state"`` → ``"ch1_switch_state"``).
+        entity_id_names: Entity IDs by raw field value, for values that name an entity instead of
+            numbering one (e.g. ``{1: "delivered_energy"}``); not for entity_id_not_applicable.
         field_id: Optional field ID whose value to emit instead of the observable's, for a telegram
             with several fields of the same observable (e.g. ``"SNW"`` for the sun west of A5-13-02).
     """
@@ -111,6 +119,7 @@ def pass_through_factory(
             entity_id_prefix=entity_id_prefix,
             entity_id_offset=entity_id_offset,
             entity_id_suffix=entity_id_suffix,
+            entity_id_names=dict(entity_id_names or {}),
             field_id=field_id,
         ),
     )

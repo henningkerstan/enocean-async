@@ -1,6 +1,7 @@
 """Tests for A5-12 (automated meter reading)."""
 
 import asyncio
+import math
 
 from fake_esp3 import FakeESP3Module, settle
 import pytest
@@ -12,6 +13,7 @@ from enocean_async.eep.manufacturer import Manufacturer
 from enocean_async.protocol.erp1.fourbs import FourBSTeachInTelegram
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
+from enocean_async.semantics.observers.pass_through import pass_through_factory
 
 SENDER = EURID("01:02:03:04")
 
@@ -186,6 +188,38 @@ async def test_current_value_of_a_tariff_is_the_one_entity():
     }
 
 
+@pytest.mark.parametrize(
+    ("data", "entity"),
+    [
+        pytest.param("00006409", "energy", id="not_applicable_keeps_its_entity"),
+        pytest.param("00006419", "delivered_energy", id="named"),
+        pytest.param("00006429", "tariff3_energy", id="numbered"),
+    ],
+)
+async def test_named_values_of_the_entity_field_take_precedence_over_numbering(
+    data: str, entity: str
+):
+    """A name for the not-applicable value does not apply: that value keeps entity_id."""
+    message = EEPHandler(EEP_SPECIFICATIONS[EEP("A5-12-01")]).decode(
+        ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
+    )
+    observations: list[Observation] = []
+    observer = pass_through_factory(
+        Observable.ENERGY,
+        entity_id_field="TI",
+        entity_id_not_applicable=0,
+        entity_id_prefix="tariff",
+        entity_id_offset=1,
+        entity_id_suffix="_energy",
+        entity_id_names={0: "ignored", 1: "delivered_energy"},
+    )(SENDER, observations.append)
+
+    observer.decode(message)
+    await asyncio.sleep(0)  # observers emit on the event loop
+
+    assert [o.entity for o in observations] == [entity]
+
+
 def test_optional_entities_are_channels_or_tariffs_1_to_15():
     ids = {
         eep: [e.id for e in EEP_SPECIFICATIONS[EEP(eep)].optional_entities]
@@ -227,11 +261,11 @@ def test_current_value_is_reported_while_another_tariff_is_active(
 # (0x19, as its manual names it; the tariff bit marks the direction) and its power (0x0C).
 
 
-def test_faswz_is_listed_with_a5_12_01():
+def test_faswz_is_listed_with_its_eltako_variant():
     device_type = DEVICE_TYPES["ELTAKO/FASWZ-16A"]
 
     assert device_type.manufacturer == Manufacturer.ELTAKO
-    assert device_type.eep == EEP("A5-12-01")
+    assert device_type.eep == EEP("A5-12-01.ELTAKO.FASWZ")
 
 
 @pytest.mark.parametrize(
@@ -253,6 +287,67 @@ def test_captured_telegrams_of_a_faswz(data: str, values: dict):
     profile = str(DEVICE_TYPES["ELTAKO/FASWZ-16A"].eep)
 
     assert decode(profile, data) == values
+
+
+@pytest.mark.parametrize(
+    ("data", "entity", "observable", "value"),
+    [
+        pytest.param("00000209", "energy", Observable.ENERGY, 200.0, id="consumption"),
+        pytest.param(
+            "00000019", "delivered_energy", Observable.ENERGY, 0.0, id="delivery"
+        ),
+        pytest.param("0004E50C", "power", Observable.POWER, 1253.0, id="power"),
+    ],
+)
+async def test_captured_telegrams_of_a_faswz_by_entity(
+    data: str, entity: str, observable: Observable, value: float
+):
+    profile = str(DEVICE_TYPES["ELTAKO/FASWZ-16A"].eep)
+
+    observations = await observe(profile, data)
+
+    assert observations == {entity: (observable, value)}
+
+
+# Not captured: the FASWZ delivered nothing during the capture, and in about 38 minutes of it
+# (four full sets) it sent no serial-number telegram. Eltako's telegram document ("Inhalte der
+# Eltako-Funktelegramme", T-12) gives its power while it delivers as DB0 0x1C, and a
+# serial-number telegram as for Eltako's bus meters: DB0 0x8F, with DB1 0x00 or 0x01.
+
+
+async def test_faswz_reports_a_delivered_reading_in_wh():
+    observations = await observe("A5-12-01.ELTAKO.FASWZ", "00006419")
+
+    assert observations == {"delivered_energy": (Observable.ENERGY, 10_000.0)}
+
+
+@pytest.mark.parametrize(
+    ("data", "power"),
+    [
+        pytest.param("0000641C", -100.0, id="delivers_100_w"),
+        pytest.param("0004E51C", -1253.0, id="delivers_1253_w"),
+        pytest.param("0000001C", 0.0, id="delivers_nothing"),
+    ],
+)
+def test_faswz_power_is_negative_while_it_delivers(data: str, power: float):
+    values = decode("A5-12-01.ELTAKO.FASWZ", data)
+
+    assert values == {Observable.POWER: (power, "W")}
+    assert math.copysign(1.0, values[Observable.POWER][0]) == math.copysign(1.0, power)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param("1200008F", id="serial_number_first_digits"),
+        pytest.param("3456018F", id="serial_number_further_digits"),
+        pytest.param("00006429", id="another_tariff_reading"),
+        pytest.param("0000642C", id="another_tariff_power"),
+    ],
+)
+async def test_faswz_reports_nothing_for_a_telegram_of_another_tariff(data: str):
+    assert decode("A5-12-01.ELTAKO.FASWZ", data) == {}
+    assert await observe("A5-12-01.ELTAKO.FASWZ", data) == {}
 
 
 def test_captured_teach_in_of_a_faswz_names_a5_12_01_of_eltako():
@@ -345,14 +440,16 @@ async def test_additional_entity_of_another_profile_is_ignored(
     assert "ch2_counter" in caplog.text
 
 
-async def test_faswz_does_not_get_the_delivered_energy_as_a_tariff(
+async def test_faswz_reports_its_delivered_energy_on_an_entity_it_has(
     gateway: Gateway, module: FakeESP3Module
 ):
     gateway.add_device(METER, DEVICE_TYPES["ELTAKO/FASWZ-16A"])
     listener = Listener(gateway)
+    assert {"energy", "delivered_energy", "power"} <= entity_ids(gateway)
 
     module.receive(meter_telegram("00000019"))
+    module.receive(meter_telegram("1200008F"))  # serial number
     await settle()
 
-    assert listener.events == []
+    assert listener.events == [("observed", "delivered_energy")]
     assert "tariff2_energy" not in entity_ids(gateway)
