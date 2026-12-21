@@ -489,6 +489,10 @@ Known Eltako actuator learn telegram payloads (from "Inhalte der Eltako-Funktele
 | FHK61, FHK61SSR (heating valve) | `0x40` | `0x30` | `0x0D` | `0x87` |
 | FSUD-230V | `0x02` | `0x00` | `0x00` | `0x00` |
 
+### `acknowledges_teach_in = True`
+
+Set this on the spec when the device answers the learn telegram, as the Eltako relays and dimmers do (the shutters are taken to answer the same way, not yet seen): from its own address, a 4BS acknowledgement naming the sender it learned, and with an ESP3 module the MSC teach-in status "ID learned" or "teach-in not accepted" (`protocol/erp1/teach_in_answer.py`). `Gateway.teach_in()` then waits for the answer; for a spec without it, it only sends the learn telegram. A variant made with `replace()` keeps the flag of its base spec: set it to False where the answer is not known, as for the FSUD.
+
 ### `_LEARN_TELEGRAM_ENTITY`
 
 Add a learn telegram trigger entity to any sender-addressed Eltako spec so integrations can expose the commissioning action:
@@ -515,7 +519,7 @@ gateway.add_device(address, DEVICE_TYPES["ELTAKO/FSB61NP"], name="Living room bl
 await gateway.send_command(address, LearnTelegram())
 ```
 
-The gateway detects `Instructable.LEARN_TELEGRAM`, bypasses the normal encoder, and sends `learn_telegram_payload` as a 4BS ERP1 telegram from the device's registered sender slot. No encoder registration is needed in the spec — `learn_telegram_payload` is the sole source of truth.
+The gateway detects `Instructable.LEARN_TELEGRAM`, bypasses the normal encoder, and sends `learn_telegram_payload` as a 4BS ERP1 telegram from the device's registered sender slot. No encoder registration is needed in the spec — `learn_telegram_payload` is the sole source of truth. `await gateway.teach_in(address)` sends it the same way and waits for the device's answer (see `acknowledges_teach_in` above and `docs/TEACHIN.md`).
 
 ### Separate Eltako variant specs
 

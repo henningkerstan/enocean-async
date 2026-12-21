@@ -26,6 +26,7 @@ from .protocol.erp1.fourbs import (
     FourBSTeachInTelegram,
 )
 from .protocol.erp1.signal import SignalMessage
+from .protocol.erp1.teach_in_answer import TeachInResult, teach_in_answer
 from .protocol.erp1.telegram import RORG, ERP1Telegram
 from .protocol.erp1.ute import (
     EEPTeachInResponseMessageExpectation,
@@ -44,6 +45,7 @@ from .semantics.device_spec import DeviceSpec
 from .semantics.entity import Entity, EntityCategory, EnumOptions, NumberRange
 from .semantics.instructable import Instructable
 from .semantics.instruction import Instruction
+from .semantics.instructions.learn_telegram import LearnTelegram
 from .semantics.observable import Observable
 from .semantics.observation import Observation, ObservationCallback, ObservationSource
 from .semantics.observers.metadata import MetaDataObserver
@@ -193,6 +195,22 @@ class SendResult:
     because the gateway is not connected, or because a command is kept as a device's answer."""
 
 
+@dataclass
+class _TeachInWait:
+    """A teach-in sent with ``Gateway.teach_in()`` that waits for the device's answer."""
+
+    sender: SenderAddress | None
+    """The sender given to ``teach_in()``; ``None`` for the device's sender."""
+
+    answer: asyncio.Future[TeachInResult]
+
+
+def _taken(sent: SendResult) -> bool:
+    """Whether the module took a telegram: not if it answered with an error. A module that gave
+    no response in time counts as having taken it, as it may have sent it."""
+    return sent.response is None or sent.response.return_code is ResponseCode.OK
+
+
 def _config_value_error(entity: Entity, value: Any) -> str | None:
     """Why a value is not valid for a config entity; ``None`` if it is valid."""
     spec = entity.config_spec
@@ -321,6 +339,8 @@ class Gateway:
         self.__answers: dict[
             DeviceAddress, tuple[Instruction, SenderAddress | None]
         ] = {}
+        # teach-ins that wait for the device's answer (teach_in()), by device
+        self.__teach_in_waits: dict[DeviceAddress, _TeachInWait] = {}
         self.__observation_callbacks: list[ObservationCallback] = []
 
         # callbacks
@@ -626,6 +646,8 @@ class Gateway:
         if self.__send_future is not None and not self.__send_future.done():
             # the send gets no response, as on a timeout; cancelling would cancel the caller instead
             self.__send_future.set_result(None)
+        for address in list(self.__teach_in_waits):
+            self.__end_teach_in_wait(address)
 
         await self.__disconnect_and_wait()
 
@@ -1003,6 +1025,86 @@ class Gateway:
             return SendResult(response=None, duration_ms=None)
         return await self.send_esp3_packet(erp1.to_esp3())
 
+    async def teach_in(
+        self,
+        address: DeviceAddress,
+        sender: SenderAddress | None = None,
+        timeout: float = 5.0,
+    ) -> TeachInResult:
+        """Teach a registered device in with its learn telegram and wait for its answer.
+
+        Put the device into learn mode first (an Eltako actuator: its rotary switch to LRN). The
+        learn telegram is sent as ``send_command(address, LearnTelegram(), sender)`` sends it, so the
+        device gets its sender slot the same way. A device whose profile acknowledges a teach-in
+        (``EEPSpecification.acknowledges_teach_in``) answers from its own address, see
+        ``protocol/erp1/teach_in_answer.py``.
+
+        Args:
+            address: The device's address (must have been registered via add_device()).
+            sender: Sender address to teach; ``None`` for the device's sender, as with send_command().
+            timeout: Seconds to wait for the device's answer.
+
+        Returns:
+            ``ACKNOWLEDGED`` or ``REJECTED`` by the device's answer; ``NO_ANSWER`` if none came within
+            *timeout*, or if the gateway stopped or the device was removed meanwhile; ``SENT`` for a
+            profile without an answer, right after sending; ``NOT_SENT`` at once if the module
+            answered the learn telegram with an error.
+
+        Raises:
+            ValueError: As send_command(), e.g. for an unknown device or a profile without a learn
+                telegram.
+            ConnectionError: If not connected to the EnOcean module.
+            RuntimeError: If a teach-in of the device is already waiting for its answer.
+        """
+        device = self.__devices.get(address)
+        spec = EEP_SPECIFICATIONS.get(device.eep) if device is not None else None
+        if spec is None or not spec.acknowledges_teach_in:
+            # send_command() refuses an unknown device or EEP
+            sent = await self.send_command(address, LearnTelegram(), sender)
+            result = TeachInResult.SENT if _taken(sent) else TeachInResult.NOT_SENT
+        else:
+            result = await self.__teach_in_and_wait(address, sender, timeout)
+
+        if result is TeachInResult.NOT_SENT:
+            self._logger.warning(
+                f"Teach-in of {address}: the module refused to send the learn telegram."
+            )
+        else:
+            self._logger.info(f"Teach-in of {address}: {result}.")
+        return result
+
+    async def __teach_in_and_wait(
+        self, address: DeviceAddress, sender: SenderAddress | None, timeout: float
+    ) -> TeachInResult:
+        """Send the learn telegram of a device that answers it, and wait for the answer."""
+        if address in self.__teach_in_waits:
+            raise RuntimeError(
+                f"A teach-in of {address} is already waiting for its answer"
+            )
+
+        # waiting before sending, so that an answer that comes before the module's response to
+        # the learn telegram is not missed
+        wait = _TeachInWait(sender, asyncio.get_running_loop().create_future())
+        self.__teach_in_waits[address] = wait
+        try:
+            sent = await self.send_command(address, LearnTelegram(), sender)
+            if not _taken(sent):
+                return TeachInResult.NOT_SENT
+            try:
+                async with asyncio.timeout(timeout):
+                    return await wait.answer
+            except TimeoutError:
+                return TeachInResult.NO_ANSWER
+        finally:
+            if self.__teach_in_waits.get(address) is wait:
+                del self.__teach_in_waits[address]
+
+    def __end_teach_in_wait(self, address: DeviceAddress) -> None:
+        """End a teach-in of the device that waits for its answer: it gets none."""
+        wait = self.__teach_in_waits.get(address)
+        if wait is not None and not wait.answer.done():
+            wait.answer.set_result(TeachInResult.NO_ANSWER)
+
     def connection_made(self) -> None:
         # Intentional no-op. EnOceanSerialProtocol3.connection_made() forwards here after
         # storing the transport. Actual post-connect setup (fetch_base_id, fetch_version_info)
@@ -1236,6 +1338,7 @@ class Gateway:
             observer.stop()
         del self.__devices[device.address]
         self.__answers.pop(device.address, None)
+        self.__end_teach_in_wait(device.address)
 
         self.add_device(
             device.address,
@@ -1537,6 +1640,7 @@ class Gateway:
                 observer.stop()
             del self.__devices[address]
             self.__answers.pop(address, None)
+            self.__end_teach_in_wait(address)
             self.__known_senders.pop(address, None)
             self._logger.info(f"Removed device with address {address}")
         else:
@@ -2071,6 +2175,20 @@ class Gateway:
         # telegram count follow from it. No EEP declares this RORG, so nothing else is decoded
         self.__process_eep_telegram(erp1)
 
+    def __check_teach_in_answer(self, device: Device, erp1: ERP1Telegram) -> None:
+        """If *erp1* answers the teach-in of *device* that is waiting, hand it the answer.
+
+        The telegram is decoded afterwards like any other of the device, so that it counts for
+        last seen and the signal strength.
+        """
+        wait = self.__teach_in_waits[device.address]
+        sender = wait.sender if wait.sender is not None else device.sender
+        if wait.answer.done() or sender is None:
+            return
+        result = teach_in_answer(erp1, sender)
+        if result is not None:
+            wait.answer.set_result(result)
+
     def __process_eep_telegram(self, erp1: ERP1Telegram) -> None:
         """Decode an ERP1 telegram with the EEP of its sender.
 
@@ -2086,6 +2204,9 @@ class Gateway:
             return
         eep_id = sender_device.eep
         device_config = sender_device.config
+
+        if erp1.sender in self.__teach_in_waits:
+            self.__check_teach_in_answer(sender_device, erp1)
 
         # Answer first: the device listens only for a moment after it has sent. The answer is
         # scheduled before the telegram is decoded, so a telegram that cannot be decoded is

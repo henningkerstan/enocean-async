@@ -398,6 +398,8 @@ The types referenced by `EEPSpecification` that belong conceptually to the seman
 
 `uses_addressed_sending: bool` (default `True`) distinguishes destination-addressed devices (VLD / D2 family, use BaseID+0 + destination field) from sender-addressed devices (4BS actuators, learn the gateway's sender at teach-in time and filter by it). The gateway uses this flag at teach-in time to decide whether to allocate a dedicated sender slot from the pool.
 
+`acknowledges_teach_in: bool` (default `False`) marks a device that answers the learn telegram (the Eltako relays and dimmers, and, inferred, the shutters); `teach_in()` then waits for the answer.
+
 `listens_only_after_sending: bool` (default `False`) marks a device that listens only right after it has sent, such as a battery powered valve actuator (A5-20-01). `send_command()` then sends nothing at once: the gateway keeps the command (in memory only) and, as soon as a telegram of the device's own RORG arrives, encodes it with the device's sender at that time and sends it addressed to the device, scheduled before the telegram is decoded, and again after each later one. A new command replaces the kept one; removing the device or changing its EEP drops it.
 
 ### 3. Semantics Layer
@@ -494,7 +496,7 @@ Both UTE and 4BS-with-profile support bidirectional teach-in: the gateway sends 
 
 **Focused learning mode:** `start_learning(for_device: DeviceAddress | None = None)` — when `for_device` is set, UTE and 4BS handlers silently discard telegrams from any other address. This allows integrations to retrigger teach-in for a specific device (e.g. from the device's config page) without risk of accidentally registering an unrelated device that happens to be in teaching mode nearby. `stop_learning()` always clears the focus.
 
-The gateway can also initiate outbound teach-in for Eltako-style sender-addressed devices (those with `EEPSpecification.learn_telegram_payload` set): `send_command(address, LearnTelegram())` sends the fixed 4BS payload that registers the gateway's sender slot with the device.
+The gateway can also initiate outbound teach-in for Eltako-style sender-addressed devices (those with `EEPSpecification.learn_telegram_payload` set): `send_command(address, LearnTelegram())` sends the fixed 4BS payload that registers the gateway's sender slot with the device. `teach_in(address)` sends it the same way and, for a device with `acknowledges_teach_in`, waits for the device's answer (`protocol/erp1/teach_in_answer.py`); a teach-in that waits ends with no answer when the gateway stops or the device is removed or changes its EEP.
 
 See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/TEACHIN.md) for the full behavior.
 

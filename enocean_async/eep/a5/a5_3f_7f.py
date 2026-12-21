@@ -243,6 +243,9 @@ EEP_A5_3F_7F_ELTAKO_FSB = SimpleProfileSpecification(
     entities=[_COVER_ENTITY, _MAX_TRAVEL_TIME, _LEARN_TELEGRAM_ENTITY],
     uses_addressed_sending=False,
     learn_telegram_payload=bytes([0xFF, 0xF8, 0x0D, 0x80]),
+    # that the shutters acknowledge a teach-in as the relays and dimmers do is inferred, not
+    # captured; a wrong guess gives NO_ANSWER, never a false ACKNOWLEDGED
+    acknowledges_teach_in=True,
     other_rorg_telegrams={
         RORG.RORG_RPS: EEPTelegram(
             name="Confirmation",

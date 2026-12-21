@@ -32,7 +32,8 @@ def test_everything_else_is_the_dimmer_variant():
         and getattr(fsud, f.name) != getattr(dimmer, f.name)
     }
 
-    assert differ == {"eep", "name", "learn_telegram_payload"}
+    # it is not known whether the FSUD acknowledges a teach-in as the other dimmers do
+    assert differ == {"eep", "name", "learn_telegram_payload", "acknowledges_teach_in"}
     assert fsud.name == "Dimmer (Eltako FSUD)"
 
 

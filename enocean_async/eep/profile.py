@@ -204,6 +204,11 @@ class EEPSpecification:
     The gateway's send_command() detects LEARN_TELEGRAM and sends this payload directly as a 4BS ERP1
     telegram, bypassing EEPHandler.encode()."""
 
+    acknowledges_teach_in: bool = False
+    """If True, the device answers the learn telegram: an Eltako actuator acknowledges the sender
+    it learned, and reports with an ESP3 module whether it accepted it. ``Gateway.teach_in()`` then
+    waits for that answer; see ``protocol/erp1/teach_in_answer.py``."""
+
     other_rorg_telegrams: dict[int, EEPTelegram] = field(default_factory=dict)
     """Telegrams the device also sends with another RORG than the one of its EEP, keyed by that RORG.
 
@@ -236,6 +241,7 @@ class SimpleProfileSpecification(EEPSpecification):
         optional_entities: list[Entity] | None = None,
         uses_addressed_sending: bool = True,
         learn_telegram_payload: bytes | None = None,
+        acknowledges_teach_in: bool = False,
         other_rorg_telegrams: dict[int, EEPTelegram] | None = None,
         listens_only_after_sending: bool = False,
     ) -> None:
@@ -252,6 +258,7 @@ class SimpleProfileSpecification(EEPSpecification):
             optional_entities: See EEPSpecification.optional_entities.
             uses_addressed_sending: See EEPSpecification.uses_addressed_sending.
             learn_telegram_payload: See EEPSpecification.learn_telegram_payload.
+            acknowledges_teach_in: See EEPSpecification.acknowledges_teach_in.
             other_rorg_telegrams: See EEPSpecification.other_rorg_telegrams.
             listens_only_after_sending: See EEPSpecification.listens_only_after_sending.
         """
@@ -269,6 +276,7 @@ class SimpleProfileSpecification(EEPSpecification):
             optional_entities=optional_entities or [],
             uses_addressed_sending=uses_addressed_sending,
             learn_telegram_payload=learn_telegram_payload,
+            acknowledges_teach_in=acknowledges_teach_in,
             other_rorg_telegrams=other_rorg_telegrams or {},
             listens_only_after_sending=listens_only_after_sending,
         )

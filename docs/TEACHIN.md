@@ -180,6 +180,23 @@ Rules:
 
 Some sender-addressed devices (e.g. Eltako actuators) are added with `add_device()` and then taught in by the gateway with `LearnTelegram`. Added without a sender (`sender_slot` `"auto"`), such a device has no sender slot yet: the learn telegram assigns it the lowest free slot, and the device keeps it. Until then, commands to it are sent from the default sender (BaseID+0), without assigning it, so that a device taught in by an earlier version, which learned BaseID+0, keeps working.
 
+`Gateway.teach_in()` sends the same learn telegram and waits for the device's answer, for a profile with `acknowledges_teach_in` (the Eltako relays and dimmers, and the shutters, which are taken to answer the same way but have not been seen doing so). Put the device into learn mode first; then:
+
+```python
+result = await gateway.teach_in(address, timeout=5.0)
+# ACKNOWLEDGED, REJECTED, NO_ANSWER; SENT for a profile without an answer;
+# NOT_SENT at once if the module answered the learn telegram with an error
+```
+
+| Answer of the device, from its own address | Result |
+|---|---|
+| 4BS acknowledgement: DB3..DB1 = the lower 24 bits of the sender it learned, DB0 = `0x08` | `ACKNOWLEDGED` |
+| MSC teach-in status of Eltako: `FE 03 04 00` "ID learned" (ESP3 modules only) | `ACKNOWLEDGED` |
+| MSC teach-in status of Eltako: `FE FC 01 00` "teach-in not accepted" (ESP3 modules only) | `REJECTED` |
+| none within the timeout, or the gateway stopped, or the device was removed or changed its EEP | `NO_ANSWER` |
+
+A stock Eltako FAM-USB speaking ESP2 does not pass MSC telegrams; the 4BS acknowledgement arrives with both. "ID learned" does not say which sender was learned: if the device learns another transmitter during the wait (e.g. a pushbutton pressed in learn mode), the teach-in counts as acknowledged. While a teach-in of a device waits, another one of the same device is refused.
+
 A device remembers every sender it has learned. A device that is taught in again with its own slot still reacts to the sender it learned before, e.g. BaseID+0, and so to commands for other devices sent from it. Delete the old sender from the device: Eltako actuators do this with the rotary switch set to `CLR` and a telegram from the sender to delete (see the device's manual).
 
 ### Persistence
