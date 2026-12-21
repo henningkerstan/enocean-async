@@ -11,18 +11,10 @@ HIGHEST_BASE_ID = BaseAddress("FF:FF:FF:80")
 
 
 @pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    module = install(monkeypatch)
+def module(module: FakeESP3Module) -> FakeESP3Module:
+    """The shared fake module, with the highest base ID."""
     module.base_id = HIGHEST_BASE_ID
     return module
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    yield gateway
-    await gateway.stop()
 
 
 def test_sender_slots_end_below_the_broadcast_address(gateway):

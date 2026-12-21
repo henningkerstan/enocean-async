@@ -15,28 +15,12 @@ import json
 import os
 from pathlib import Path
 
-from fake_esp3 import FakeESP3Module, install
-import pytest
-
-from enocean_async import EURID, Gateway, SerialProtocol
+from enocean_async import EURID, Gateway
 from enocean_async.eep import DEVICE_TYPES
 from enocean_async.semantics.signal import SIGNAL_ENTITIES
 
 SNAPSHOT = Path(__file__).parent / "entity_ids.json"
 DEVICE = EURID("01:02:03:04")
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway(port="/dev/null", protocol=SerialProtocol("esp3"))
-    await gateway.start()
-    yield gateway
-    await gateway.stop()
 
 
 def _entity_ids(gateway: Gateway) -> dict[str, dict[str, list[str]]]:

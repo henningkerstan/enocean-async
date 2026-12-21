@@ -1,6 +1,6 @@
 """Tests for SIGNAL telegrams: what a device tells about itself beside the telegrams of its EEP."""
 
-from fake_esp3 import FakeESP3Module, install, settle
+from fake_esp3 import FakeESP3Module, settle
 import pytest
 
 from enocean_async import (
@@ -199,19 +199,6 @@ def test_no_eep_has_an_entity_named_like_a_reading_of_a_signal_telegram():
 # ---------------------------------------------------------------------------
 # The gateway: a device has a reading from the first time it reports it
 # ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    yield gateway
-    await gateway.stop()
 
 
 class Listener:

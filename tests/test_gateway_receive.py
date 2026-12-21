@@ -1,25 +1,10 @@
 """Received telegrams at the Gateway (module simulated on the serial level)."""
 
-from fake_esp3 import MODULE_EURID, FakeESP3Module, install, settle
-import pytest
+from fake_esp3 import MODULE_EURID, FakeESP3Module, settle
 
 from enocean_async import EEP, EURID, DeviceType, Gateway, Observable, Observation
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    yield gateway
-    await gateway.stop()
-
 
 SWITCH = EURID("01:23:45:67")
 

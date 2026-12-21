@@ -2,7 +2,7 @@
 
 import asyncio
 
-from fake_esp3 import FakeESP3Module, install, settle
+from fake_esp3 import settle
 import pytest
 
 from enocean_async import EEP, EURID, Gateway, Observable, Observation
@@ -152,19 +152,6 @@ def test_fnsn55eb_is_listed_with_f6_01_01():
 
     assert device_type.manufacturer == Manufacturer.ELTAKO
     assert device_type.eep == F6_01_01
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    yield gateway
-    await gateway.stop()
 
 
 def button_events(gateway: Gateway) -> list[tuple[str, str]]:

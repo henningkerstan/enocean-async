@@ -2,10 +2,9 @@
 
 from dataclasses import fields
 
-from fake_esp3 import FakeESP3Module, install, settle
-import pytest
+from fake_esp3 import settle
 
-from enocean_async import EEP, EURID, Gateway, LearnTelegram, Observable
+from enocean_async import EEP, EURID, LearnTelegram, Observable
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.manufacturer import Manufacturer
 from enocean_async.protocol.erp1.rorg import RORG
@@ -42,19 +41,6 @@ def test_fsud_is_listed():
 
     assert device_type.manufacturer == Manufacturer.ELTAKO
     assert device_type.eep == FSUD
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    yield gateway
-    await gateway.stop()
 
 
 async def test_fsud_is_taught_in_and_confirms(gateway, module):

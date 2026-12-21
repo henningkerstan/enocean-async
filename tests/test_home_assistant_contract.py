@@ -17,7 +17,7 @@ which pins 0.20.7.
 
 import importlib
 
-from fake_esp3 import BASE_ID, MODULE_EURID, FakeESP3Module, install, settle
+from fake_esp3 import BASE_ID, MODULE_EURID, FakeESP3Module, settle
 import pytest
 
 from enocean_async import (
@@ -48,11 +48,6 @@ from enocean_async.protocol.esp3.packet import ESP3Packet, ESP3PacketType
 from enocean_async.protocol.esp3.response import ResponseCode
 
 DEVICE = EURID("DE:AD:BE:EF")
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
 
 
 @pytest.fixture

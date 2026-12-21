@@ -1,9 +1,9 @@
 """Tests for A5-14-0A (window/door sensor with states, supply voltage and vibration)."""
 
-from fake_esp3 import FakeESP3Module, install, settle
+from fake_esp3 import settle
 import pytest
 
-from enocean_async import EEP, EURID, Gateway, Observable
+from enocean_async import EEP, EURID, Observable
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
@@ -87,24 +87,10 @@ def test_eltako_mtronic_is_listed():
     assert device_type.eep == A5_14_0A
 
 
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    await gateway.start_learning(timeout=5)
-    yield gateway
-    await gateway.stop()
-
-
-async def test_mtronic_teach_in_selects_a5_14_0a(gateway, module):
+async def test_mtronic_teach_in_selects_a5_14_0a(learning_gateway, module):
     # the mTronic's learn telegram names FUNC 0x14, TYPE 0x0A and manufacturer 0x016
     taught_in: list[tuple[EURID, EEP]] = []
-    gateway.add_device_taught_in_callback(
+    learning_gateway.add_device_taught_in_callback(
         lambda address, eep: taught_in.append((address, eep))
     )
 

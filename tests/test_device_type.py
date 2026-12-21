@@ -6,7 +6,7 @@ import copy
 import logging
 import pickle
 
-from fake_esp3 import FakeESP3Module, install, settle
+from fake_esp3 import FakeESP3Module, settle
 import pytest
 
 from enocean_async import EEP, EURID, Gateway, Observable
@@ -85,19 +85,6 @@ STAY_PRESSED = [
     "ELTAKO/F4USM61B",
     "ELTAKO/FNSN55EB",
 ]
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    yield gateway
-    await gateway.stop()
 
 
 def release_timeout(gateway: Gateway) -> float:

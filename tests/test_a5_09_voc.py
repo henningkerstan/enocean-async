@@ -1,9 +1,9 @@
 """Tests for the VOC sensors A5-09-05 and A5-09-0C."""
 
-from fake_esp3 import FakeESP3Module, install, settle
+from fake_esp3 import settle
 import pytest
 
-from enocean_async import EEP, EURID, BaseAddress, Gateway, Observable, Observation
+from enocean_async import EEP, EURID, BaseAddress, Observable, Observation
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
@@ -175,20 +175,6 @@ async def test_observed_on_its_entity(eep: EEP, data: str, entity: str):
 # --- teach-in -----------------------------------------------------------------------------
 
 
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    await gateway.start_learning(timeout=5)
-    yield gateway
-    await gateway.stop()
-
-
 @pytest.mark.parametrize(
     ("learn_telegram", "eep"),
     [
@@ -198,10 +184,10 @@ async def gateway(module: FakeESP3Module):
     ],
 )
 async def test_eltako_teach_in_selects_the_generic_profile(
-    gateway, module, learn_telegram: str, eep: EEP
+    learning_gateway, module, learn_telegram: str, eep: EEP
 ):
     taught_in: list[tuple[EURID, EEP]] = []
-    gateway.add_device_taught_in_callback(
+    learning_gateway.add_device_taught_in_callback(
         lambda address, taught: taught_in.append((address, taught))
     )
 
@@ -211,9 +197,11 @@ async def test_eltako_teach_in_selects_the_generic_profile(
     assert taught_in == [(SENDER, eep)]
 
 
-async def test_captured_teach_ins_of_an_flt58_from_its_two_ids(gateway, module):
+async def test_captured_teach_ins_of_an_flt58_from_its_two_ids(
+    learning_gateway, module
+):
     taught_in: list[tuple[EURID | BaseAddress, EEP]] = []
-    gateway.add_device_taught_in_callback(
+    learning_gateway.add_device_taught_in_callback(
         lambda address, taught: taught_in.append((address, taught))
     )
 

@@ -3,7 +3,7 @@
 import asyncio
 import logging
 
-from fake_esp3 import FakeESP3Module, install, settle
+from fake_esp3 import FakeESP3Module, settle
 import pytest
 
 from enocean_async import EEP, EURID, DeviceType, Gateway, Observable
@@ -15,17 +15,10 @@ ROCKER = EURID("01:23:45:68")
 
 
 @pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
+def gateway(gateway: Gateway) -> Gateway:
+    """The shared gateway, with the dimmer."""
     gateway.add_device(DIMMER, DeviceType.generic(EEP("A5-38-08")))
-    yield gateway
-    await gateway.stop()
+    return gateway
 
 
 # --- set_device_config() ------------------------------------------------------------------

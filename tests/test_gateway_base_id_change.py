@@ -1,6 +1,6 @@
 """Changing the module's base ID (CO_WR_IDBASE), module simulated on the serial level."""
 
-from fake_esp3 import BASE_ID, MODULE_EURID, FakeESP3Module, install
+from fake_esp3 import BASE_ID, MODULE_EURID
 import pytest
 
 from enocean_async import EEP, EURID, BaseAddress, DeviceType, Gateway, LearnTelegram
@@ -10,19 +10,6 @@ from enocean_async.protocol.esp3.response import ResponseCode
 
 NEW_BASE_ID = BaseAddress("FF:90:00:00")
 SAFETY_FLAG = 0x7B
-
-
-@pytest.fixture
-def module(monkeypatch: pytest.MonkeyPatch) -> FakeESP3Module:
-    return install(monkeypatch)
-
-
-@pytest.fixture
-async def gateway(module: FakeESP3Module):
-    gateway = Gateway("/dev/null")
-    await gateway.start(auto_reconnect=False)
-    yield gateway
-    await gateway.stop()
 
 
 async def test_base_id_is_changed(module, gateway):
