@@ -727,10 +727,7 @@ class Gateway:
         if sender_id is not None:
             sender_info = f"Manually selected sender {session.sender}"
         else:
-            try:
-                next_sender = self.__next_available_sender()
-            except RuntimeError:
-                next_sender = None
+            next_sender = self.__next_free_sender()
             if next_sender is not None:
                 sender_info = (
                     f"Gateway selected sender {base_id} (base ID) for destination-addressed devices and "
@@ -910,25 +907,18 @@ class Gateway:
                 if device.sender:
                     sender = device.sender
                 elif not spec.uses_addressed_sending:
-                    try:
-                        sender = self.__next_available_sender()
-                    except RuntimeError:
+                    sender = self.__next_free_sender()
+                    if sender is None:
                         self._logger.warning(
                             f"LEARN_TELEGRAM for {destination}: no free sender slots; falling back to default sender."
                         )
                         sender = self.__resolve_default_sender()
                     if sender is not None:
-                        device.sender = sender
-                        device.config["sender_slot"] = _sender_to_slot_string(
-                            sender, self.__base_id
-                        )
+                        self.__assign_sender(device, sender)
                 else:
                     sender = self.__resolve_default_sender()
                     if sender is not None:
-                        device.sender = sender
-                        device.config["sender_slot"] = _sender_to_slot_string(
-                            sender, self.__base_id
-                        )
+                        self.__assign_sender(device, sender)
             if sender is None:
                 raise ValueError(
                     "Could not determine sender address; pass sender= explicitly or connect first"
@@ -2220,6 +2210,18 @@ class Gateway:
             f"Sent the answer {answer.telegram_data.hex()} to {answer.destination}."
         )
 
+    def __send_4bs_response(
+        self, query: FourBSTeachInTelegram, sender: SenderAddress
+    ) -> None:
+        """Confirm a 4BS teach-in query with the sender the device is to learn, in the background."""
+        self.__create_tracked_task(
+            self.__send_4bs_teach_in_response(
+                FourBSTeachInTelegram.response_for_query(
+                    query, FourBSTeachInResult.SENDER_ID_STORED, sender
+                )
+            )
+        )
+
     async def __send_4bs_teach_in_response(
         self, response: FourBSTeachInTelegram
     ) -> None:
@@ -2367,16 +2369,8 @@ class Gateway:
         elif pending is not None:
             # the device repeated its query before the response was sent: promise the same sender
             sender = pending
-        elif spec.uses_addressed_sending:
-            sender = session.sender
         else:
-            try:
-                sender = self.__next_available_sender()
-            except RuntimeError:
-                self._logger.warning(
-                    f"UTE teach-in from {device_address}: no sender slots available; falling back to base ID."
-                )
-                sender = session.sender
+            sender = self.__teach_in_sender(session, spec, device_address)
 
         def register() -> None:
             self.__register_ute_teach_in(device_address, eep, sender)
@@ -2425,24 +2419,14 @@ class Gateway:
         response_expected: bool,
     ) -> None:
         if not session.allow_teach_out:
+            refusal = "teach-out not allowed in this learning session"
+        elif device_address not in self.__devices:
+            refusal = "device not registered"
+        else:
+            refusal = None
+        if refusal is not None:
             self._logger.info(
-                f"UTE teach-out from {device_address}: teach-out not allowed in this learning session; rejecting."
-            )
-            if response_expected:
-                self.__create_tracked_task(
-                    self.__send_ute_response(
-                        UTEMessage.response_for_query(
-                            ute,
-                            UTEResponseType.NOT_ACCEPTED_GENERAL_REASON,
-                            sender=session.sender,
-                        )
-                    )
-                )
-            return
-
-        if device_address not in self.__devices:
-            self._logger.info(
-                f"UTE teach-out from {device_address}: device not registered; rejecting."
+                f"UTE teach-out from {device_address}: {refusal}; rejecting."
             )
             if response_expected:
                 self.__create_tracked_task(
@@ -2477,16 +2461,13 @@ class Gateway:
             )
         )
 
-    def __next_available_sender(self) -> BaseAddress:
-        """Return the lowest free BaseAddress slot (offset 1–127).
+    def __next_free_sender(self) -> BaseAddress | None:
+        """The lowest sender address BaseID+1…+127 that no device uses, nor a pending teach-in.
 
-        Derives used offsets from Device.sender values already in the live device registry.
-        Raises RuntimeError if the pool is exhausted (> 127 broadcast devices).
+        ``None`` if all are used, or before ``start()``, as the base ID is not known yet.
         """
         if self.__base_id is None:
-            raise RuntimeError(
-                "Base ID not available; cannot assign sender address for new device. Make sure to connect to the EnOcean module and fetch the base ID before adding devices without explicit sender addresses."
-            )
+            return None
         senders = [device.sender for device in self.__devices.values()]
         senders += self.__pending_ute_senders.values()
         used = {
@@ -2496,11 +2477,12 @@ class Gateway:
         }
         offsets = _base_id_offsets(self.__base_id)
         offset = next((o for o in offsets[1:] if o not in used), None)
-        if offset is None:
-            raise RuntimeError(
-                f"Sender address pool exhausted ({len(offsets) - 1} sender-addressed devices maximum)"
-            )
-        return BaseAddress(int(self.__base_id) + offset)
+        return None if offset is None else BaseAddress(int(self.__base_id) + offset)
+
+    def __assign_sender(self, device: Device, sender: SenderAddress) -> None:
+        """Give the device a sender, and set its ``sender_slot`` config to it."""
+        device.sender = sender
+        device.config["sender_slot"] = _sender_to_slot_string(sender, self.__base_id)
 
     def __teach_in_sender(
         self,
@@ -2508,14 +2490,14 @@ class Gateway:
         spec: EEPSpecification | None,
         address: DeviceAddress,
     ) -> SenderAddress:
-        """Return the sender a device learns at its teach-in: a slot of its own if it is sender-addressed."""
+        """The sender a device learns at its teach-in: a slot of its own if it is sender-addressed."""
         if spec is not None and not spec.uses_addressed_sending:
-            try:
-                return self.__next_available_sender()
-            except RuntimeError:
-                self._logger.warning(
-                    f"4BS teach-in from {address}: no sender slots available; falling back to base ID."
-                )
+            sender = self.__next_free_sender()
+            if sender is not None:
+                return sender
+            self._logger.warning(
+                f"Teach-in from {address}: no sender slots available; falling back to base ID."
+            )
         return session.sender
 
     def __handle_4bs_teach_in_telegram(self, erp1: ERP1Telegram) -> None:
@@ -2571,25 +2553,18 @@ class Gateway:
                 # a device added before (e.g. from a configuration) without a sender of its own gets
                 # one now, so that it learns the sender the gateway uses for it
                 if existing.sender is None:
-                    existing.sender = self.__teach_in_sender(
-                        session, EEP_SPECIFICATIONS.get(existing.eep), erp1.sender
+                    self.__assign_sender(
+                        existing,
+                        self.__teach_in_sender(
+                            session, EEP_SPECIFICATIONS.get(existing.eep), erp1.sender
+                        ),
                     )
-                    if self.__base_id is not None:
-                        existing.config["sender_slot"] = _sender_to_slot_string(
-                            existing.sender, self.__base_id
-                        )
                 self._logger.info(
                     f"4BS re-teach-in from {erp1.sender}: received EEP {teach_in_telegram.eep} matches existing registration ({existing.eep}); registration unchanged."
                 )
                 # confirm it as a new teach-in: a bidirectional device waits for the response
-                self.__create_tracked_task(
-                    self.__send_4bs_teach_in_response(
-                        FourBSTeachInTelegram.response_for_query(
-                            teach_in_telegram,
-                            FourBSTeachInResult.SENDER_ID_STORED,
-                            existing.sender or session.sender,
-                        )
-                    )
+                self.__send_4bs_response(
+                    teach_in_telegram, existing.sender or session.sender
                 )
                 return
 
@@ -2611,14 +2586,8 @@ class Gateway:
                 f"4BS re-teach-in from {erp1.sender}: updated EEP of existing device registration to {eep}."
             )
 
-            self.__create_tracked_task(
-                self.__send_4bs_teach_in_response(
-                    FourBSTeachInTelegram.response_for_query(
-                        teach_in_telegram,
-                        FourBSTeachInResult.SENDER_ID_STORED,
-                        existing.sender or session.sender,
-                    )
-                )
+            self.__send_4bs_response(
+                teach_in_telegram, existing.sender or session.sender
             )
             self.__emit(self.__device_taught_in_callbacks, erp1.sender, eep)
             return
@@ -2630,16 +2599,7 @@ class Gateway:
             address=erp1.sender, device_type=DeviceType.generic(eep), sender=sender
         )
         self._logger.info(
-            f"4BS teach-in from {erp1.sender}: successfully registered with EEP {eep}"
-            + (f" using sender slot {sender}" if sender is not None else "")
-            + "."
+            f"4BS teach-in from {erp1.sender}: successfully registered with EEP {eep} using sender slot {sender}."
         )
-
-        self.__create_tracked_task(
-            self.__send_4bs_teach_in_response(
-                FourBSTeachInTelegram.response_for_query(
-                    teach_in_telegram, FourBSTeachInResult.SENDER_ID_STORED, sender
-                )
-            )
-        )
+        self.__send_4bs_response(teach_in_telegram, sender)
         self.__emit(self.__device_taught_in_callbacks, erp1.sender, eep)
