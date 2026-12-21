@@ -82,7 +82,7 @@ These entries represent known physical products.
 | Eltako | FMS55SB | A5-14-05 | Wireless multi sensor, set to A5-14-05 by NFC: vibration and supply voltage | `supply_voltage`, `vibration` | — |
 | Eltako | FMS55SB | D2-14-40 | Wireless multi sensor, set to D2-14-40 by NFC: temperature, humidity, illumination and acceleration | `temperature`, `humidity`, `illumination`, `vibration`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | Eltako | FMS55SB | D5-00-01 | Wireless multi sensor, set to D5-00-01 by NFC: magnet contact | `contact_state` | — |
-| Eltako | FMT55/2 | F6-02-01 | Wireless 2-way mini pushbutton without battery or wire, with rocker | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FMT55/2 | F6-02-01 | Wireless 2-way mini pushbutton without battery or wire, with rocker | `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FMT55/4 | F6-02-01 | Wireless mini pushbutton without battery or wire, with double rocker | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FNSN55EB | F6-01-01 | Wireless 1-way proximity sensor with NanoPower technology in E-Design55; sends like a push button when a hand approaches and is removed | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FPE-1 | F6-01-01 | Wireless position switch without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
@@ -108,7 +108,7 @@ These entries represent known physical products.
 | Eltako | FT4BI | F6-02-01 | Wireless 2- or 4-way pushbutton 43x43mm, without frame, without battery and wire, bticino | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FT4BO | F6-02-01 | Wireless 2- or 4-way pushbutton 43x43mm, without frame, without battery and wire, bticino Light Now | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FT4CH | F6-02-01 | Wireless 2- or 4-way pushbutton without battery or wire, without frame, Swiss design | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
-| Eltako | FT4CH+2P | F6-02-01 | Wireless pushbutton without battery or wire, without frame, laser engraved | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FT4CH+2P | F6-02-01 | Wireless 2- or 4-way pushbutton without battery or wire, without frame, Swiss design, rocker and double rocker laser engraved with arrows | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FT4F | F6-02-01 | Wireless flat pushbutton without battery or wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FT55 | F6-02-01 | Wireless pushbutton 55x55mm without battery and wire | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FT55EL | F6-02-01 | Wireless 2- or 4-way pushbutton Finland, without frame, elko | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
@@ -118,7 +118,7 @@ These entries represent known physical products.
 | Eltako | FTAF55D | A5-10-06.ELTAKO.FTAF | Wireless temperature controller Air+Floor | `temperature_setpoint`, `temperature`, `night_setback` | — |
 | Eltako | FTAF55ED | A5-10-06.ELTAKO.FTAF | Wireless temperature controller Air+Floor in E-Design55 | `temperature_setpoint`, `temperature`, `heating` | — |
 | Eltako | FTAF65D | A5-10-06.ELTAKO.FTAF | Wireless temperature controller Air+Floor | `temperature_setpoint`, `temperature`, `night_setback` | — |
-| Eltako | FTE215 | F6-02-01 | Wireless pushbutton insert EnOcean, encrypted, with mounting plate and attachment frame | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
+| Eltako | FTE215 | F6-02-01 | Wireless pushbutton insert EnOcean, encryptable, with mounting plate and attachment frame | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FTE215B | F6-02-01 | Wireless pushbutton insert with 4-channel pushbutton module, with battery | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FTFB | A5-04-02 | Wireless temperature+humidity sensor (factory setting) | `humidity`, `temperature` | — |
 | Eltako | FTFB | A5-04-03 | Wireless temperature+humidity sensor, jumper on both pins (A5-04-03) | `humidity`, `temperature` | — |

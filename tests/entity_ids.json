@@ -265,7 +265,7 @@
   "ELTAKO/FMS55SB/A5-14-05": {"entities": ["backup_battery_level", "energy_level", "harvester_energy", "last_seen", "rssi", "sender_slot", "supply_voltage", "telegram_count", "vibration"]},
   "ELTAKO/FMS55SB/D2-14-40": {"entities": ["acceleration_x", "acceleration_y", "acceleration_z", "backup_battery_level", "energy_level", "harvester_energy", "humidity", "illumination", "last_seen", "rssi", "sender_slot", "telegram_count", "temperature", "vibration"]},
   "ELTAKO/FMS55SB/D5-00-01": {"entities": ["backup_battery_level", "contact_state", "energy_level", "harvester_energy", "last_seen", "rssi", "sender_slot", "telegram_count"]},
-  "ELTAKO/FMT55-2": {"entities": ["a0", "a1", "b0", "b1", "backup_battery_level", "energy_level", "harvester_energy", "hold_threshold", "last_seen", "release_timeout", "rssi", "sender_slot", "telegram_count"]},
+  "ELTAKO/FMT55-2": {"entities": ["b0", "b1", "backup_battery_level", "energy_level", "harvester_energy", "hold_threshold", "last_seen", "release_timeout", "rssi", "sender_slot", "telegram_count"]},
   "ELTAKO/FMT55-4": {"entities": ["a0", "a1", "b0", "b1", "backup_battery_level", "energy_level", "harvester_energy", "hold_threshold", "last_seen", "release_timeout", "rssi", "sender_slot", "telegram_count"]},
   "ELTAKO/FNSN55EB": {"entities": ["backup_battery_level", "button", "energy_level", "harvester_energy", "hold_threshold", "last_seen", "release_timeout", "rssi", "sender_slot", "telegram_count"]},
   "ELTAKO/FPE-1": {"entities": ["backup_battery_level", "button", "energy_level", "harvester_energy", "hold_threshold", "last_seen", "release_timeout", "rssi", "sender_slot", "telegram_count"]},

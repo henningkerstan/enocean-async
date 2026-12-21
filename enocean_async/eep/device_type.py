@@ -509,6 +509,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "FMT55/2",
         EEP("F6-02-01"),
         "Wireless 2-way mini pushbutton without battery or wire, with rocker",
+        absent_entities=_B_ROCKER_ONLY,
     ),
     _Eltako(
         "FMT55/4",
@@ -587,12 +588,12 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
     _Eltako(
         "FT4CH+2P",
         EEP("F6-02-01"),
-        "Wireless pushbutton without battery or wire, without frame, laser engraved",
+        "Wireless 2- or 4-way pushbutton without battery or wire, without frame, Swiss design, rocker and double rocker laser engraved with arrows",
     ),
     _Eltako(
         "FTE215",
         EEP("F6-02-01"),
-        "Wireless pushbutton insert EnOcean, encrypted, with mounting plate and attachment frame",
+        "Wireless pushbutton insert EnOcean, encryptable, with mounting plate and attachment frame",
     ),
     _Eltako(
         "FTE215B",
