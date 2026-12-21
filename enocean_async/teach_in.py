@@ -17,7 +17,8 @@ class LearningSession:
     """The only device whose teach-in is accepted, or ``None`` for every device."""
     deadline: float
     """The ``time.monotonic()`` at which the session times out."""
-    timeout_task: asyncio.Task | None = None
+    timeout_handle: asyncio.TimerHandle | None = None
+    """The end of the session when it times out."""
     tick_handle: asyncio.TimerHandle | None = None
     """The next update of the remaining time."""
 
@@ -26,9 +27,10 @@ class LearningSession:
         return self.focus_device is None or address == self.focus_device
 
     def cancel_timers(self) -> None:
-        if self.timeout_task is not None:
-            self.timeout_task.cancel()
-            self.timeout_task = None
+        """Cancel the timeout and the next update of the remaining time."""
+        if self.timeout_handle is not None:
+            self.timeout_handle.cancel()
+            self.timeout_handle = None
         if self.tick_handle is not None:
             self.tick_handle.cancel()
             self.tick_handle = None

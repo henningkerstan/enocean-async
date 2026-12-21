@@ -141,4 +141,6 @@ async def test_device_added_before_start_gets_the_default_sender(module):
 
     assert module.sent_telegrams[-1].sender == BASE_ID
     assert SWITCH in gateway.sender_slots[BASE_ID]
+    # as for a device added after start(): its sender_slot names the slot it got
+    assert gateway._Gateway__devices[SWITCH].config["sender_slot"] == "0"
     await gateway.stop()

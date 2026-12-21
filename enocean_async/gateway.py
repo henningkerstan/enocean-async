@@ -50,16 +50,15 @@ from .semantics.observers.observer import Observer
 from .semantics.signal import SIGNAL_ENTITIES, signal_reading
 from .teach_in import LearningSession
 
-type RSSI = int
-
 MAX_KNOWN_SENDERS = 4096
 """Senders that are not registered devices and are remembered as seen. Any radio telegram can name a new sender, so the number must have a limit; the one seen first is forgotten first."""
 
 _PORT_RELEASE_TIMEOUT = 1.0
+"""Seconds to wait for the serial port to be released after closing the connection. A port whose pending output cannot be sent is only released by the operating system much later."""
 _RECONNECT_FIRST_DELAY = 2.0
 """Seconds before the first attempt to reconnect; each further attempt waits twice as long."""
 _RECONNECT_MAX_DELAY = 300.0
-"""Seconds to wait for the serial port to be released after closing the connection. A port whose pending output cannot be sent is only released by the operating system much later."""
+"""The longest wait between two attempts to reconnect, in seconds."""
 
 _METADATA_ENTITIES = [
     Entity(
@@ -237,7 +236,6 @@ type SignalCallback = Callable[[SignalMessage], None]
 type ResponseCallback = Callable[[ResponseTelegram], None]
 type NewDeviceCallback = Callable[[DeviceAddress], None]
 type ParsingFailedCallback = Callable[[str], None]
-type TeachInCallback = Callable[[FourBSTeachInTelegram], None]
 
 
 type DeviceTaughtInCallback = Callable[[DeviceAddress, EEP], None]
@@ -588,9 +586,7 @@ class Gateway:
             self.__base_id_remaining_write_cycles = remaining_write_cycles
         self.__version_info = version_info
 
-        self.__emit_gateway_observation(
-            "connection_status", Observable.CONNECTION_STATUS, "connected"
-        )
+        self.__set_connection_status("connected")
 
     async def stop(self) -> None:
         """Stop the gateway. This closes the serial connection to the EnOcean module, waits until the serial port is released and stops all background tasks and the observers of the devices, so that none of their timers reports afterwards. The devices stay registered: the gateway can be started again."""
@@ -739,7 +735,9 @@ class Gateway:
         self._logger.info(
             f"Learning mode started.{focus_info} {sender_info}. Learning mode will timeout after {timeout} seconds."
         )
-        session.timeout_task = asyncio.create_task(self.__learning_timeout(timeout))
+        session.timeout_handle = asyncio.get_running_loop().call_later(
+            timeout, self.stop_learning
+        )
         self.__emit_gateway_observation(
             "learning_active", Observable.LEARNING_ACTIVE, True
         )
@@ -778,14 +776,6 @@ class Gateway:
             )
         else:
             session.tick_handle = None
-
-    async def __learning_timeout(self, timeout_seconds: int) -> None:
-        try:
-            await asyncio.sleep(timeout_seconds)
-            if self.__learning_session is not None:
-                self.stop_learning()
-        except asyncio.CancelledError:
-            pass
 
     # ------------------------------------------------------------------
     # sending commands and receiving responses
@@ -950,7 +940,7 @@ class Gateway:
                 # Backfill: device was registered before base ID was available. Not for a
                 # sender-addressed device: it keeps no sender until it is taught in, see add_device().
                 if sender is not None and spec.uses_addressed_sending:
-                    device.sender = sender
+                    self.__assign_sender(device, sender)
                     self._logger.debug(
                         f"Device {destination} did not have a sender configured; using default sender {sender}."
                     )
@@ -996,19 +986,13 @@ class Gateway:
             self._logger.error(
                 "Connection to EnOcean module lost and auto-reconnect is disabled. You must manually call start() to reconnect."
             )
-            self.__emit_gateway_observation(
-                "connection_status", Observable.CONNECTION_STATUS, "disconnected"
-            )
+            self.__set_connection_status("disconnected")
             return
         self._logger.warning(
             "Connection to EnOcean module lost, attempting to reconnect ..."
         )
-        self.__emit_gateway_observation(
-            "connection_status", Observable.CONNECTION_STATUS, "disconnected"
-        )
-        self.__emit_gateway_observation(
-            "connection_status", Observable.CONNECTION_STATUS, "reconnecting"
-        )
+        self.__set_connection_status("disconnected")
+        self.__set_connection_status("reconnecting")
         if self.__reconnect_task is not None:
             self.__reconnect_task.cancel()
         self.__reconnect_task = asyncio.create_task(self.__try_to_reconnect())
@@ -1327,17 +1311,23 @@ class Gateway:
                 (e for e in spec.optional_entities if e.id == observation.entity), None
             )
             if entity is not None:
-                device.additional_entities.add(entity.id)
-                self._logger.info(
-                    f"Device {device.address} reports its {entity.id}; added the entity."
-                )
-                self.__emit(
-                    self.__device_entity_added_callbacks,
-                    device.address,
-                    entity,
-                    observation,
-                )
+                self.__add_reported_entity(device, entity, observation)
         self.__emit(self.__observation_callbacks, observation)
+
+    def __add_reported_entity(
+        self, device: Device, entity: Entity, observation: Observation
+    ) -> None:
+        """Add an entity a device has reported for the first time, and tell the callbacks.
+
+        The entity-added callbacks get it before the observation is emitted.
+        """
+        device.additional_entities.add(entity.id)
+        self._logger.info(
+            f"Device {device.address} reports its {entity.id}; added the entity."
+        )
+        self.__emit(
+            self.__device_entity_added_callbacks, device.address, entity, observation
+        )
 
     def __emit_gateway_observation(
         self, entity: str, observable: Observable, value: object
@@ -1346,8 +1336,6 @@ class Gateway:
         device_address = self.device_address
         if device_address is None:
             return
-        if observable is Observable.CONNECTION_STATUS:
-            self.__connection_status = str(value)
         source = (
             ObservationSource.GATEWAY
             if observable in _GATEWAY_SOURCE_OBSERVABLES
@@ -1362,6 +1350,13 @@ class Gateway:
                 timestamp=time.time(),
                 source=source,
             ),
+        )
+
+    def __set_connection_status(self, status: str) -> None:
+        """Set the connection status (``is_connected`` depends on it) and emit it."""
+        self.__connection_status = status
+        self.__emit_gateway_observation(
+            "connection_status", Observable.CONNECTION_STATUS, status
         )
 
     @property
@@ -2019,15 +2014,8 @@ class Gateway:
                 source=ObservationSource.TELEGRAM,
             )
             if entity_id not in device.additional_entities:
-                device.additional_entities.add(entity_id)
-                self._logger.info(
-                    f"Device {device.address} reports its {entity_id} in SIGNAL telegrams; added the entity."
-                )
-                self.__emit(
-                    self.__device_entity_added_callbacks,
-                    device.address,
-                    SIGNAL_ENTITIES[entity_id],
-                    observation,
+                self.__add_reported_entity(
+                    device, SIGNAL_ENTITIES[entity_id], observation
                 )
             self.__emit(self.__observation_callbacks, observation)
 
@@ -2071,7 +2059,6 @@ class Gateway:
 
         try:
             eep_message = self.__eep_handlers[eep_id](erp1, device_config)
-            self.__process_eep_message(eep_message)
         except Exception as e:
             self._logger.debug(f"Failed to decode ERP1 telegram to EEP message: {e}")
             self.__emit(
@@ -2080,34 +2067,13 @@ class Gateway:
             )
             return
 
-    def __process_eep_message(self, eep_message: EEPMessage) -> None:
-        """Emit callbacks for a decoded EEP message."""
         self.__emit_with_sender_filter(
             self.__eep_receive_callbacks, eep_message.sender, eep_message
         )
         self._logger.debug(
             f"ERP1 telegram successfully decoded to EEP message: {eep_message}"
         )
-        self.__process_capability_message(eep_message)
-
-    def __process_capability_message(self, eep_message: EEPMessage) -> None:
-        """Decode EEP message using device capabilities."""
-        if eep_message.sender is None:
-            self.__emit(
-                self.__parsing_failed_callbacks,
-                "Failed to decode capability: sender is not specified.",
-            )
-            return
-
-        device = self.__devices.get(eep_message.sender)
-        if device is None:
-            self.__emit(
-                self.__parsing_failed_callbacks,
-                "Failed to decode capability: no device.",
-            )
-            return
-
-        for capability in device.capabilities:
+        for capability in sender_device.capabilities:
             try:
                 capability.decode(eep_message)
             except Exception as e:
