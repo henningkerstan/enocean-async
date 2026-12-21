@@ -445,6 +445,13 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         "Wireless temperature controller",
         absent_entities=frozenset({"heating"}),
     ),
+    # it teaches in with the manufacturer ID 0x062, not Eltako's 0x00D (captured): a teach-in
+    # gives it the generic A5-20-01, and one of a valve added as this product keeps the product
+    _Eltako(
+        "FKS-SV",
+        EEP("A5-20-01"),
+        "Wireless small actuator Smart Valve for radiators, without battery and wire",
+    ),
     # --- windows and doors
     _Eltako(
         "FFG7B",
