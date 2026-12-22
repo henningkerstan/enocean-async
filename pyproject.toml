@@ -26,11 +26,11 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "bump-my-version",
-  "mypy==2.4.1",  # the version CI uses
+  "mypy==2.5.0",  # the version CI uses
   "pre-commit",
   "pytest",
   "pytest-asyncio",
-  "ruff==0.17.7",  # the version pre-commit and CI use; required-version in [tool.ruff] is the oldest one accepted
+  "ruff==0.17.8",  # the version pre-commit and CI use; required-version in [tool.ruff] is the oldest one accepted
 ]
 
 [project.urls]
