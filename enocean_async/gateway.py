@@ -183,6 +183,24 @@ class SendResult:
     """Time from sending to the response (or to the timeout) in ms; ``None`` if nothing was sent:
     because the gateway is not connected, or because a command is kept as a device's answer."""
 
+    @property
+    def confirmed(self) -> bool:
+        """Whether the module answered that it took the telegram (``ResponseCode.OK``)."""
+        return (
+            self.response is not None and self.response.return_code is ResponseCode.OK
+        )
+
+    @property
+    def refused(self) -> bool:
+        """Whether the module answered with an error, so that the telegram was not sent.
+
+        False without a response: a module that did not answer in time may have sent it.
+        """
+        return (
+            self.response is not None
+            and self.response.return_code is not ResponseCode.OK
+        )
+
 
 @dataclass
 class _TeachInWait:
@@ -192,12 +210,6 @@ class _TeachInWait:
     """The sender given to ``teach_in()``; ``None`` for the device's sender."""
 
     answer: asyncio.Future[TeachInResult]
-
-
-def _taken(sent: SendResult) -> bool:
-    """Whether the module took a telegram: not if it answered with an error. A module that gave
-    no response in time counts as having taken it, as it may have sent it."""
-    return sent.response is None or sent.response.return_code is ResponseCode.OK
 
 
 def _config_value_error(entity: Entity, value: Any) -> str | None:
@@ -1017,7 +1029,7 @@ class Gateway:
         if spec is None or not spec.acknowledges_teach_in:
             # send_command() refuses an unknown device or EEP
             sent = await self.send_command(address, LearnTelegram(), sender)
-            result = TeachInResult.SENT if _taken(sent) else TeachInResult.NOT_SENT
+            result = TeachInResult.NOT_SENT if sent.refused else TeachInResult.SENT
         else:
             result = await self.__teach_in_and_wait(address, sender, timeout)
 
@@ -1044,7 +1056,7 @@ class Gateway:
         self.__teach_in_waits[address] = wait
         try:
             sent = await self.send_command(address, LearnTelegram(), sender)
-            if not _taken(sent):
+            if sent.refused:
                 return TeachInResult.NOT_SENT
             try:
                 async with asyncio.timeout(timeout):
@@ -2208,10 +2220,7 @@ class Gateway:
         except Exception as e:
             self._logger.warning(f"Failed to send {what}: {e}")
             return False
-        if (
-            send_result.response is None
-            or send_result.response.return_code != ResponseCode.OK
-        ):
+        if not send_result.confirmed:
             self._logger.warning(f"Failed to send {what}. Send result: {send_result}")
             return False
         return True

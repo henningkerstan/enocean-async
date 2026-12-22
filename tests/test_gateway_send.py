@@ -12,6 +12,8 @@ from enocean_async import (
     LearnTelegram,
     SetSwitchOutput,
 )
+from enocean_async.gateway import SendResult
+from enocean_async.protocol.esp3.response import ResponseCode, ResponseTelegram
 
 SWITCH = EURID("01:23:45:67")
 # Eltako dimmer: sender-addressed, it learns a sender of the gateway
@@ -144,3 +146,22 @@ async def test_device_added_before_start_gets_the_default_sender(module):
     # as for a device added after start(): its sender_slot names the slot it got
     assert gateway._Gateway__devices[SWITCH].config["sender_slot"] == "0"
     await gateway.stop()
+
+
+@pytest.mark.parametrize(
+    ("response", "confirmed", "refused"),
+    [
+        (ResponseTelegram(ResponseCode.OK), True, False),
+        (ResponseTelegram(ResponseCode.ERROR), False, True),
+        (ResponseTelegram(ResponseCode.NOT_SUPPORTED), False, True),
+        # no response in time: the module may have sent it
+        (None, False, False),
+    ],
+    ids=["ok", "error", "not_supported", "no_response"],
+)
+def test_send_result_confirmed_and_refused(
+    response: ResponseTelegram | None, confirmed: bool, refused: bool
+):
+    result = SendResult(response=response, duration_ms=1.0)
+
+    assert (result.confirmed, result.refused) == (confirmed, refused)
