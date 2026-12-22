@@ -180,7 +180,7 @@ Rules:
 
 Some sender-addressed devices (e.g. Eltako actuators) are added with `add_device()` and then taught in by the gateway with `LearnTelegram`. Added without a sender (`sender_slot` `"auto"`), such a device has no sender slot yet: the learn telegram assigns it the lowest free slot, and the device keeps it. Until then, commands to it are sent from the default sender (BaseID+0), without assigning it, so that a device taught in by an earlier version, which learned BaseID+0, keeps working.
 
-`Gateway.teach_in()` sends the same learn telegram and waits for the device's answer, for a profile with `acknowledges_teach_in` (the Eltako relays and dimmers, and the shutters, which are taken to answer the same way but have not been seen doing so). Put the device into learn mode first; then:
+`Gateway.teach_in()` sends the same learn telegram and waits for the device's answer, for a profile with `acknowledges_teach_in` (the Eltako relays and dimmers; for the shutters it is not known, so it only sends the learn telegram). Put the device into learn mode first; then:
 
 ```python
 result = await gateway.teach_in(address, timeout=5.0)

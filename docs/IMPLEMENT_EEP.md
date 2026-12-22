@@ -491,7 +491,7 @@ Known Eltako actuator learn telegram payloads (from "Inhalte der Eltako-Funktele
 
 ### `acknowledges_teach_in = True`
 
-Set this on the spec when the device answers the learn telegram, as the Eltako relays and dimmers do (the shutters are taken to answer the same way, not yet seen): from its own address, a 4BS acknowledgement naming the sender it learned, and with an ESP3 module the MSC teach-in status "ID learned" or "teach-in not accepted" (`protocol/erp1/teach_in_answer.py`). `Gateway.teach_in()` then waits for the answer; for a spec without it, it only sends the learn telegram. A variant made with `replace()` keeps the flag of its base spec: set it to False where the answer is not known, as for the FSUD.
+Set this on the spec when the device answers the learn telegram, as the Eltako relays and dimmers do: from its own address, a 4BS acknowledgement naming the sender it learned, and with an ESP3 module the MSC teach-in status "ID learned" or "teach-in not accepted" (`protocol/erp1/teach_in_answer.py`). `Gateway.teach_in()` then waits for the answer; for a spec without it, it only sends the learn telegram. A variant made with `replace()` keeps the flag of its base spec: set it to False where the answer is not known, as for the FSUD. Leave it False until the answer has been seen: for a device that does not answer, `teach_in()` would give `NO_ANSWER` for every teach-in that worked.
 
 ### `_LEARN_TELEGRAM_ENTITY`
 

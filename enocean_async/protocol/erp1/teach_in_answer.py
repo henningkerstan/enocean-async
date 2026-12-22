@@ -13,8 +13,8 @@ answers from its own address:
 Sources: FHEM's EnOcean module (``10_EnOcean.pm``), which takes a 4BS telegram of the actuator
 whose DB3..DB1 match its sender as the acknowledgement, names it "ID2, ID1, ID0, 0x08" for the
 Eltako FUD61, and reads the teach-in status as above; and telegrams captured from Eltako devices
-(learn mode open and closed, ID learned). That the shutters acknowledge as the relays and dimmers
-do is inferred, not captured; "teach-in not accepted" is FHEM's reading only.
+(learn mode open and closed, ID learned), relays and dimmers only; whether the shutters
+acknowledge is not known. "teach-in not accepted" is FHEM's reading only.
 """
 
 from enum import StrEnum

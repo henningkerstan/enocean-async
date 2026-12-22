@@ -398,7 +398,7 @@ The types referenced by `EEPSpecification` that belong conceptually to the seman
 
 `uses_addressed_sending: bool` (default `True`) distinguishes destination-addressed devices (VLD / D2 family, use BaseID+0 + destination field) from sender-addressed devices (4BS actuators, learn the gateway's sender at teach-in time and filter by it). The gateway uses this flag at teach-in time to decide whether to allocate a dedicated sender slot from the pool.
 
-`acknowledges_teach_in: bool` (default `False`) marks a device that answers the learn telegram (the Eltako relays and dimmers, and, inferred, the shutters); `teach_in()` then waits for the answer.
+`acknowledges_teach_in: bool` (default `False`) marks a device that answers the learn telegram (the Eltako relays and dimmers; not the shutters and the FSUD, for which it is not known); `teach_in()` then waits for the answer.
 
 `listens_only_after_sending: bool` (default `False`) marks a device that listens only right after it has sent, such as a battery powered valve actuator (A5-20-01). `send_command()` then sends nothing at once: the gateway keeps the command (in memory only) and, as soon as a telegram of the device's own RORG arrives, encodes it with the device's sender at that time and sends it addressed to the device, scheduled before the telegram is decoded, and again after each later one. A new command replaces the kept one; removing the device or changing its EEP drops it.
 

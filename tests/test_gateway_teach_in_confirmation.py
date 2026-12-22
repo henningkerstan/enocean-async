@@ -39,8 +39,8 @@ async def teach_in_answered_with(
     [
         ("ELTAKO/FSR61", True),
         ("ELTAKO/FUD61NPN", True),
-        ("ELTAKO/FSB61NP", True),
-        # its own learn telegram; whether it acknowledges is not known
+        # whether they acknowledge is not known
+        ("ELTAKO/FSB61NP", False),
         ("ELTAKO/FSUD", False),
     ],
 )
@@ -56,7 +56,6 @@ def test_eltako_actuators_that_acknowledge_a_teach_in(
     [
         ("ELTAKO/FSR61", "E0400D80"),
         ("ELTAKO/FUD61NPN", "E0400D80"),
-        ("ELTAKO/FSB61NP", "FFF80D80"),
     ],
 )
 @pytest.mark.parametrize(
@@ -177,15 +176,26 @@ async def test_a_sender_given_to_teach_in_is_acknowledged(
     assert module.sent_telegrams[-1].sender == given
 
 
+@pytest.mark.parametrize(
+    ("device_type_id", "learn_telegram"),
+    [
+        ("ELTAKO/FSUD", "02000000"),
+        ("ELTAKO/FSB61NP", "FFF80D80"),
+    ],
+)
 async def test_a_profile_without_an_answer_is_sent_only(
-    gateway: Gateway, module: FakeESP3Module
+    gateway: Gateway,
+    module: FakeESP3Module,
+    device_type_id: str,
+    learn_telegram: str,
 ):
-    gateway.add_device(ACTUATOR, DEVICE_TYPES["ELTAKO/FSUD"], sender=SLOT)
+    gateway.add_device(ACTUATOR, DEVICE_TYPES[device_type_id], sender=SLOT)
 
     result = await gateway.teach_in(ACTUATOR)
 
     assert result is TeachInResult.SENT
-    assert module.sent_telegrams[-1].telegram_data == bytes.fromhex("02000000")
+    sent = module.sent_telegrams[-1]
+    assert (sent.sender, sent.telegram_data.hex().upper()) == (SLOT, learn_telegram)
 
 
 @pytest.mark.parametrize("device_type_id", ["ELTAKO/FSR61", "ELTAKO/FSUD"])
