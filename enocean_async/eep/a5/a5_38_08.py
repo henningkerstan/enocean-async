@@ -808,16 +808,19 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
     },
     uses_addressed_sending=False,
     learn_telegram_payload=bytes([0xE0, 0x40, 0x0D, 0x80]),
+    acknowledges_teach_in=True,
     other_rorg_telegrams={RORG.RORG_RPS: _confirmation("Dimmer on", "Dimmer off")},
 )
 
 # Eltako FSUD (socket universal dimmer): the Eltako telegram list gives it the dimmers' command
-# and confirmations, but its own learn telegram, 02 00 00 00 instead of E0 40 0D 80.
+# and confirmations, but its own learn telegram, 02 00 00 00 instead of E0 40 0D 80. Whether it
+# acknowledges a teach-in as the other dimmers do is not known.
 EEP_A5_38_08_ELTAKO_FSUD = replace(
     EEP_A5_38_08_ELTAKO,
     eep=EEP("A5-38-08.ELTAKO.FSUD"),
     name="Dimmer (Eltako FSUD)",
     learn_telegram_payload=bytes([0x02, 0x00, 0x00, 0x00]),
+    acknowledges_teach_in=False,
 )
 
 _ELTAKO_SWITCH = Entity(
@@ -842,6 +845,7 @@ EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
     },
     uses_addressed_sending=False,
     learn_telegram_payload=bytes([0xE0, 0x40, 0x0D, 0x80]),
+    acknowledges_teach_in=True,
     other_rorg_telegrams={RORG.RORG_RPS: _confirmation("Relay on", "Relay off")},
 )
 
