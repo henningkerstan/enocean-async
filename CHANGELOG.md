@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.22.1-dev0] — 2026-12-22
+
+### New features
+- **Device catalog: 17 more Eltako pushbuttons and handheld transmitters** (F6-02-01): the frameless pushbuttons for other countries' switch ranges (`ELTAKO/FT55EL`, `ELTAKO/FT55ES`, `ELTAKO/FT55RS`, `ELTAKO/FT4B`, `ELTAKO/FT4BI`, `ELTAKO/FT4BO`, `ELTAKO/FT4CH`, `ELTAKO/FT4CH+2P`), `ELTAKO/FT55R` for Busch-Jäger frames, the mini pushbuttons `ELTAKO/FMT55-2` (only the rocker b0/b1) and `ELTAKO/FMT55-4`, `ELTAKO/F4PT55E`, the inserts `ELTAKO/FTE215` and `ELTAKO/FTE215B`, and the handheld transmitters `ELTAKO/FHS8`, `ELTAKO/FHS8B` and `ELTAKO/FF8`, which have two radio modules with a sender ID each and are added as two devices. Contributed by eltakoal (#59).
+
 ## [0.22.0] — 2026-12-21
 
 ### Breaking changes
