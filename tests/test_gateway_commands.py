@@ -245,6 +245,35 @@ async def test_d2_01(gateway, module, command, expected):
     assert await sent(gateway, module, "D2-01-12", command) == expected
 
 
+async def test_d2_01_stop_dimming_sends_output_value_not_applicable(gateway, module):
+    assert (
+        await sent(
+            gateway, module, "D2-01-12", SetSwitchOutput(output_value=127, dim_value=4)
+        )
+        == "01 9e 7f"
+    )
+
+
+@pytest.mark.parametrize(
+    ("output_value", "dim_value", "message"),
+    [
+        # 101...126 and DV 5...7: "not used"; beyond: outside the fields (7 and 3 bits)
+        (101, 0, "output_value"),
+        (126, 0, "output_value"),
+        (128, 0, "output_value"),
+        (-1, 0, "output_value"),
+        (50, 5, "dim_value"),
+        (50, 7, "dim_value"),
+        (50, -1, "dim_value"),
+    ],
+)
+def test_set_switch_output_refuses_values_the_profile_does_not_use(
+    output_value, dim_value, message
+):
+    with pytest.raises(ValueError, match=message):
+        SetSwitchOutput(output_value=output_value, dim_value=dim_value)
+
+
 async def test_d2_01_is_sent_to_the_device(gateway, module):
     """D2-01 actuators are addressed by destination, from the shared sender (the base ID)."""
     await sent(gateway, module, "D2-01-12", SetSwitchOutput(output_value=100))
