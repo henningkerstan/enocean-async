@@ -136,7 +136,7 @@ gateway.stop_learning()
 Supported teach-in methods:
 - **UTE**: automatic bidirectional response; sender address auto-allocated from the base ID pool
 - **4BS with profile**: auto-registered when EEP is supported; bidirectional response always sent
-- **Outbound learn telegram**: for Eltako-style sender-addressed actuators, call `await gateway.send_command(address, LearnTelegram())` to send a fixed 4BS payload that registers the gateway's sender slot with the device; `await gateway.teach_in(address)` sends it and waits for the answer of an Eltako relay or dimmer, and of a shutter, which is taken to answer the same way (`TeachInResult.ACKNOWLEDGED`, `REJECTED`, `NO_ANSWER`, `SENT` for a device without an answer, or `NOT_SENT` if the module refused to send)
+- **Teaching the gateway in at an actuator**: for Eltako-style sender-addressed actuators, put the actuator into learn mode and call `await gateway.teach_in(address)`. It sends the actuator's learn telegram, a fixed 4BS payload, from the device's sender slot, so that the actuator learns it, and waits for the answer of an Eltako relay or dimmer (`GatewayTeachInResult.ACKNOWLEDGED`, `REJECTED`, `NO_ANSWER`, `SENT` for a device without an answer, or `NOT_SENT` if the module refused to send). `send_command(address, LearnTelegram())` sends the same telegram without waiting for the answer.
 
 1BS teach-in is intentionally not auto-registered (no EEP information available). The `NewDeviceCallback` fires in all cases.
 
@@ -216,7 +216,7 @@ enocean-async talks to EnOcean devices over the radio, through an EnOcean module
 - Device registration with per-device EEP and observer instantiation
 - SIGNAL telegrams: energy level, backup battery level and energy delivery of the harvester, as entities a device gets when it first reports them (see [Entities a device gets when it first reports them](#entities-a-device-gets-when-it-first-reports-them))
 - Learning mode: UTE and 4BS-with-profile teach-in (auto-response, device registration, sender pool allocation); UTE and 4BS re-teach-in with EEP change supported; focused learning mode (restricted to one device address)
-- Outbound learn telegram (`LearnTelegram`) for Eltako-style sender-addressed actuators; `teach_in()` waits for the actuator's answer
+- Teaching the gateway in at Eltako-style sender-addressed actuators: `teach_in()` sends the learn telegram and waits for the actuator's answer
 - `DeviceTaughtInCallback` with device address + EEP on successful teach-in
 - Auto-reconnect on connection loss
 - EURID, Base ID, firmware version retrieval; Base ID change

@@ -5,7 +5,7 @@ import asyncio
 from fake_esp3 import BASE_ID, FakeESP3Module, settle
 import pytest
 
-from enocean_async import EURID, BaseAddress, Gateway, TeachInResult
+from enocean_async import EURID, BaseAddress, Gateway, GatewayTeachInResult
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
@@ -25,7 +25,7 @@ async def teach_in_answered_with(
     module: FakeESP3Module,
     *answers: ERP1Telegram,
     timeout: float = 1.0,
-) -> TeachInResult:
+) -> GatewayTeachInResult:
     """teach_in() of ACTUATOR; *answers* arrive once the learn telegram is sent."""
     task = asyncio.create_task(gateway.teach_in(ACTUATOR, timeout=timeout))
     await settle()
@@ -64,14 +64,20 @@ def test_eltako_actuators_that_acknowledge_a_teach_in(
         pytest.param(
             RORG.RORG_4BS,
             ACKNOWLEDGEMENT,
-            TeachInResult.ACKNOWLEDGED,
+            GatewayTeachInResult.ACKNOWLEDGED,
             id="acknowledged",
         ),
         pytest.param(
-            RORG.RORG_MSC, "00D0FE030400", TeachInResult.ACKNOWLEDGED, id="id_learned"
+            RORG.RORG_MSC,
+            "00D0FE030400",
+            GatewayTeachInResult.ACKNOWLEDGED,
+            id="id_learned",
         ),
         pytest.param(
-            RORG.RORG_MSC, "00D0FEFC0100", TeachInResult.REJECTED, id="not_accepted"
+            RORG.RORG_MSC,
+            "00D0FEFC0100",
+            GatewayTeachInResult.REJECTED,
+            id="not_accepted",
         ),
     ],
 )
@@ -82,7 +88,7 @@ async def test_teach_in_gets_the_answer_of_the_device(
     learn_telegram: str,
     rorg: RORG,
     data: str,
-    expected: TeachInResult,
+    expected: GatewayTeachInResult,
 ):
     gateway.add_device(ACTUATOR, DEVICE_TYPES[device_type_id], sender=SLOT)
 
@@ -105,7 +111,7 @@ async def test_learn_mode_status_is_no_answer(gateway: Gateway, module: FakeESP3
         timeout=0.05,
     )
 
-    assert result is TeachInResult.NO_ANSWER
+    assert result is GatewayTeachInResult.NO_ANSWER
 
 
 async def test_without_an_answer_in_time(gateway: Gateway, module: FakeESP3Module):
@@ -113,7 +119,7 @@ async def test_without_an_answer_in_time(gateway: Gateway, module: FakeESP3Modul
 
     result = await teach_in_answered_with(gateway, module, timeout=0.01)
 
-    assert result is TeachInResult.NO_ANSWER
+    assert result is GatewayTeachInResult.NO_ANSWER
     assert len(module.sent_telegrams) == 1
 
 
@@ -126,7 +132,7 @@ async def test_an_acknowledgement_of_another_sender_is_no_answer(
         gateway, module, from_actuator(RORG.RORG_4BS, "80128608"), timeout=0.05
     )
 
-    assert result is TeachInResult.NO_ANSWER
+    assert result is GatewayTeachInResult.NO_ANSWER
 
 
 async def test_an_acknowledgement_from_another_device_is_no_answer(
@@ -143,7 +149,7 @@ async def test_an_acknowledgement_from_another_device_is_no_answer(
         timeout=0.05,
     )
 
-    assert result is TeachInResult.NO_ANSWER
+    assert result is GatewayTeachInResult.NO_ANSWER
 
 
 async def test_the_slot_assigned_by_the_teach_in_is_acknowledged(
@@ -157,7 +163,7 @@ async def test_the_slot_assigned_by_the_teach_in_is_acknowledged(
 
     module.receive(from_actuator(RORG.RORG_4BS, f"{int(slot) & 0xFFFFFF:06X}08"))
 
-    assert await task is TeachInResult.ACKNOWLEDGED
+    assert await task is GatewayTeachInResult.ACKNOWLEDGED
     assert slot != BASE_ID
 
 
@@ -172,7 +178,7 @@ async def test_a_sender_given_to_teach_in_is_acknowledged(
     module.receive(from_actuator(RORG.RORG_4BS, ACKNOWLEDGEMENT))  # SLOT, not given
     module.receive(from_actuator(RORG.RORG_4BS, "80128608"))
 
-    assert await task is TeachInResult.ACKNOWLEDGED
+    assert await task is GatewayTeachInResult.ACKNOWLEDGED
     assert module.sent_telegrams[-1].sender == given
 
 
@@ -193,7 +199,7 @@ async def test_a_profile_without_an_answer_is_sent_only(
 
     result = await gateway.teach_in(ACTUATOR)
 
-    assert result is TeachInResult.SENT
+    assert result is GatewayTeachInResult.SENT
     sent = module.sent_telegrams[-1]
     assert (sent.sender, sent.telegram_data.hex().upper()) == (SLOT, learn_telegram)
 
@@ -208,7 +214,7 @@ async def test_a_learn_telegram_the_module_refuses_is_not_sent(
     # at once, not after the timeout
     result = await asyncio.wait_for(gateway.teach_in(ACTUATOR, timeout=10.0), 1.0)
 
-    assert result is TeachInResult.NOT_SENT
+    assert result is GatewayTeachInResult.NOT_SENT
 
 
 async def test_an_answer_before_the_module_responds_is_not_missed(
@@ -222,7 +228,7 @@ async def test_an_answer_before_the_module_responds_is_not_missed(
 
     result = await gateway.teach_in(ACTUATOR, timeout=0.05)
 
-    assert result is TeachInResult.ACKNOWLEDGED
+    assert result is GatewayTeachInResult.ACKNOWLEDGED
 
 
 async def test_a_device_can_be_taught_in_again(
@@ -234,7 +240,10 @@ async def test_a_device_can_be_taught_in_again(
     first = await teach_in_answered_with(gateway, module, answer)
     second = await teach_in_answered_with(gateway, module, answer)
 
-    assert (first, second) == (TeachInResult.ACKNOWLEDGED, TeachInResult.ACKNOWLEDGED)
+    assert (first, second) == (
+        GatewayTeachInResult.ACKNOWLEDGED,
+        GatewayTeachInResult.ACKNOWLEDGED,
+    )
     assert len(module.sent_telegrams) == 2
 
 
@@ -252,7 +261,7 @@ async def test_a_cancelled_teach_in_waits_no_more(
     result = await teach_in_answered_with(
         gateway, module, from_actuator(RORG.RORG_4BS, ACKNOWLEDGEMENT)
     )
-    assert result is TeachInResult.ACKNOWLEDGED
+    assert result is GatewayTeachInResult.ACKNOWLEDGED
 
 
 async def test_a_teach_in_that_cannot_be_sent_waits_no_more(
@@ -280,7 +289,7 @@ async def test_a_device_changing_its_eep_ends_the_wait(
     await settle()
     module.receive(from_actuator(RORG.RORG_4BS, ACKNOWLEDGEMENT))
 
-    assert await asyncio.wait_for(task, 1.0) is TeachInResult.NO_ANSWER
+    assert await asyncio.wait_for(task, 1.0) is GatewayTeachInResult.NO_ANSWER
 
 
 async def test_a_second_teach_in_while_waiting_is_refused(
@@ -294,7 +303,7 @@ async def test_a_second_teach_in_while_waiting_is_refused(
         await gateway.teach_in(ACTUATOR)
 
     module.receive(from_actuator(RORG.RORG_4BS, ACKNOWLEDGEMENT))
-    assert await first is TeachInResult.ACKNOWLEDGED
+    assert await first is GatewayTeachInResult.ACKNOWLEDGED
     assert len(module.sent_telegrams) == 1
 
 
@@ -307,7 +316,7 @@ async def test_removing_the_device_ends_the_wait(
 
     gateway.remove_device(ACTUATOR)
 
-    assert await asyncio.wait_for(task, 1.0) is TeachInResult.NO_ANSWER
+    assert await asyncio.wait_for(task, 1.0) is GatewayTeachInResult.NO_ANSWER
 
 
 async def test_stopping_the_gateway_ends_the_wait(
@@ -319,7 +328,7 @@ async def test_stopping_the_gateway_ends_the_wait(
 
     await gateway.stop()
 
-    assert await asyncio.wait_for(task, 1.0) is TeachInResult.NO_ANSWER
+    assert await asyncio.wait_for(task, 1.0) is GatewayTeachInResult.NO_ANSWER
 
 
 async def test_an_unknown_device_is_refused(gateway: Gateway):

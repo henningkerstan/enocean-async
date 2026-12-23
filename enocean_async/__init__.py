@@ -12,7 +12,7 @@ from .eep.id import EEP
 from .eep.manufacturer import Manufacturer
 from .gateway import DeviceEntityAddedCallback, DeviceTaughtInCallback, Gateway
 from .protocol.detection import detect_serial_protocol
-from .protocol.erp1.teach_in_answer import TeachInResult
+from .protocol.erp1.gateway_teach_in import GatewayTeachInResult
 from .protocol.serial_protocol import SerialProtocol
 from .semantics.device_spec import DeviceSpec
 from .semantics.entity import (
@@ -61,7 +61,7 @@ __all__ = [
     "Gateway",
     "DeviceTaughtInCallback",
     "DeviceEntityAddedCallback",
-    "TeachInResult",
+    "GatewayTeachInResult",
     "SerialProtocol",
     "detect_serial_protocol",
     # Addresses

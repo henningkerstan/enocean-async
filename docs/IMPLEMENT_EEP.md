@@ -491,7 +491,7 @@ Known Eltako actuator learn telegram payloads (from "Inhalte der Eltako-Funktele
 
 ### `acknowledges_teach_in = True`
 
-Set this on the spec when the device answers the learn telegram, as the Eltako relays and dimmers do: from its own address, a 4BS acknowledgement naming the sender it learned, and with an ESP3 module the MSC teach-in status "ID learned" or "teach-in not accepted" (`protocol/erp1/teach_in_answer.py`). `Gateway.teach_in()` then waits for the answer; for a spec without it, it only sends the learn telegram. A variant made with `replace()` keeps the flag of its base spec: set it to False where the answer is not known, as for the FSUD. Leave it False until the answer has been seen: for a device that does not answer, `teach_in()` would give `NO_ANSWER` for every teach-in that worked.
+Set this on the spec when the device answers the learn telegram, as the Eltako relays and dimmers do: from its own address, a 4BS acknowledgement naming the sender it learned, and with an ESP3 module the MSC teach-in status "ID learned" or "teach-in not accepted" (`protocol/erp1/gateway_teach_in.py`). `Gateway.teach_in()` then waits for the answer; for a spec without it, it only sends the learn telegram. A variant made with `replace()` keeps the flag of its base spec: set it to False where the answer is not known, as for the FSUD. Leave it False until the answer has been seen: for a device that does not answer, `teach_in()` would give `NO_ANSWER` for every teach-in that worked.
 
 ### `_LEARN_TELEGRAM_ENTITY`
 
@@ -512,14 +512,14 @@ Add it to `entities=[..., _LEARN_TELEGRAM_ENTITY]`.
 
 ### Sending the learn telegram
 
-The caller issues `LearnTelegram()` after `add_device()`:
+The caller teaches the gateway in at the device after `add_device()`, with the device in learn mode:
 
 ```python
 gateway.add_device(address, DEVICE_TYPES["ELTAKO/FSB61NP"], name="Living room blind")
-await gateway.send_command(address, LearnTelegram())
+result = await gateway.teach_in(address)
 ```
 
-The gateway detects `Instructable.LEARN_TELEGRAM`, bypasses the normal encoder, and sends `learn_telegram_payload` as a 4BS ERP1 telegram from the device's registered sender slot. No encoder registration is needed in the spec — `learn_telegram_payload` is the sole source of truth. `await gateway.teach_in(address)` sends it the same way and waits for the device's answer (see `acknowledges_teach_in` above and `docs/TEACHIN.md`).
+`teach_in()` sends `learn_telegram_payload` as a 4BS ERP1 telegram from the device's registered sender slot and waits for the device's answer (see `acknowledges_teach_in` above and `docs/TEACHIN.md`). No encoder registration is needed in the spec — `learn_telegram_payload` is the sole source of truth. `send_command(address, LearnTelegram())` sends the same telegram without waiting: the gateway detects `Instructable.LEARN_TELEGRAM` and bypasses the normal encoder.
 
 ### Separate Eltako variant specs
 

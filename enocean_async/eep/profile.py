@@ -207,7 +207,7 @@ class EEPSpecification:
     acknowledges_teach_in: bool = False
     """If True, the device answers the learn telegram: an Eltako actuator acknowledges the sender
     it learned, and reports with an ESP3 module whether it accepted it. ``Gateway.teach_in()`` then
-    waits for that answer; see ``protocol/erp1/teach_in_answer.py``."""
+    waits for that answer; see ``protocol/erp1/gateway_teach_in.py``."""
 
     other_rorg_telegrams: dict[int, EEPTelegram] = field(default_factory=dict)
     """Telegrams the device also sends with another RORG than the one of its EEP, keyed by that RORG.

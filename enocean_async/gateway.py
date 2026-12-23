@@ -25,8 +25,8 @@ from .protocol.erp1.fourbs import (
     FourBSTeachInResult,
     FourBSTeachInTelegram,
 )
+from .protocol.erp1.gateway_teach_in import GatewayTeachInResult, teach_in_answer
 from .protocol.erp1.signal import SignalMessage
-from .protocol.erp1.teach_in_answer import TeachInResult, teach_in_answer
 from .protocol.erp1.telegram import RORG, ERP1Telegram
 from .protocol.erp1.ute import (
     EEPTeachInResponseMessageExpectation,
@@ -209,7 +209,7 @@ class _TeachInWait:
     sender: SenderAddress | None
     """The sender given to ``teach_in()``; ``None`` for the device's sender."""
 
-    answer: asyncio.Future[TeachInResult]
+    answer: asyncio.Future[GatewayTeachInResult]
 
 
 def _config_value_error(entity: Entity, value: Any) -> str | None:
@@ -998,14 +998,16 @@ class Gateway:
         address: DeviceAddress,
         sender: SenderAddress | None = None,
         timeout: float = 5.0,
-    ) -> TeachInResult:
-        """Teach a registered device in with its learn telegram and wait for its answer.
+    ) -> GatewayTeachInResult:
+        """Teach the gateway in at a registered device with its learn telegram, and wait for its answer.
 
         Put the device into learn mode first (an Eltako actuator: its rotary switch to LRN). The
-        learn telegram is sent as ``send_command(address, LearnTelegram(), sender)`` sends it, so the
-        device gets its sender slot the same way. A device whose profile acknowledges a teach-in
+        gateway is taught in at the device, not the device at the gateway: it needs no learning
+        mode of the gateway, and ``DeviceTaughtInCallback`` does not fire. The learn telegram is sent
+        as ``send_command(address, LearnTelegram(), sender)`` sends it, so the device gets its sender
+        slot the same way. A device whose profile acknowledges the learn telegram
         (``EEPSpecification.acknowledges_teach_in``) answers from its own address, see
-        ``protocol/erp1/teach_in_answer.py``.
+        ``protocol/erp1/gateway_teach_in.py``.
 
         Args:
             address: The device's address (must have been registered via add_device()).
@@ -1029,11 +1031,15 @@ class Gateway:
         if spec is None or not spec.acknowledges_teach_in:
             # send_command() refuses an unknown device or EEP
             sent = await self.send_command(address, LearnTelegram(), sender)
-            result = TeachInResult.NOT_SENT if sent.refused else TeachInResult.SENT
+            result = (
+                GatewayTeachInResult.NOT_SENT
+                if sent.refused
+                else GatewayTeachInResult.SENT
+            )
         else:
             result = await self.__teach_in_and_wait(address, sender, timeout)
 
-        if result is TeachInResult.NOT_SENT:
+        if result is GatewayTeachInResult.NOT_SENT:
             self._logger.warning(
                 f"Teach-in of {address}: the module refused to send the learn telegram."
             )
@@ -1043,7 +1049,7 @@ class Gateway:
 
     async def __teach_in_and_wait(
         self, address: DeviceAddress, sender: SenderAddress | None, timeout: float
-    ) -> TeachInResult:
+    ) -> GatewayTeachInResult:
         """Send the learn telegram of a device that answers it, and wait for the answer."""
         if address in self.__teach_in_waits:
             raise RuntimeError(
@@ -1057,12 +1063,12 @@ class Gateway:
         try:
             sent = await self.send_command(address, LearnTelegram(), sender)
             if sent.refused:
-                return TeachInResult.NOT_SENT
+                return GatewayTeachInResult.NOT_SENT
             try:
                 async with asyncio.timeout(timeout):
                     return await wait.answer
             except TimeoutError:
-                return TeachInResult.NO_ANSWER
+                return GatewayTeachInResult.NO_ANSWER
         finally:
             if self.__teach_in_waits.get(address) is wait:
                 del self.__teach_in_waits[address]
@@ -1071,7 +1077,7 @@ class Gateway:
         """End a teach-in of the device that waits for its answer: it gets none."""
         wait = self.__teach_in_waits.get(address)
         if wait is not None and not wait.answer.done():
-            wait.answer.set_result(TeachInResult.NO_ANSWER)
+            wait.answer.set_result(GatewayTeachInResult.NO_ANSWER)
 
     def connection_made(self) -> None:
         # Intentional no-op. EnOceanSerialProtocol3.connection_made() forwards here after

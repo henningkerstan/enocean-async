@@ -495,7 +495,7 @@ Both UTE and 4BS-with-profile support bidirectional teach-in: the gateway sends 
 
 **Focused learning mode:** `start_learning(for_device: DeviceAddress | None = None)` — when `for_device` is set, UTE and 4BS handlers silently discard telegrams from any other address. This allows integrations to retrigger teach-in for a specific device (e.g. from the device's config page) without risk of accidentally registering an unrelated device that happens to be in teaching mode nearby. `stop_learning()` always clears the focus.
 
-The gateway can also initiate outbound teach-in for Eltako-style sender-addressed devices (those with `EEPSpecification.learn_telegram_payload` set): `send_command(address, LearnTelegram())` sends the fixed 4BS payload that registers the gateway's sender slot with the device. `teach_in(address)` sends it the same way and, for a device with `acknowledges_teach_in`, waits for the device's answer (`protocol/erp1/teach_in_answer.py`); a teach-in that waits ends with no answer when the gateway stops or the device is removed or changes its EEP.
+The gateway can also teach itself in at Eltako-style sender-addressed devices (those with `EEPSpecification.learn_telegram_payload` set): `teach_in(address)` sends the fixed 4BS payload that registers the gateway's sender slot with the device and, for a device with `acknowledges_teach_in`, waits for the device's answer (`protocol/erp1/gateway_teach_in.py`); a teach-in that waits ends with no answer when the gateway stops or the device is removed or changes its EEP. `send_command(address, LearnTelegram())` sends the same payload without waiting.
 
 See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/TEACHIN.md) for the full behavior.
 

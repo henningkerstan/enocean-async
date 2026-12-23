@@ -30,7 +30,7 @@ _ID_LEARNED = bytes([0x03, 0x04, 0x00])
 _NOT_ACCEPTED = bytes([0xFC, 0x01, 0x00])
 
 
-class TeachInResult(StrEnum):
+class GatewayTeachInResult(StrEnum):
     """What came of a teach-in sent with ``Gateway.teach_in()``."""
 
     ACKNOWLEDGED = "acknowledged"
@@ -54,7 +54,7 @@ class TeachInResult(StrEnum):
 
 def teach_in_answer(
     telegram: ERP1Telegram, sender: SenderAddress
-) -> TeachInResult | None:
+) -> GatewayTeachInResult | None:
     """The answer of an Eltako actuator to a learn telegram from *sender*, or ``None`` if
     *telegram* is none.
 
@@ -64,14 +64,14 @@ def teach_in_answer(
     if telegram.rorg == RORG.RORG_4BS:
         learned = int(sender).to_bytes(4, "big")[1:]
         if len(data) == 4 and data[3] == _ACKNOWLEDGEMENT_DB0 and data[:3] == learned:
-            return TeachInResult.ACKNOWLEDGED
+            return GatewayTeachInResult.ACKNOWLEDGED
         return None
     if telegram.rorg == RORG.RORG_MSC and len(data) >= 6:
         manufacturer = (data[0] << 4) | (data[1] >> 4)
         if manufacturer != Manufacturer.ELTAKO.id or data[2] != _TEACH_IN_STATUS:
             return None
         if data[3:6] == _ID_LEARNED:
-            return TeachInResult.ACKNOWLEDGED
+            return GatewayTeachInResult.ACKNOWLEDGED
         if data[3:6] == _NOT_ACCEPTED:
-            return TeachInResult.REJECTED
+            return GatewayTeachInResult.REJECTED
     return None
