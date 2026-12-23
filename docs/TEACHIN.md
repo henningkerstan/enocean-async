@@ -81,8 +81,8 @@ The device waits for the response, so the gateway registers it only once the mod
 
 Teach-out is only possible via UTE, and only during an active learning session started with `allow_teach_out=True`. Two request types trigger the teach-out path:
 
-- `TEACH_IN_DELETION` — explicit unpair request from the device.
-- `TEACH_IN_OR_DELETION_OF_TEACH_IN` — toggle: the device doesn't know its own pairing state and asks the gateway to decide.
+- `TEACH_IN_DELETION` — the device asks to be taught out.
+- `TEACH_IN_OR_DELETION_OF_TEACH_IN` — toggle: the device doesn't know whether it is taught in and asks the gateway to decide.
 
 ```
 TEACH_IN_OR_DELETION_OF_TEACH_IN:
@@ -99,7 +99,7 @@ TEACH_IN_DELETION  (or teach-out path from toggle):
         └─ once the module has sent the response: deregister device
 ```
 
-For the toggle case, sending `ACCEPTED_TEACH_IN` when the device is already registered would be wrong — the device would believe it freshly re-paired. The gateway NAKs instead.
+For the toggle case, sending `ACCEPTED_TEACH_IN` when the device is already registered would be wrong — the device would believe it had just been taught in again. The gateway NAKs instead.
 
 ### Symmetric model
 
@@ -107,8 +107,8 @@ Teach-out requires the same active learning session as teach-in. This is a delib
 
 | | Symmetric (implemented) | Asymmetric (not implemented) |
 |---|---|---|
-| Security | Higher — a rogue telegram cannot unpair a device | Lower — any `TEACH_IN_DELETION` could unpair |
-| UX | User must start a session with `allow_teach_out=True` to unpair | Pressing the device button always unregisters |
+| Security | Higher — a rogue telegram cannot teach a device out | Lower — any `TEACH_IN_DELETION` could teach a device out |
+| UX | User must start a session with `allow_teach_out=True` to teach a device out | Pressing the device button always teaches it out |
 
 ---
 
@@ -176,9 +176,11 @@ Rules:
 - **Device removal**: the slot is freed automatically.
 - **Pool exhaustion** (> 127 sender-addressed devices): the device gets the learning sender (the base ID unless another one was chosen for the session), with a warning.
 
-### Devices the gateway teaches in
+### Devices the gateway teaches itself in at
 
-Some sender-addressed devices (e.g. Eltako actuators) are added with `add_device()` and then taught in by the gateway with `LearnTelegram`. Added without a sender (`sender_slot` `"auto"`), such a device has no sender slot yet: the learn telegram assigns it the lowest free slot, and the device keeps it. Until then, commands to it are sent from the default sender (BaseID+0), without assigning it, so that a device taught in by an earlier version, which learned BaseID+0, keeps working.
+Some sender-addressed devices (e.g. Eltako actuators) are added with `add_device()`, and the gateway then teaches itself in at them with their learn telegram. Added without a sender (`sender_slot` `"auto"`), such a device has no sender slot yet: the learn telegram assigns it the lowest free slot, and the device keeps it. Until then, commands to it are sent from the default sender (BaseID+0), without assigning it, so that a device that learned BaseID+0 from an earlier version keeps working.
+
+The learn telegram is a 4BS teach-in telegram as the EEP specification defines it (LRN bit 0), sent by the gateway: with EEP and manufacturer ID (the specification's Variation 2) for the Eltako relays, dimmers and shutters, e.g. `E0 40 0D 80` for A5-38-08 with Eltako's manufacturer ID `0x00D`, and without them (Variation 1) for the FSUD, `02 00 00 00`. The device in learn mode stores the sender of the telegram.
 
 `Gateway.teach_in()` teaches the gateway in at the device: it sends the same learn telegram and waits for the device's answer, for a profile with `acknowledges_teach_in` (the Eltako relays and dimmers; for the shutters it is not known, so it only sends the learn telegram). Put the device into learn mode first; then:
 
