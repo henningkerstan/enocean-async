@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.22.1-dev0] — 2026-12-22
+## [0.22.1] — 2026-12-23
 
 ### New features
 - **`Gateway.teach_in()` teaches the gateway in at an Eltako actuator and waits for its answer**: it sends the learn telegram as `send_command(address, LearnTelegram())` does and returns a `GatewayTeachInResult`: `ACKNOWLEDGED` (the actuator's 4BS acknowledgement, or its MSC status "ID learned" with an ESP3 module), `REJECTED` (MSC "teach-in not accepted"), `NO_ANSWER` (none within the timeout, or the gateway stopped or the device was removed meanwhile), `SENT` (a profile without an answer to wait for) or `NOT_SENT` (the module refused the learn telegram). The new profile flag `EEPSpecification.acknowledges_teach_in` marks the profiles whose devices answer: the Eltako relays (`A5-38-08.ELTAKO.FSR`) and dimmers (`A5-38-08.ELTAKO`). The shutters (`A5-3F-7F.ELTAKO.FSB`) and the FSUD get `SENT`, as their answer has not been seen yet. Contributed by eltakoal (#56).
