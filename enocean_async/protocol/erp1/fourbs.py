@@ -3,7 +3,7 @@ from enum import IntEnum
 
 from enocean_async.eep.manufacturer import Manufacturer
 
-from ...address import EURID, BroadcastAddress, SenderAddress
+from ...address import SenderAddress
 from ...eep.id import EEP
 from .rorg import RORG
 from .telegram import ERP1Telegram

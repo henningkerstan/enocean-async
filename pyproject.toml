@@ -68,7 +68,7 @@ target-version="py314"
 required-version = ">=0.17.0"
 
 [tool.ruff.lint]
-select = ["I", "E402"]
+select = ["F", "I", "E402"]
 
 [tool.ruff.lint.isort]
 force-sort-within-sections = true

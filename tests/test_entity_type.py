@@ -18,8 +18,6 @@ Entity.entity_type:
 - Priority: instructables beat observable kind
 """
 
-import pytest
-
 from enocean_async import EEP
 from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.semantics.entity import Entity, EntityType

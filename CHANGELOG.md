@@ -5,6 +5,9 @@
 ### Bug fixes
 - **The sender choices offer only the slots of the base ID**: for the highest base ID FF:FF:FF:80, the choices of the config entities `sender_slot`, `learning_sender` and `default_sender` included `"127"`, which the gateway refuses, as its address would be the broadcast address. They now end with `"126"`, as `learning_sender_options()` already did. Before `start()`, while the base ID is not known, they offer `"0"`–`"127"` as before.
 
+### Internal / maintenance
+- **ruff checks for unused imports and variables**: the pyflakes rules (F) run in CI and the pre-commit hook; the 10 places they found are fixed.
+
 ## [0.22.1] — 2026-12-23
 
 ### New features

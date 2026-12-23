@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
-from ..address import EURID, Address, BaseAddress, BroadcastAddress, DeviceAddress
+from ..address import EURID, BaseAddress, BroadcastAddress, DeviceAddress
 from ..eep.id import EEP
 from ..semantics.observable import Observable
 

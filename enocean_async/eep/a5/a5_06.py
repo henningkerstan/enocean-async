@@ -118,8 +118,8 @@ EEP_A5_06_05 = _EEP_A5_06(
 )
 
 EEP_A5_06_03 = SimpleProfileSpecification(
-    eep=EEP(f"A5-06-03"),
-    name=f"Light sensor, 10-bit measurement, range 0lx to 1000lx",
+    eep=EEP("A5-06-03"),
+    name="Light sensor, 10-bit measurement, range 0lx to 1000lx",
     datafields=[
         EEPDataField(
             id="SVC",
@@ -149,8 +149,8 @@ EEP_A5_06_03 = SimpleProfileSpecification(
 )
 
 EEP_A5_06_04 = SimpleProfileSpecification(
-    eep=EEP(f"A5-06-04"),
-    name=f"Curtain wall brightness sensor",
+    eep=EEP("A5-06-04"),
+    name="Curtain wall brightness sensor",
     datafields=[
         EEPDataField(
             id="TEMP",

@@ -64,7 +64,7 @@ from ...semantics.observable import Observable
 from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
-from ..profile import EEPDataField, EEPTelegram, Entity, SimpleProfileSpecification
+from ..profile import EEPDataField, EEPTelegram, SimpleProfileSpecification
 
 # --- Entities ----------------------------------------------------------------
 
