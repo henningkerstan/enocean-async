@@ -755,8 +755,6 @@ def _spec(
         name=f"Electronic switches and dimmers with local control – {name}",
         cmd_size=4,
         cmd_offset=4,
-        ecid_offset=8,
-        ecid_size=8,
         telegrams=EEP_D2_01_TELEGRAMS,
         encoders=_COMMAND_ENCODERS,
         semantic_resolvers=_DIMMER_RESOLVERS if dimming else _BASE_RESOLVERS,

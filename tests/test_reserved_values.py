@@ -62,6 +62,21 @@ def test_inverted_temperature_outside_the_valid_range_gives_no_temperature(raw: 
     assert Observable.TEMPERATURE not in values
 
 
+@pytest.mark.parametrize("eep", ["A5-10-1B", "A5-10-1E"])
+@pytest.mark.parametrize(
+    ("raw", "lux"), [(0, 0.0), (125, 500.0), (250, 1000.0), (251, None)]
+)
+def test_illumination_beside_the_supply_voltage(eep: str, raw: int, lux: float | None):
+    """A5-10-1B and 1E: supply voltage in DB3, illumination 0...250 for 0...1000 lx in DB2
+    (251: over range)."""
+    values = decode(eep, {(0, 8): 200, (8, 8): raw, (16, 8): 125})
+
+    assert values[Observable.VOLTAGE] == pytest.approx(4.0)
+    assert values.get(Observable.ILLUMINATION) == (
+        None if lux is None else pytest.approx(lux)
+    )
+
+
 @pytest.mark.parametrize("eep", ["A5-06-03", "A5-07-03"])
 @pytest.mark.parametrize(
     ("raw", "reported"), [(1000, True), (1001, False), (1023, False)]

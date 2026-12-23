@@ -76,6 +76,9 @@ as needed for a switch or contact that stays closed, such as a key card in a car
 PUSH_BUTTON = "button"
 """Entity ID of the one button of an F6-01-01 push button."""
 
+ROCKER_BUTTONS = frozenset({"a0", "a1", "b0", "b1", "c0", "c1", "d0", "d1"})
+"""Entity IDs of the buttons of rocker switches: up to four rockers (F6-03) with two buttons each."""
+
 
 @dataclass
 class ButtonObserver(Observer):
@@ -285,7 +288,8 @@ class F6_02_01_02_ButtonObserver(ButtonObserver):
     """Button observer for the rocker switches of F6-02 and F6-03.
 
     Handles the R1/EB/R2/SA fields and NU from the status. A pressed U-message (NU = 0) is
-    ignored: it gives the number of buttons pressed, not which ones.
+    ignored: it gives the number of buttons pressed, not which ones. A rocker value that names
+    no button of the profile (R1 and R2 have 3 bits, of which F6-02 uses 0 to 3) is no press.
     """
 
     def _decode_impl(self, message: EEPMessage) -> None:
@@ -304,9 +308,9 @@ class F6_02_01_02_ButtonObserver(ButtonObserver):
 
         if eb == "pressed" and u_message:
             return
-        if eb == "pressed" and r1 is not None:
+        if eb == "pressed" and r1 in ROCKER_BUTTONS:
             self._button_pressed(button_id=r1, current_time=current_time)
-            if sa == "2nd action valid" and r2 is not None and r2 != r1:
+            if sa == "2nd action valid" and r2 in ROCKER_BUTTONS and r2 != r1:
                 self._button_pressed(button_id=r2, current_time=current_time)
         elif eb == "released":
             for button_id in list(self._last_pressed_timestamps.keys()):

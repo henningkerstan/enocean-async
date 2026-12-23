@@ -8,10 +8,13 @@
 ### Bug fixes
 - **The sender choices offer only the slots of the base ID**: for the highest base ID FF:FF:FF:80, the choices of the config entities `sender_slot`, `learning_sender` and `default_sender` included `"127"`, which the gateway refuses, as its address would be the broadcast address. They now end with `"126"`, as `learning_sender_options()` already did. Before `start()`, while the base ID is not known, they offer `"0"`–`"127"` as before.
 - **`SetSwitchOutput` refuses values that D2-01 does not use**: an output value of 101 to 126 or a dim value of 5 to 7 was sent as it was, although the profile marks them as not used, and values beyond the fields raised a `ValueError` only when the command was encoded. `SetSwitchOutput` now raises a `ValueError` when it is created, for an output value other than 0 to 100 or 127 (not applicable, e.g. with dim value 4 to stop dimming), and for a dim value other than 0 to 4.
+- **A5-10-1B and A5-10-1E report the illumination, not the supply voltage, as illumination**: the illumination was read from DB3, which holds the supply voltage; the profiles give it in DB2 (0 to 250 for 0 to 1000 lx, 251 over range). `illumination` now comes from DB2, and the supply voltage stays `voltage`.
+- **A rocker value that names no button of F6-02 is no button press**: R1 and R2 have 3 bits, of which F6-02 uses 0 to 3. A press with 4 to 7 gave button events for an entity `Unknown(4)` to `Unknown(7)`, which the device does not have; such a press is now ignored, and a second action with such a value adds no press. F6-03 keeps its buttons c and d.
+- **Eltako dimmers report no cover**: `A5-38-08.ELTAKO` and `A5-38-08.ELTAKO.FSUD` took over the cover observer of the generic profile, so a telegram with command 7 (blinds) gave observations of an entity `cover`, which a dimmer does not have. They now report the light, their state and their output only.
 
 ### Internal / maintenance
 - **ruff checks for unused imports and variables**: the pyflakes rules (F) run in CI and the pre-commit hook; the 10 places they found are fixed.
-- **The unused definitions of D2-01's extended commands are removed**: the telegrams for the dimming limits (CMD 0xF) were defined but never decoded, as the handler chooses a telegram by the command ID alone; such a telegram is still ignored. Their decoding is on the roadmap.
+- **The unused definitions of D2-01's extended commands are removed**: the telegrams for the dimming limits (CMD 0xF) were defined but never decoded, as the handler chooses a telegram by the command ID alone; such a telegram is still ignored. Their decoding is on the roadmap. `EEPSpecification.ecid_size` and `ecid_offset` stay for it; no EEP sets them now.
 
 ## [0.22.1] — 2026-12-23
 

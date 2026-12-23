@@ -837,13 +837,14 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
         _ELTAKO_DIMMER_STATE,
         _ELTAKO_DIMMER_OUTPUT,
     ],
+    # a dimmer: not the cover observer and resolvers of the generic profile, which would
+    # report a cover the dimmer does not have for a telegram with command 7
     observers=[
-        *EEP_A5_38_08.observers,
+        pass_through_factory(Observable.OUTPUT_VALUE, entity_id="light"),
         pass_through_factory(Observable.SWITCH_STATE, entity_id="dimmer_state"),
         pass_through_factory(Observable.DIMMER_OUTPUT, entity_id="dimmer_output"),
     ],
     semantic_resolvers={
-        **EEP_A5_38_08.semantic_resolvers,
         Observable.OUTPUT_VALUE: _resolve_eltako_edim,
         Observable.SWITCH_STATE: _resolve_eltako_switch_state,
         Observable.DIMMER_OUTPUT: _resolve_eltako_dimmer_output,

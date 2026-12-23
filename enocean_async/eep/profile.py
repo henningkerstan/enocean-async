@@ -154,7 +154,8 @@ class EEPSpecification:
     """Bit offset of the telegram's command/message identifier within the EEP; either measured from left (if cmd_offset is non-negative) or from right (if cmd_offset is negative)."""
 
     ecid_size: int = 0
-    """Size of the telegram's extended command/message identifier in bits. If zero, there is only one telegram type."""
+    """Size of the telegram's extended command/message identifier in bits. Not used yet: the
+    handler chooses a telegram by the command identifier alone (see the roadmap); no EEP sets it."""
 
     ecid_offset: int | None = None
     """Bit offset of the telegram's extended command/message identifier within the EEP; either measured from left (if ecid_offset is non-negative) or from right (if ecid_offset is negative)."""

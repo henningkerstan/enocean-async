@@ -34,17 +34,17 @@ class Rocker:
 
     async def press(self) -> None:
         """Press button a0 (data 0x30, T21 and NU set)."""
-        await self.__receive(0x30, 0x30)
+        await self.receive(0x30, 0x30)
 
     async def release(self) -> None:
         """Release (data 0x00, only T21 set)."""
-        await self.__receive(0x00, 0x20)
+        await self.receive(0x00, 0x20)
 
     async def press_three_or_four(self) -> None:
         """A U-message: 3 or 4 buttons pressed (R1 = 3, EB = 1; NU not set)."""
-        await self.__receive(0x70, 0x20)
+        await self.receive(0x70, 0x20)
 
-    async def __receive(self, data: int, status: int) -> None:
+    async def receive(self, data: int, status: int) -> None:
         telegram = ERP1Telegram(RORG.RORG_RPS, bytes([data]), SENDER, status)
         self.observer.decode(HANDLER.decode(telegram))
         await asyncio.sleep(0)
@@ -74,6 +74,45 @@ async def test_pressed_u_message_tells_no_button(rocker):
     await rocker.release()
 
     assert rocker.events == []
+
+
+@pytest.mark.parametrize("r1", [4, 5, 6, 7])
+async def test_rocker_value_of_no_f6_02_button_is_no_press(rocker, r1: int):
+    # R1 has 3 bits; F6-02 names buttons only for 0 to 3. EB and NU set
+    await rocker.receive((r1 << 5) | 0x10, 0x30)
+    await rocker.release()
+
+    assert rocker.events == []
+
+
+@pytest.mark.parametrize("r2", [4, 5, 6, 7])
+async def test_second_action_of_no_f6_02_button_adds_no_press(rocker, r2: int):
+    # a0 pressed, with a second action that names no F6-02 button
+    await rocker.receive(0x30 | (r2 << 1) | 0x01, 0x30)
+    await rocker.release()
+
+    assert [(o.entity, e) for o, e in zip(rocker.observations, rocker.events)] == [
+        ("a0", "pressed"),
+        ("a0", "clicked"),
+    ]
+
+
+async def test_f6_03_rocker_has_buttons_c_and_d():
+    handler = EEPHandler(EEP_SPECIFICATIONS[EEP("F6-03-01")])
+    observations: list[Observation] = []
+    observer = EEP_SPECIFICATIONS[EEP("F6-03-01")].observers[0](
+        SENDER, observations.append
+    )
+    # R1 = 5 (c0), EB set; NU set
+    observer.decode(
+        handler.decode(ERP1Telegram(RORG.RORG_RPS, bytes([0xB0]), SENDER, 0x30))
+    )
+    await asyncio.sleep(0)
+    observer.stop()
+
+    assert [(o.entity, o.values[Observable.BUTTON_EVENT]) for o in observations] == [
+        ("c0", "pressed")
+    ]
 
 
 async def test_pressed_u_message_during_a_press_adds_no_button(rocker):

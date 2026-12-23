@@ -76,6 +76,19 @@ async def test_confirmation_is_observed_on_the_state_entity(eep: EEP, entity: st
     assert await observe(eep, rps(ON)) == {entity: True}
 
 
+@pytest.mark.parametrize(
+    "eep", [DIMMER, EEP("A5-38-08.ELTAKO.FSUD")], ids=["dimmer", "fsud"]
+)
+async def test_dimmer_reports_no_cover_for_a_blinds_command(eep: EEP):
+    # the status of command 7 of the generic profile (blinds): position 50, angle 0°,
+    # FUNC 0, PAF set (DB0.1), data telegram (DB0.3)
+    telegram = ERP1Telegram(RORG.RORG_4BS, bytes([0x07, 0x32, 0x00, 0x0A]), SENDER)
+    assert Observable.POSITION in values(EEP("A5-38-08"), telegram)
+
+    assert Observable.POSITION not in values(eep, telegram)
+    assert await observe(eep, telegram) == {}
+
+
 def test_dimmer_status_telegram_is_decoded_as_before():
     # the Eltako telegram list: 0x02, dimming value in %, 0x00, 0x09 (on) or 0x08 (off)
     status = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex("02320009"), SENDER)

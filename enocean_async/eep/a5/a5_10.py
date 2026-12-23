@@ -307,12 +307,13 @@ def _humsp() -> EEPDataField:
     )
 
 
-def _ill() -> EEPDataField:
-    """Illumination in DB3 (offset 0) for types 18, 1B, 1C."""
+def _ill(offset: int = 0) -> EEPDataField:
+    """Illumination in DB3 (offset 0) for types 18 and 1C, in DB2 (offset 8) for 1B and 1E,
+    whose DB3 is the supply voltage."""
     return EEPDataField(
         id="ILL",
         name="Illumination",
-        offset=0,
+        offset=offset,
         size=8,
         range_min=0,
         range_max=250,
@@ -986,7 +987,7 @@ EEP_A5_10_1A = _spec(
 EEP_A5_10_1B = _spec(
     0x1B,
     "Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy",
-    [_sv(), _ill(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
+    [_sv(), _ill(offset=8), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_CAP_VOLT, _CAP_ILL, _CAP_TMP, _CAP_FAN, _CAP_OCC],
     [_E_VOLT, _E_ILL, _E_TMP, _E_FAN, _E_OCC],
     _SV_RESOLVER | _OB_RESOLVER,
@@ -1013,7 +1014,7 @@ EEP_A5_10_1D = _spec(
 EEP_A5_10_1E = _spec(
     0x1E,
     "Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy (alias for 1B)",
-    [_sv(), _ill(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
+    [_sv(), _ill(offset=8), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_CAP_VOLT, _CAP_ILL, _CAP_TMP, _CAP_FAN, _CAP_OCC],
     [_E_VOLT, _E_ILL, _E_TMP, _E_FAN, _E_OCC],
     _SV_RESOLVER | _OB_RESOLVER,
