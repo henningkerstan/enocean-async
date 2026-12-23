@@ -13,12 +13,14 @@ SENDER = EURID("01:02:03:04")
 LRN = (28, 1)  # LRN bit of a 4BS telegram: 1 = data telegram
 
 
-def decode(eep: str, fields: dict[tuple[int, int], int]) -> dict:
+def decode(
+    eep: str, fields: dict[tuple[int, int], int], config: dict | None = None
+) -> dict:
     """Values of a 4BS data telegram with the given fields, keyed by (offset, size)."""
     telegram = ERP1Telegram(RORG.RORG_4BS, bytes(4), SENDER)
     for (offset, size), value in {LRN: 1, **fields}.items():
         telegram.set_bitstring_raw_value(offset, size, value)
-    message = EEPHandler(EEP_SPECIFICATIONS[EEP(eep)]).decode(telegram)
+    message = EEPHandler(EEP_SPECIFICATIONS[EEP(eep)]).decode(telegram, config)
     return {observable: value.value for observable, value in message.values.items()}
 
 
@@ -121,8 +123,10 @@ FUNC = (24, 4)
 PAF = (30, 1)
 
 
-def blind_status(p1: int, p2: int, func: int = 0, paf: int = 1) -> dict:
-    return decode("A5-38-08", {CMD: 7, P1: p1, P2: p2, FUNC: func, PAF: paf})
+def blind_status(
+    p1: int, p2: int, func: int = 0, paf: int = 1, config: dict | None = None
+) -> dict:
+    return decode("A5-38-08", {CMD: 7, P1: p1, P2: p2, FUNC: func, PAF: paf}, config)
 
 
 def test_blind_status_with_position_and_angle():
@@ -151,6 +155,37 @@ def test_blind_status_with_an_angle_outside_0_to_90_degrees_gives_no_angle(p2: i
     values = blind_status(40, p2)
 
     assert Observable.ANGLE not in values
+    assert values[Observable.POSITION] == 60.0
+
+
+NEGATIVE = 0x80  # P2 bit 7: the sign of the angle; bits 6...0: the angle in 2° steps
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "p2", "angle"),
+    [
+        # a slat range from -90° (0 %) to 90° (100 %)
+        pytest.param(-90, 90, NEGATIVE | 45, 0.0, id="-90 of -90...90"),
+        pytest.param(-90, 90, 0, 50.0, id="0 of -90...90"),
+        pytest.param(-90, 90, 45, 100.0, id="90 of -90...90"),
+        pytest.param(-90, 90, NEGATIVE | 46, None, id="-92 outside -90...90"),
+        # the other way round: 90° at 0 %
+        pytest.param(90, -90, 45, 0.0, id="90 of 90...-90"),
+        pytest.param(90, -90, NEGATIVE | 45, 100.0, id="-90 of 90...-90"),
+        # the whole range of the profile
+        pytest.param(-180, 180, 90, 100.0, id="180 of -180...180"),
+        pytest.param(-180, 180, NEGATIVE | 90, 0.0, id="-180 of -180...180"),
+        pytest.param(-180, 180, 91, None, id="182 beyond the profile"),
+        # no scale
+        pytest.param(30, 30, 15, None, id="start and end equal"),
+    ],
+)
+def test_blind_status_angle_in_the_configured_range(
+    start: int, end: int, p2: int, angle: float | None
+):
+    values = blind_status(40, p2, config={"start_angle": start, "end_angle": end})
+
+    assert values.get(Observable.ANGLE) == angle
     assert values[Observable.POSITION] == 60.0
 
 

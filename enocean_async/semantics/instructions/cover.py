@@ -26,7 +26,7 @@ class CoverSetPositionAndAngle(Instruction):
     angle: int | None = None
     """Rotation angle in percent (0–100), as the device counts it, or None to keep the current angle.
 
-    A5-38-08 cannot keep the angle: None sends 0 %."""
+    A5-38-08 cannot keep the angle: None sends 0°, which is 0 % with its default angle range."""
 
     repositioning_mode: int = 0
     """REPO field (D2-05-00 only): 0 = directly to target, 1 = up first, 2 = down first."""

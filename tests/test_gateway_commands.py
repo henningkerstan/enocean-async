@@ -128,6 +128,36 @@ async def test_a5_38_08_blinds(gateway, module, command, expected):
     assert await sent(gateway, module, "A5-38-08", command) == expected
 
 
+@pytest.mark.parametrize(
+    ("start", "end", "angle", "p2"),
+    [
+        # -90° = 45 steps of 2° with the sign bit (0x80): 0xad
+        (-90, 90, 0, "ad"),
+        (-90, 90, 50, "00"),
+        (-90, 90, 100, "2d"),
+        (90, -90, 0, "2d"),
+        (-180, 180, 100, "5a"),
+    ],
+)
+async def test_a5_38_08_blinds_angle_in_the_configured_range(
+    gateway, module, start, end, angle, p2
+):
+    command = CoverSetPositionAndAngle(position=60, angle=angle)
+    config = {"start_angle": start, "end_angle": end}
+
+    assert await sent(gateway, module, "A5-38-08", command, config) == f"07 28 {p2} 4a"
+
+
+async def test_a5_38_08_blinds_angle_without_a_scale_is_refused(gateway, module):
+    command = CoverSetPositionAndAngle(position=60, angle=50)
+
+    with pytest.raises(ValueError, match="start_angle and end_angle"):
+        await sent(
+            gateway, module, "A5-38-08", command, {"start_angle": 30, "end_angle": 30}
+        )
+    assert module.sent_telegrams == []
+
+
 async def test_a5_38_08_blinds_without_a_position_is_refused(gateway, module):
     """Command 7 has no value for "keep the position": 0 would open the blind fully."""
     with pytest.raises(ValueError):

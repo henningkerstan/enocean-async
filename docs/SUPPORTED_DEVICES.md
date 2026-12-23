@@ -272,7 +272,7 @@ These entries cover any device implementing the given EEP.
 | A5-30-04 | 3 digital inputs, 1 digital input 8 bits | — | — |
 | A5-30-05 | Single input contact, retransmission, battery monitor | `supply_voltage` | — |
 | A5-30-06 | Single alternate input contact, retransmission, heartbeat | `contact_state` | — |
-| A5-38-08 | Central command – gateway | `light`, `cover` (angle, cover_state, position), `dimming_range`, `min_brightness`, `max_brightness`, `ramp_time`, `store` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle` |
+| A5-38-08 | Central command – gateway | `light`, `cover` (angle, cover_state, position), `start_angle`, `end_angle`, `dimming_range`, `min_brightness`, `max_brightness`, `ramp_time`, `store` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle` |
 | A5-38-08.ELTAKO | Dimmer (Eltako FUD and others) | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
 | A5-38-08.ELTAKO.FSR | Switching relay (Eltako FSR61 and others) | `switch`, `learn_telegram` | `central_switch` |
 | A5-38-08.ELTAKO.FSUD | Dimmer (Eltako FSUD) | `light`, `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_state`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |

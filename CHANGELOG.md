@@ -2,6 +2,9 @@
 
 ## [0.22.2-dev0] — 2026-12-23
 
+### New features
+- **The slat angle range of an A5-38-08 blind is configurable**: command 7 carries the slat angle from −180° to 180°, and the profile leaves the range to the blind, but `angle` 0–100 % covered only 0° to 90°; other angles gave no value. The new config entities `start_angle` and `end_angle` (−180° to 180°, in steps of 2°) give the angles at 0 % and 100 %, and `angle` is scaled linearly between them, for the status and for `CoverSetPositionAndAngle`, as Home Assistant scales a tilt position between its start and end angle. Their defaults, 0° and 90°, keep the scale as it was. They are the angles of the profile, whose 0° the profile does not define, so they are not Home Assistant's `tilt_start_angle` and `tilt_end_angle` (slat inclination, 0° = open).
+
 ### Bug fixes
 - **The sender choices offer only the slots of the base ID**: for the highest base ID FF:FF:FF:80, the choices of the config entities `sender_slot`, `learning_sender` and `default_sender` included `"127"`, which the gateway refuses, as its address would be the broadcast address. They now end with `"126"`, as `learning_sender_options()` already did. Before `start()`, while the base ID is not known, they offer `"0"`–`"127"` as before.
 - **`SetSwitchOutput` refuses values that D2-01 does not use**: an output value of 101 to 126 or a dim value of 5 to 7 was sent as it was, although the profile marks them as not used, and values beyond the fields raised a `ValueError` only when the command was encoded. `SetSwitchOutput` now raises a `ValueError` when it is created, for an output value other than 0 to 100 or 127 (not applicable, e.g. with dim value 4 to stop dimming), and for a dim value other than 0 to 4.

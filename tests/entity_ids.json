@@ -101,7 +101,7 @@
   "EEP/A5-30-04": {"entities": ["backup_battery_level", "energy_level", "harvester_energy", "last_seen", "rssi", "sender_slot", "telegram_count"]},
   "EEP/A5-30-05": {"entities": ["backup_battery_level", "energy_level", "harvester_energy", "last_seen", "rssi", "sender_slot", "supply_voltage", "telegram_count"]},
   "EEP/A5-30-06": {"entities": ["backup_battery_level", "contact_state", "energy_level", "harvester_energy", "last_seen", "rssi", "sender_slot", "telegram_count"]},
-  "EEP/A5-38-08": {"entities": ["backup_battery_level", "cover", "dimming_range", "energy_level", "harvester_energy", "last_seen", "light", "max_brightness", "min_brightness", "ramp_time", "rssi", "sender_slot", "store", "telegram_count"]},
+  "EEP/A5-38-08": {"entities": ["backup_battery_level", "cover", "dimming_range", "end_angle", "energy_level", "harvester_energy", "last_seen", "light", "max_brightness", "min_brightness", "ramp_time", "rssi", "sender_slot", "start_angle", "store", "telegram_count"]},
   "EEP/D2-01-00": {"entities": ["backup_battery_level", "ch1_error_level", "ch1_output_value", "ch1_switch_state", "energy_level", "harvester_energy", "last_seen", "query_status", "rssi", "sender_slot", "telegram_count"]},
   "EEP/D2-01-01": {"entities": ["backup_battery_level", "ch1_error_level", "ch1_switch_state", "energy_level", "harvester_energy", "last_seen", "query_status", "rssi", "sender_slot", "telegram_count"]},
   "EEP/D2-01-02": {"entities": ["backup_battery_level", "ch1_energy", "ch1_error_level", "ch1_output_value", "ch1_power", "ch1_switch_state", "energy_level", "harvester_energy", "last_seen", "query_measurement", "query_status", "rssi", "sender_slot", "telegram_count"]},

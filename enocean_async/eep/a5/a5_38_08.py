@@ -243,25 +243,46 @@ def _encode_cover_close(_action: CoverClose) -> RawEEPMessage:
     return msg
 
 
-def _encode_set_cover_position(action: CoverSetPositionAndAngle) -> RawEEPMessage:
+def _angle_range(config: dict) -> tuple[float, float] | None:
+    """The slat angles (°) at ``Observable.ANGLE`` 0 % and 100 %, from the config entities
+    ``start_angle`` and ``end_angle``; ``None`` if they are equal, so that there is no scale."""
+    start = float(config.get("start_angle", 0.0))
+    end = float(config.get("end_angle", 90.0))
+    return None if start == end else (start, end)
+
+
+def _encode_set_cover_position(
+    action: CoverSetPositionAndAngle, config: dict
+) -> RawEEPMessage:
     """Encode FUNC=4 (drive to position with angle).
 
     P1 = position in % (0–100) with 0 = open, the other way round than the instruction
     (100 = open). Command 7 has no value to keep the current position, and P1 = 0 would open
     the blind fully, so a missing position raises ValueError.
-    P2: Bit7 = sign (always 0 = positive), Bit6-0 = round(angle_pct * 45 / 100)
-        mapping 0–100 % → 0–45 (representing 0–90°).
-    angle=None → P2=0 (0°): command 7 cannot keep the current angle either.
+    P2 = the slat angle, bit 7 the sign, bits 6–0 the angle in 2° steps (−180° to 180°): the
+    angle in % is scaled linearly from ``start_angle`` (0 %) to ``end_angle`` (100 %), by
+    default 0° to 90°. angle=None → P2=0 (0°): command 7 cannot keep the current angle either.
+
+    Raises:
+        ValueError: If the position is missing, or ``start_angle`` and ``end_angle`` are equal.
     """
     if action.position is None:
         raise ValueError(
             "A5-38-08 cannot keep the current position: give a position (0–100 %)."
         )
+    p2 = 0
+    if action.angle is not None:
+        angle_range = _angle_range(config)
+        if angle_range is None:
+            raise ValueError(
+                "A5-38-08: start_angle and end_angle are equal, so no angle can be set."
+            )
+        start, end = angle_range
+        degrees = start + max(0, min(100, action.angle)) * (end - start) / 100
+        steps = max(-90, min(90, round(degrees / 2)))
+        p2 = abs(steps) | (0x80 if steps < 0 else 0)
     msg = _cover_msg(4)
-    p1 = 100 - max(0, min(100, action.position))
-    angle_pct = max(0, min(100, action.angle)) if action.angle is not None else 0
-    p2 = round(angle_pct * 45 / 100) & 0x7F  # sign bit = 0 (positive)
-    msg.raw["P1"] = p1
+    msg.raw["P1"] = 100 - max(0, min(100, action.position))
     msg.raw["P2"] = p2
     msg.raw["PAF"] = 1
     return msg
@@ -284,20 +305,27 @@ def _resolve_cover_position(
 
 
 def _resolve_cover_angle(
-    raw: dict, _scaled: dict, _config: dict
+    raw: dict, _scaled: dict, config: dict
 ) -> ValueWithContext | None:
     """Extract angle from incoming CMD=7 status (FUNC=0, PAF=1).
 
-    P2 bit 7 is the sign, bits[6:0] the angle in 2° steps; 0–45 (0–90°) is scaled to 0–100 %.
-    A negative angle or one above 90° cannot be expressed in this scale and gives no value.
+    P2 bit 7 is the sign, bits 6–0 the angle in 2° steps, −180° to 180°. It is scaled linearly
+    to 0–100 %, from ``start_angle`` (0 %) to ``end_angle`` (100 %), by default 0° to 90°. An
+    angle outside that range, one beyond 180°, or equal ``start_angle`` and ``end_angle`` give
+    no value.
     """
     if raw.get("FUNC") != 0 or raw.get("PAF") != 1:
         return None
     p2 = raw.get("P2")
-    if p2 is None or p2 > 45:
+    angle_range = _angle_range(config)
+    if p2 is None or (p2 & 0x7F) > 90 or angle_range is None:
         return None
-    angle_pct = round(p2 * 100.0 / 45.0, 1)
-    return ValueWithContext(name="Angle", value=angle_pct, unit="%")
+    degrees = (p2 & 0x7F) * 2 * (-1 if p2 & 0x80 else 1)
+    start, end = angle_range
+    angle_pct = (degrees - start) * 100.0 / (end - start)
+    if not 0.0 <= angle_pct <= 100.0:
+        return None
+    return ValueWithContext(name="Angle", value=round(angle_pct, 1), unit="%")
 
 
 _LEARN_TELEGRAM_ENTITY = Entity(
@@ -376,6 +404,26 @@ _ELTAKO_RAMP_TIME = Entity(
 _STORE = Entity(
     id="store",
     config_spec=BoolOption(),
+    category=EntityCategory.CONFIG,
+)
+
+# The slat angles at Observable.ANGLE 0 % and 100 %: command 7 carries the angle in degrees,
+# −180° to 180°, and the profile leaves the blind's range to the blind. They are the angles of
+# the profile, which says only that negative angles lie towards the fully shut position, not
+# Home Assistant's tilt_start_angle/tilt_end_angle (slat inclination, 0° = open).
+_START_ANGLE = Entity(
+    id="start_angle",
+    config_spec=NumberRange(
+        min_value=-180.0, max_value=180.0, step=2.0, unit="°", default=0.0
+    ),
+    category=EntityCategory.CONFIG,
+)
+
+_END_ANGLE = Entity(
+    id="end_angle",
+    config_spec=NumberRange(
+        min_value=-180.0, max_value=180.0, step=2.0, unit="°", default=90.0
+    ),
     category=EntityCategory.CONFIG,
 )
 
@@ -723,6 +771,8 @@ EEP_A5_38_08 = EEPSpecification(
     entities=[
         _DIMMER_ENTITY,
         _COVER_ENTITY,
+        _START_ANGLE,
+        _END_ANGLE,
         _DIM_RANGE_SELECT,
         _MIN_BRIGHTNESS,
         _MAX_BRIGHTNESS,
@@ -744,9 +794,7 @@ EEP_A5_38_08 = EEPSpecification(
         Instructable.COVER_STOP: lambda a, _: _encode_cover_stop(a),
         Instructable.COVER_OPEN: lambda a, _: _encode_cover_open(a),
         Instructable.COVER_CLOSE: lambda a, _: _encode_cover_close(a),
-        Instructable.COVER_SET_POSITION_AND_ANGLE: lambda a, _: (
-            _encode_set_cover_position(a)
-        ),
+        Instructable.COVER_SET_POSITION_AND_ANGLE: _encode_set_cover_position,
     },
     uses_addressed_sending=False,
 )
