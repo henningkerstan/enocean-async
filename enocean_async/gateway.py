@@ -92,43 +92,6 @@ _SENDER_CONFIG_KEYS = frozenset({"learning_sender", "default_sender"})
 """Gateway config keys whose value is a sender slot string."""
 
 
-def _sender_options(with_eurid: bool) -> EnumOptions:
-    """Sender slot choices: ``"auto"``, ``"0"``–``"127"`` and, for a module which reports its EURID, ``"eurid"``."""
-    options = ("auto",) + tuple(str(i) for i in range(0, 128))
-    if with_eurid:
-        options += ("eurid",)
-    return EnumOptions(options=options, default="auto")
-
-
-def _sender_slot_entity(with_eurid: bool) -> Entity:
-    return Entity(
-        id="sender_slot",
-        config_spec=_sender_options(with_eurid),
-        category=EntityCategory.CONFIG,
-    )
-
-
-_SENDER_SLOT_ENTITY = _sender_slot_entity(with_eurid=True)
-_SENDER_SLOT_ENTITY_NO_EURID = _sender_slot_entity(with_eurid=False)
-
-
-def _gateway_entities(with_eurid: bool) -> list[Entity]:
-    """Entities of the gateway device; the sender choices offer ``"eurid"`` only if the module reports its EURID."""
-    return [
-        *_GATEWAY_BASE_ENTITIES,
-        Entity(
-            id="learning_sender",
-            config_spec=_sender_options(with_eurid),
-            category=EntityCategory.CONFIG,
-        ),
-        Entity(
-            id="default_sender",
-            config_spec=_sender_options(with_eurid),
-            category=EntityCategory.CONFIG,
-        ),
-    ]
-
-
 _GATEWAY_BASE_ENTITIES: list[Entity] = [
     Entity(
         id="connection_status",
@@ -166,9 +129,6 @@ _GATEWAY_BASE_ENTITIES: list[Entity] = [
         category=EntityCategory.CONFIG,
     ),
 ]
-
-_GATEWAY_ENTITIES = _gateway_entities(with_eurid=True)
-_GATEWAY_ENTITIES_NO_EURID = _gateway_entities(with_eurid=False)
 
 
 @dataclass
@@ -1356,6 +1316,23 @@ class Gateway:
         """Whether the module can send with its EURID. An ESP2 module does not report its EURID, so it has no ``"eurid"`` sender slot."""
         return self.__serial_protocol is not SerialProtocol.ESP2
 
+    def __sender_options(self) -> EnumOptions:
+        """Sender slot choices: ``"auto"``, the offsets of the base ID and, for a module which
+        reports its EURID, ``"eurid"``.
+
+        The offsets are ``"0"``–``"127"``, ``"0"``–``"126"`` for the base ID FF:FF:FF:80, and
+        ``"0"``–``"127"`` before the base ID is known (before ``start()``).
+        """
+        offsets = (
+            _base_id_offsets(self.__base_id)
+            if self.__base_id is not None
+            else range(128)
+        )
+        options = ("auto", *(str(offset) for offset in offsets))
+        if self.__has_eurid_sender:
+            options += ("eurid",)
+        return EnumOptions(options=options, default="auto")
+
     def __check_sender_slot_value(self, key: str, value: str) -> None:
         """Reject a sender slot the module does not have.
 
@@ -1479,11 +1456,23 @@ class Gateway:
     def gateway_entities(self) -> list[Entity]:
         """Entities exposed by the gateway device itself.
 
-        For a module which does not report its EURID (ESP2), the sender choices have no ``"eurid"`` option.
+        The sender choices offer the offsets of the base ID (``"0"``–``"126"`` for the base ID
+        FF:FF:FF:80), and ``"eurid"`` only for a module which reports its EURID (not ESP2).
         """
-        return (
-            _GATEWAY_ENTITIES if self.__has_eurid_sender else _GATEWAY_ENTITIES_NO_EURID
-        )
+        sender_options = self.__sender_options()
+        return [
+            *_GATEWAY_BASE_ENTITIES,
+            Entity(
+                id="learning_sender",
+                config_spec=sender_options,
+                category=EntityCategory.CONFIG,
+            ),
+            Entity(
+                id="default_sender",
+                config_spec=sender_options,
+                category=EntityCategory.CONFIG,
+            ),
+        ]
 
     def set_gateway_config(self, key: str, value: str) -> None:
         """Update a gateway config value and emit an observation for the affected entity.
@@ -1564,40 +1553,25 @@ class Gateway:
         result: list[tuple[str, SenderAddress | None, list[DeviceAddress]]] = [
             ("auto", None, [])
         ]
-        if self.base_id is None or self.__version_info is None:
-            return result
-
-        # Build occupancy map: sender address int → list of EURIDs
-        occupied: dict[int, list[DeviceAddress]] = {}
-        for device in self.__devices.values():
-            if device.sender is not None:
-                occupied.setdefault(int(device.sender), []).append(device.address)
 
         # Slot 0 (BaseID+0) is for destination-addressed devices only;
         # omit it when for_device is a known sender-addressed device.
-        _spec = (
+        spec = (
             EEP_SPECIFICATIONS.get(self.__devices[for_device].eep)
             if for_device is not None and for_device in self.__devices
             else None
         )
-        uses_addressed = _spec.uses_addressed_sending if _spec is not None else None
+        sender_addressed = spec is not None and not spec.uses_addressed_sending
 
-        base_number = int(self.base_id)
-        for i in _base_id_offsets(self.base_id):
-            addr = BaseAddress(base_number + i)
-            devices = occupied.get(int(addr), [])
-            if i == 0 and uses_addressed is False:
-                continue  # slot 0 not applicable for sender-addressed devices
+        # sender_slots lists the EURID first; it is an unusual choice, so it comes last here
+        slots = sorted(self.sender_slots.items(), key=lambda s: isinstance(s[0], EURID))
+        for sender, devices in slots:
+            value = _sender_to_slot_string(sender, self.base_id)
+            if value == "0" and sender_addressed:
+                continue
             # for_device=None: show all slots; otherwise only free + own slot
             if for_device is None or not devices or for_device in devices:
-                result.append((str(i), addr, devices))
-
-        # Gateway EURID — technically a valid sender but an unusual choice
-        if self.eurid is not None:
-            eurid_devices = occupied.get(int(self.eurid), [])
-            if for_device is None or not eurid_devices or for_device in eurid_devices:
-                result.append(("eurid", self.eurid, eurid_devices))
-
+                result.append((value, sender, devices))
         return result
 
     def remove_device(self, address: DeviceAddress) -> None:
@@ -1630,10 +1604,10 @@ class Gateway:
         spec = EEP_SPECIFICATIONS.get(device.eep)
         if spec is None:
             return None
-        sender_slot_entity = (
-            _SENDER_SLOT_ENTITY
-            if self.__has_eurid_sender
-            else _SENDER_SLOT_ENTITY_NO_EURID
+        sender_slot_entity = Entity(
+            id="sender_slot",
+            config_spec=self.__sender_options(),
+            category=EntityCategory.CONFIG,
         )
         signal_readings = [
             entity

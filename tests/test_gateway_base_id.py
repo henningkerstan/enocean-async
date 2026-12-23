@@ -33,6 +33,28 @@ def test_learning_sender_options_end_with_offset_126(gateway):
     assert "127" not in values
 
 
+def sender_choices(entities, entity_id: str) -> tuple[str, ...]:
+    return next(e for e in entities if e.id == entity_id).config_spec.options
+
+
+@pytest.mark.parametrize("entity_id", ["learning_sender", "default_sender"])
+def test_gateway_sender_choices_end_with_offset_126(gateway, entity_id):
+    choices = sender_choices(gateway.gateway_entities, entity_id)
+
+    assert choices[-2:] == ("126", "eurid")
+    assert "127" not in choices
+
+
+def test_device_sender_slot_choices_end_with_offset_126(gateway):
+    device = EURID("01:23:45:67")
+    gateway.add_device(device, DeviceType.generic(EEP("A5-38-08")))
+
+    choices = sender_choices(gateway.device_spec(device).entities, "sender_slot")
+
+    assert choices[-2:] == ("126", "eurid")
+    assert "127" not in choices
+
+
 @pytest.mark.parametrize("key", ["learning_sender", "default_sender"])
 def test_gateway_sender_config_rejects_offset_127(gateway, key):
     with pytest.raises(ValueError, match="0–126"):
@@ -75,9 +97,18 @@ async def test_other_base_id_has_128_slots(monkeypatch):
     try:
         senders = list(gateway.sender_slots)
         values = [value for value, _, _ in gateway.learning_sender_options()]
+        choices = sender_choices(gateway.gateway_entities, "learning_sender")
     finally:
         await gateway.stop()
 
     assert senders[-1] == BaseAddress(int(BASE_ID) + 127)
     assert len(senders) == 1 + 128
     assert values[-2:] == ["127", "eurid"]
+    assert choices[-2:] == ("127", "eurid")
+
+
+def test_sender_choices_before_start_offer_all_128_offsets():
+    """The base ID is not known yet, so none of its offsets is left out."""
+    choices = sender_choices(Gateway("/dev/null").gateway_entities, "default_sender")
+
+    assert choices == ("auto", *(str(offset) for offset in range(128)), "eurid")
