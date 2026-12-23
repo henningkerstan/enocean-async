@@ -11,6 +11,7 @@
 - **A5-10-1B and A5-10-1E report the illumination, not the supply voltage, as illumination**: the illumination was read from DB3, which holds the supply voltage; the profiles give it in DB2 (0 to 250 for 0 to 1000 lx, 251 over range). `illumination` now comes from DB2, and the supply voltage stays `voltage`.
 - **A rocker value that names no button of F6-02 is no button press**: R1 and R2 have 3 bits, of which F6-02 uses 0 to 3. A press with 4 to 7 gave button events for an entity `Unknown(4)` to `Unknown(7)`, which the device does not have; such a press is now ignored, and a second action with such a value adds no press. F6-03 keeps its buttons c and d.
 - **Eltako dimmers report no cover**: `A5-38-08.ELTAKO` and `A5-38-08.ELTAKO.FSUD` took over the cover observer of the generic profile, so a telegram with command 7 (blinds) gave observations of an entity `cover`, which a dimmer does not have. They now report the light, their state and their output only.
+- **The set point mode of A5-10-20 and A5-10-21 is decoded with the texts of the profile**: `EEPMessage.decoded["SPM"]` named the modes "Auto", "Auto+User", "Override" and "User"; the profiles name them "Room temperature defined by SP", "Frost protection" and "Automatic control", and 3 is reserved (now `Unknown(3)`). The set point counted only in mode 0 already, as the profiles say.
 
 ### Internal / maintenance
 - **ruff checks for unused imports and variables**: the pyflakes rules (F) run in CI and the pre-commit hook; the 10 places they found are fixed.

@@ -76,7 +76,12 @@ _OCC23_ENUM = {0: "Unoccupied", 1: "Occupied"}  # type 23: occupancy state, not 
 _SLSW_ENUM = {0: "Night/Off", 1: "Day/On"}
 _CTST_ENUM = {0: "Closed", 1: "Open"}
 _OED_ENUM = {0: "Enabled", 1: "Disabled"}
-_SPM_ENUM = {0: "Auto", 1: "Auto+User", 2: "Override", 3: "User"}
+# types 20 and 21; 3 is reserved
+_SPM_ENUM = {
+    0: "Room temperature defined by SP",
+    1: "Frost protection",
+    2: "Automatic control",
+}
 _BATT_ENUM = {0: "OK", 1: "Low"}
 _ACT_ENUM = {0: "No action", 1: "User interaction"}
 

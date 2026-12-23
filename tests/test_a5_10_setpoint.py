@@ -119,6 +119,27 @@ def test_setpoint_counts_only_in_setpoint_mode_0(eep: str, spm: int, in_use: boo
 
 
 @pytest.mark.parametrize("eep", ["A5-10-20", "A5-10-21"])
+@pytest.mark.parametrize(
+    ("spm", "text"),
+    [
+        (0, "Room temperature defined by SP"),
+        (1, "Frost protection"),
+        (2, "Automatic control"),
+        (3, "Unknown(3)"),
+    ],
+)
+def test_setpoint_mode_is_decoded_with_the_texts_of_the_profile(
+    eep: str, spm: int, text: str
+):
+    telegram = ERP1Telegram(
+        RORG.RORG_4BS, bytes.fromhex(f"FF0000{0x08 | spm << 5:02X}"), SENDER
+    )
+    message = EEPHandler(EEP_SPECIFICATIONS[EEP(eep)]).decode(telegram)
+
+    assert message.decoded["SPM"].value == text
+
+
+@pytest.mark.parametrize("eep", ["A5-10-20", "A5-10-21"])
 @pytest.mark.parametrize(("db0", "low"), [(0x18, True), (0x08, False)])
 def test_battery_low(eep: str, db0: int, low: bool):
     assert values(eep, f"000000{db0:02X}")[Observable.BATTERY_LOW] is low
