@@ -3,11 +3,8 @@
 All 23 TYPE variants (0x00–0x16) share the same telegram format; only the supported
 command subset differs per device.
 
-Extended commands (CMD 0xF / ECID 0x00–0x02)
----------------------------------------------
-The current EEPHandler dispatches on cmd_value only.  ECID sub-dispatch is not yet
-implemented, so dimming-limits sub-telegrams are registered under synthetic keys
-0xF0 / 0xF1 / 0xF2 for future use.
+The extended commands (CMD 0xF, dimming limits) are not decoded: the handler chooses a
+telegram by CMD only, and they need a second command ID (ECID); see the roadmap.
 """
 
 from dataclasses import dataclass
@@ -28,7 +25,7 @@ from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
 from ._util import channel_from_entity_id
 
 # ---------------------------------------------------------------------------
-# Command registry — single source of truth for CMD / ECID IDs and names
+# Command registry — single source of truth for CMD IDs and names
 # ---------------------------------------------------------------------------
 
 
@@ -52,13 +49,6 @@ _EEP_D2_01_Commands: dict[int, _EEP_D2_01_TelegramName] = {
     0xB: _EEP_D2_01_TelegramName(0xB, "Actuator set external interface settings"),
     0xC: _EEP_D2_01_TelegramName(0xC, "Actuator external interface settings query"),
     0xD: _EEP_D2_01_TelegramName(0xD, "Actuator external interface settings response"),
-    0xF: _EEP_D2_01_TelegramName(0xF, "Extended command, see ECID field"),
-}
-
-_EEP_D2_01_ExtendedCommands: dict[int, _EEP_D2_01_TelegramName] = {
-    0x00: _EEP_D2_01_TelegramName(0x00, "Actuator set dimming limits"),
-    0x01: _EEP_D2_01_TelegramName(0x01, "Actuator dimming limits query"),
-    0x02: _EEP_D2_01_TelegramName(0x02, "Actuator dimming limits response"),
 }
 
 
@@ -67,18 +57,6 @@ def _cmd(cmd_id: int) -> EEPDataField:
     c = _EEP_D2_01_Commands[cmd_id]
     return EEPDataField(
         id="CMD", name="Command", offset=4, size=4, range_enum={c.key: c.name}
-    )
-
-
-def _ecid(ecid_id: int) -> EEPDataField:
-    """ECID field whose single-entry enum is derived from _EEP_D2_01_ExtendedCommands."""
-    e = _EEP_D2_01_ExtendedCommands[ecid_id]
-    return EEPDataField(
-        id="ECID",
-        name="Extended command ID",
-        offset=8,
-        size=8,
-        range_enum={e.key: e.name},
     )
 
 
@@ -142,20 +120,6 @@ _TIMER_ENUM: dict[int, str] = {
     0x0000: "Timer deactivated",
     **{i: f"{i * 0.1:.1f} s" for i in range(1, 0xFFFF)},  # 0x0001–0xFFFE → 0.1–6553.4 s
     0xFFFF: "Does not modify saved value",
-}
-_MAXV_ENUM: dict[int, str] = {
-    0x00: "Reserved",
-    **{i: f"{i}%" for i in range(1, 101)},
-    **{i: "Reserved" for i in range(101, 128)},
-}
-_MINV_ENUM: dict[int, str] = {
-    **{i: f"{i}%" for i in range(100)},
-    **{i: "Reserved" for i in range(100, 128)},
-}
-_DIMMING_LIMITS_IO_ENUM: dict[int, str] = {
-    **{i: f"Output channel {i + 1}" for i in range(0x1E)},
-    0x1E: "All output channels",
-    0x1F: "Reserved",
 }
 
 # ---------------------------------------------------------------------------
@@ -553,30 +517,6 @@ _CMD_0xD_ActuatorExternalInterfaceSettingsResponse = EEPTelegram(
     ],
 )
 
-# CMD 0xF / ECID 0x00–0x02 — Dimming Limits (synthetic keys 0xF0/0xF1/0xF2)
-_DIMMING_IO = EEPDataField(
-    id="I/O", name="I/O channel", offset=16, size=5, range_enum=_DIMMING_LIMITS_IO_ENUM
-)
-_DIMMING_MAXV = EEPDataField(
-    id="MAXV", name="Maximum dimming value", offset=25, size=7, range_enum=_MAXV_ENUM
-)
-_DIMMING_MINV = EEPDataField(
-    id="MINV", name="Minimum dimming value", offset=33, size=7, range_enum=_MINV_ENUM
-)
-
-_CMD_0xF_ECID_0x00_ActuatorSetDimmingLimits = EEPTelegram(
-    f"{_EEP_D2_01_Commands[0xF].name} / {_EEP_D2_01_ExtendedCommands[0x00].name}",
-    [_cmd(0xF), _ecid(0x00), _DIMMING_IO, _DIMMING_MAXV, _DIMMING_MINV],
-)
-_CMD_0xF_ECID_0x01_ActuatorDimmingLimitsQuery = EEPTelegram(
-    f"{_EEP_D2_01_Commands[0xF].name} / {_EEP_D2_01_ExtendedCommands[0x01].name}",
-    [_cmd(0xF), _ecid(0x01), _DIMMING_IO],
-)
-_CMD_0xF_ECID_0x02_ActuatorDimmingLimitsResponse = EEPTelegram(
-    f"{_EEP_D2_01_Commands[0xF].name} / {_EEP_D2_01_ExtendedCommands[0x02].name}",
-    [_cmd(0xF), _ecid(0x02), _DIMMING_IO, _DIMMING_MAXV, _DIMMING_MINV],
-)
-
 # ---------------------------------------------------------------------------
 # Master telegram dictionary (shared by all type variants)
 # ---------------------------------------------------------------------------
@@ -594,9 +534,6 @@ EEP_D2_01_TELEGRAMS: dict[int, EEPTelegram] = {
     0x0B: _CMD_0xB_ActuatorSetExternalInterfaceSettings,
     0x0C: _CMD_0xC_ActuatorExternalInterfaceSettingsQuery,
     0x0D: _CMD_0xD_ActuatorExternalInterfaceSettingsResponse,
-    0xF0: _CMD_0xF_ECID_0x00_ActuatorSetDimmingLimits,
-    0xF1: _CMD_0xF_ECID_0x01_ActuatorDimmingLimitsQuery,
-    0xF2: _CMD_0xF_ECID_0x02_ActuatorDimmingLimitsResponse,  # extended commands (pending ECID dispatch)
 }
 
 # ---------------------------------------------------------------------------

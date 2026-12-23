@@ -192,17 +192,7 @@ def _io(offset: int = 11, *, not_applicable_at_1e: bool = False) -> EEPDataField
 
 ## 6. Extended commands (CMD + ECID)
 
-Some EEPs use a two-level dispatch: an outer CMD field and an inner ECID field. The current `EEPHandler` dispatches only on CMD; ECID sub-dispatch is not yet implemented.
-
-Workaround: register ECID sub-telegrams under synthetic keys (e.g. `0xF0`, `0xF1`) in the telegrams dict with a note that ECID dispatch is pending:
-
-```python
-_TELEGRAMS = {
-    ...
-    0xF0: ...,   # CMD=0xF / ECID=0x00  (pending ECID dispatch)
-    0xF1: ...,   # CMD=0xF / ECID=0x01
-}
-```
+Some EEPs use a two-level dispatch: an outer CMD field and an inner ECID field, e.g. the dimming limits of D2-01 (CMD 0xF). `EEPHandler` chooses a telegram by CMD only, so such telegrams cannot be decoded yet; leave them out of the telegrams dict rather than registering them under keys that never match. Choosing by ECID is on the [roadmap](ROADMAP.md).
 
 ---
 

@@ -11,6 +11,7 @@
 
 ### Internal / maintenance
 - **ruff checks for unused imports and variables**: the pyflakes rules (F) run in CI and the pre-commit hook; the 10 places they found are fixed.
+- **The unused definitions of D2-01's extended commands are removed**: the telegrams for the dimming limits (CMD 0xF) were defined but never decoded, as the handler chooses a telegram by the command ID alone; such a telegram is still ignored. Their decoding is on the roadmap.
 
 ## [0.22.1] — 2026-12-23
 

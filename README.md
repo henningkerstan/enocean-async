@@ -227,7 +227,7 @@ enocean-async talks to EnOcean devices over the radio, through an EnOcean module
 
 
 ## What is missing / not yet implemented
-- ECID sub-dispatch for D2-01 extended commands
+- The extended commands of D2-01 (dimming limits, CMD 0xF)
 - More EEPs (contributions welcome — see [IMPLEMENT_EEP.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/IMPLEMENT_EEP.md) for the step-by-step guide)
 - Logging coverage is partial
 
