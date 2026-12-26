@@ -674,7 +674,7 @@ async def test_learning_toggle_stops_and_starts_learning(
     """Started with the gateway's config: learning_timeout and learning_sender."""
     observations: list[Observation] = []
     learning_gateway.add_observation_callback(observations.append)
-    learning_gateway.set_gateway_config("learning_timeout", "12")
+    learning_gateway.set_gateway_config("learning_timeout", "60")
 
     await learning_gateway.gateway_command(
         LearningToggle()
@@ -692,7 +692,7 @@ async def test_learning_toggle_stops_and_starts_learning(
         for o in observations
         if o.entity == "learning_remaining"
     ]
-    assert remaining[-1] == 12
+    assert remaining[-1] == 60
 
 
 @pytest.mark.parametrize(

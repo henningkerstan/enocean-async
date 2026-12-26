@@ -110,7 +110,7 @@ gateway.set_device_config(rocker_address, "hold_threshold", 0.6)  # seconds, def
 gateway.set_device_config(rocker_address, "release_timeout", 15)  # seconds after the hold, default 10; 0 = no timeout
 ```
 
-A value is checked against its config entity: `set_device_config()` raises `ValueError` for a number outside its range or a value that is not one of its options. `add_device(config=...)` keeps the default for an invalid value and logs a warning.
+A value is checked against its config entity: `set_device_config()` raises `ValueError` for a key that is not one of the device's config entities in `device_spec()`, a number outside its range or a value that is not one of its options; `set_gateway_config()` does the same for the config entities of `gateway_entities`. `add_device(config=...)` keeps the default for an invalid value and logs a warning.
 
 A product of the device catalog can have config values of its own (`DeviceType.config`), which replace the defaults of its EEP for that product: they are the values the device starts with, and the `default` its config entities show in `device_spec()`. A key card switch, for example, has a `release_timeout` of 0, because its card stays in for long. A value given to `add_device()` still wins.
 

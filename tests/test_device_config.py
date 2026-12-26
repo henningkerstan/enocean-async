@@ -53,9 +53,97 @@ def test_unknown_option_is_rejected(gateway):
         gateway.set_device_config(DIMMER, "dimming_range", "logarithmic")
 
 
-def test_value_without_config_entity_is_not_checked(gateway):
-    """E.g. a value an integration keeps for itself; the sender slot has its own checks."""
-    gateway.set_device_config(DIMMER, "note", "anything")
+@pytest.mark.parametrize(
+    "entity_id",
+    [
+        pytest.param("note", id="unknown"),
+        pytest.param("light", id="not_a_config_entity"),
+        pytest.param("hold_threshold", id="config_entity_of_another_profile"),
+    ],
+)
+def test_key_that_is_no_config_entity_of_the_device_is_rejected(gateway, entity_id):
+    with pytest.raises(ValueError, match=f"no config entity '{entity_id}'"):
+        gateway.set_device_config(DIMMER, entity_id, 1)
+
+    assert entity_id not in gateway._Gateway__devices[DIMMER].config
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param("abc", id="text"),
+        pytest.param(5, id="number"),
+        pytest.param("128", id="beyond_the_offsets"),
+        pytest.param(None, id="none"),
+    ],
+)
+def test_sender_slot_that_is_no_choice_is_rejected(gateway, value):
+    gateway.set_device_config(DIMMER, "sender_slot", "5")
+
+    with pytest.raises(ValueError, match="sender_slot"):
+        gateway.set_device_config(DIMMER, "sender_slot", value)
+
+    device = gateway._Gateway__devices[DIMMER]
+    assert device.config["sender_slot"] == "5"
+    assert int(device.sender) - int(gateway.base_id) == 5
+
+
+def test_message_for_a_wrong_sender_slot_names_only_a_few_choices(gateway):
+    with pytest.raises(ValueError) as error:
+        gateway.set_device_config(DIMMER, "sender_slot", "abc")
+
+    assert "must be one of auto, 0, 1, 2, …, 127, eurid, got 'abc'" in str(error.value)
+
+
+def test_device_of_an_unknown_eep_takes_only_its_sender_slot(gateway):
+    unknown = EURID("01:23:45:69")
+    gateway.add_device(
+        unknown, DeviceType(manufacturer=None, model="Unknown", eep=EEP("D2-3F-7F"))
+    )
+
+    gateway.set_device_config(unknown, "sender_slot", "3")
+    with pytest.raises(ValueError, match="no config entity 'ramp_time'"):
+        gateway.set_device_config(unknown, "ramp_time", 1)
+
+
+# --- set_gateway_config() -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("learning_timeout", "60"),
+        ("learning_sender", "eurid"),
+        ("default_sender", "3"),
+    ],
+)
+def test_gateway_config_option_is_accepted(gateway, key, value):
+    gateway.set_gateway_config(key, value)
+
+    assert gateway.config[key] == value
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "message"),
+    [
+        pytest.param("note", "x", "no config entity 'note'", id="unknown_key"),
+        pytest.param(
+            "learning_toggle", "x", "no config entity", id="not_a_config_entity"
+        ),
+        pytest.param("learning_timeout", "abc", "learning_timeout", id="timeout_text"),
+        pytest.param("learning_timeout", "45", "learning_timeout", id="timeout_45"),
+        pytest.param("learning_timeout", 60, "learning_timeout", id="timeout_number"),
+        pytest.param("learning_sender", "zzz", "learning_sender", id="sender_text"),
+        pytest.param("default_sender", 3, "default_sender", id="sender_number"),
+    ],
+)
+def test_gateway_config_that_is_no_option_is_rejected(gateway, key, value, message):
+    before = dict(gateway.config)
+
+    with pytest.raises(ValueError, match=message):
+        gateway.set_gateway_config(key, value)
+
+    assert gateway.config == before
 
 
 # --- the thresholds of a rocker: their effect shows whether a value was taken --------------

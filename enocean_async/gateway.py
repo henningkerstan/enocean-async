@@ -196,7 +196,14 @@ def _config_value_error(entity: Entity, value: Any) -> str | None:
         if not spec.min_value <= value <= spec.max_value:
             return f"{entity.id!r} must be between {spec.min_value} and {spec.max_value}, got {value!r}"
     elif isinstance(spec, EnumOptions) and value not in spec.options:
-        return f"{entity.id!r} must be one of {', '.join(spec.options)}, got {value!r}"
+        options = spec.options
+        # the sender choices have 130 options: name the first and the last ones only
+        shown = (
+            ", ".join(options)
+            if len(options) <= 10
+            else f"{', '.join(options[:4])}, …, {', '.join(options[-2:])}"
+        )
+        return f"{entity.id!r} must be one of {shown}, got {value!r}"
     return None
 
 
@@ -1291,31 +1298,35 @@ class Gateway:
     ) -> None:
         """Update a single per-device config value (e.g. ``"min_brightness"``, ``"max_brightness"``).
 
-        For ``entity_id == "sender_slot"``, also updates ``device.sender`` and validates
-        that the requested slot is not already taken by another registered device.
+        *entity_id* must be one of the config entities ``device_spec()`` gives the device, and
+        *value* one of its options or within its range. For ``entity_id == "sender_slot"``, also
+        updates ``device.sender`` and validates that the requested slot is not already taken by
+        another registered device.
 
         Raises:
-            ValueError: If the device is not registered, the value is not valid for the config
-                entity (outside its range or not one of its options), or the sender slot is
-                already in use.
+            ValueError: If the device is not registered, has no such config entity, the value is
+                not valid for the config entity (outside its range or not one of its options),
+                or the sender slot is already in use. The config is then unchanged.
         """
         device = self.__devices.get(address)
         if device is None:
             raise ValueError(f"Unknown device {address}")
-        spec = EEP_SPECIFICATIONS.get(device.eep)
+        spec = self.device_spec(address)
+        # a device whose EEP the library does not know has no device spec, but a sender slot
+        entities = spec.entities if spec is not None else [self.__sender_slot_entity()]
         entity = next(
-            (
-                e
-                for e in (spec.entities if spec is not None else [])
-                if e.id == entity_id and e.config_spec is not None
-            ),
+            (e for e in entities if e.id == entity_id and e.config_spec is not None),
             None,
         )
-        error = _config_value_error(entity, value) if entity is not None else None
+        if entity is None:
+            raise ValueError(f"Device {address} has no config entity {entity_id!r}")
+        if entity_id == "sender_slot" and isinstance(value, str):
+            # for its clearer message, e.g. why an ESP2 module has no "eurid"
+            self.__check_sender_slot_value(entity_id, value)
+        error = _config_value_error(entity, value)
         if error is not None:
             raise ValueError(f"Device {address}: {error}")
         if entity_id == "sender_slot":
-            self.__check_sender_slot_value(entity_id, value)
             new_sender = self.__resolve_sender_slot(value)
             if new_sender is not None and new_sender != self.base_id:
                 for other in self.__devices.values():
@@ -1352,6 +1363,14 @@ class Gateway:
         if self.__has_eurid_sender:
             options += ("eurid",)
         return EnumOptions(options=options, default="auto")
+
+    def __sender_slot_entity(self) -> Entity:
+        """The ``sender_slot`` config entity every device gets."""
+        return Entity(
+            id="sender_slot",
+            config_spec=self.__sender_options(),
+            category=EntityCategory.CONFIG,
+        )
 
     def __check_sender_slot_value(self, key: str, value: str) -> None:
         """Reject a sender slot the module does not have.
@@ -1495,17 +1514,34 @@ class Gateway:
         ]
 
     def set_gateway_config(self, key: str, value: str) -> None:
-        """Update a gateway config value and emit an observation for the affected entity.
+        """Update a gateway config value.
 
         Args:
-            key: Config key (e.g. ``"learning_timeout"``, ``"learning_sender"``).
-            value: New value string.
+            key: One of the config entities of ``gateway_entities`` (``"learning_timeout"``,
+                ``"learning_sender"``, ``"default_sender"``).
+            value: One of the entity's options.
 
         Raises:
-            ValueError: If a sender config (``"learning_sender"``, ``"default_sender"``) is set to ``"eurid"`` for a module which does not report its EURID (ESP2), or to ``"127"`` for the base ID FF:FF:FF:80.
+            ValueError: If the gateway has no such config entity, or the value is not one of its
+                options, e.g. ``"eurid"`` as a sender for a module which does not report its EURID
+                (ESP2), or ``"127"`` for the base ID FF:FF:FF:80. The config is then unchanged.
         """
-        if key in _SENDER_CONFIG_KEYS:
+        entity = next(
+            (
+                e
+                for e in self.gateway_entities
+                if e.id == key and e.config_spec is not None
+            ),
+            None,
+        )
+        if entity is None:
+            raise ValueError(f"The gateway has no config entity {key!r}")
+        if key in _SENDER_CONFIG_KEYS and isinstance(value, str):
+            # for its clearer message, e.g. why an ESP2 module has no "eurid"
             self.__check_sender_slot_value(key, value)
+        error = _config_value_error(entity, value)
+        if error is not None:
+            raise ValueError(f"Gateway: {error}")
         self.config[key] = value
 
     async def gateway_command(self, command: Instruction) -> None:
@@ -1624,11 +1660,7 @@ class Gateway:
         spec = EEP_SPECIFICATIONS.get(device.eep)
         if spec is None:
             return None
-        sender_slot_entity = Entity(
-            id="sender_slot",
-            config_spec=self.__sender_options(),
-            category=EntityCategory.CONFIG,
-        )
+        sender_slot_entity = self.__sender_slot_entity()
         signal_readings = [
             entity
             for entity_id, entity in SIGNAL_ENTITIES.items()
