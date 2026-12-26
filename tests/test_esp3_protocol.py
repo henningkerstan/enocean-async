@@ -2,7 +2,7 @@
 
 import pytest
 
-from enocean_async.protocol.esp3.packet import ESP3Packet, ESP3PacketType
+from enocean_async.protocol.esp3.packet import ESP3Packet, ESP3PacketType, crc8
 from enocean_async.protocol.esp3.protocol import EnOceanSerialProtocol3
 
 
@@ -93,3 +93,25 @@ def test_packet_with_wrong_data_crc_is_dropped(parser, receiver):
     parser.data_received(bytes(corrupted) + PACKETS[1].to_bytes())
 
     assert received_data(receiver) == [PACKETS[1].data]
+
+
+def test_a_large_chunk_is_parsed_whole(parser, receiver):
+    """A network module can pass the bytes of a stall at once, far more than one packet."""
+    packets = [radio_packet(n % 256) for n in range(400)]
+
+    parser.data_received(b"".join(p.to_bytes() for p in packets))
+
+    assert received_data(receiver) == [p.data for p in packets]
+
+
+@pytest.mark.parametrize("chunk_size", [1, 64, 10_000])
+def test_false_sync_byte_with_a_valid_header_crc_does_not_hold_back_packets(
+    parser, receiver, chunk_size
+):
+    """A 0x55 whose header CRC matches by chance and announces 65535 data bytes."""
+    header = bytes([0xFF, 0xFF, 0x00, 0x01])
+    stream = b"\x55" + header + bytes([crc8(header)]) + STREAM
+    for i in range(0, len(stream), chunk_size):
+        parser.data_received(stream[i : i + chunk_size])
+
+    assert received_data(receiver) == [p.data for p in PACKETS]

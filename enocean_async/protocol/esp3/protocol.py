@@ -9,8 +9,10 @@ if TYPE_CHECKING:
 
 from .packet import SYNC_BYTE, ESP3Packet, ESP3PacketType, crc8
 
-_MAX_BUFFER_SIZE = 4096
-"""Maximum ESP3 receive buffer size. If exceeded, the buffer is cleared to recover from a corrupted stream."""
+_MAX_PACKET_LENGTH = 4096
+"""The longest ESP3 packet accepted, sync byte to CRC. A header that announces a longer one is taken
+for a false sync byte. So the receive buffer holds at most the start of one packet of up to this
+length, besides the bytes of the chunk being parsed."""
 
 
 class EnOceanSerialProtocol3(asyncio.Protocol):
@@ -31,13 +33,6 @@ class EnOceanSerialProtocol3(asyncio.Protocol):
     def data_received(self, data: bytes) -> None:
         """Process the internal buffer to extract complete ESP3 packets and emit them."""
         self.__buffer.extend(data)
-
-        if len(self.__buffer) > _MAX_BUFFER_SIZE:
-            self.__logger.warning(
-                f"ESP3 receive buffer exceeded {_MAX_BUFFER_SIZE} bytes; clearing buffer to recover from corrupted stream."
-            )
-            self.__buffer.clear()
-            return
 
         while True:
             # find sync byte
@@ -68,6 +63,13 @@ class EnOceanSerialProtocol3(asyncio.Protocol):
             packet_type = header[3]
 
             total_len = 1 + 4 + 1 + data_len + opt_len + 1
+            if total_len > _MAX_PACKET_LENGTH:
+                # no module sends such a packet: a false sync byte whose header CRC matched by chance
+                self.__logger.debug(
+                    f"ESP3 header announces {total_len} bytes; skipping byte."
+                )
+                del self.__buffer[:1]
+                continue
             if len(self.__buffer) < total_len:
                 return
 

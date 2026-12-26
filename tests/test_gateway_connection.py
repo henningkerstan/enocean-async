@@ -217,3 +217,15 @@ async def test_start_closes_the_port_if_the_module_does_not_answer(module, comma
 
     assert module.closed
     assert not gateway.is_connected
+
+
+async def test_start_with_a_description_that_is_not_ascii(module):
+    module.app_description = b"GATEWAY\xffCTRL"
+    gateway = Gateway("/dev/null")
+
+    await gateway.start(auto_reconnect=False)
+    try:
+        assert gateway.is_connected
+        assert gateway.version_info.app_description == "GATEWAY�CTRL"
+    finally:
+        await gateway.stop()

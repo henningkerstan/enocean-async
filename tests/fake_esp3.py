@@ -36,6 +36,10 @@ class FakeESP3Module:
         """The return code the module answers a base ID change (CO_WR_IDBASE) with."""
         self.base_id_writable = True
         """Whether the module takes a new base ID it answers with OK."""
+        self.app_description = b"GATEWAYCTRL"
+        """The application description the module reports (CO_RD_VERSION), up to 16 bytes."""
+        self.radio_response_delay = 0.0
+        """Seconds before the module answers a radio telegram."""
 
     def write(self, data: bytes) -> None:
         data_length = (data[1] << 8) | data[2]
@@ -54,8 +58,10 @@ class FakeESP3Module:
 
         answer = bytes([ResponseCode.OK])
         optional = b""
+        delay = 0.0
         if packet.packet_type == ESP3PacketType.RADIO_ERP1:
             answer = bytes([self.radio_response])
+            delay = self.radio_response_delay
             self.sent_telegrams.append(ERP1Telegram.from_esp3(packet))
         elif packet.data[0] == CommonCommandCode.CO_WR_IDBASE:
             answer = bytes([self.base_id_write_response])
@@ -67,12 +73,14 @@ class FakeESP3Module:
         elif packet.data[0] == CommonCommandCode.CO_RD_VERSION:
             answer += bytes([2, 11, 1, 0]) + bytes([2, 6, 3, 0])
             answer += bytes(MODULE_EURID.bytelist) + bytes(4)
-            answer += b"GATEWAYCTRL".ljust(16, b"\x00")
+            answer += self.app_description.ljust(16, b"\x00")
 
         response = ESP3Packet(ESP3PacketType.RESPONSE, answer, optional)
-        asyncio.get_running_loop().call_soon(
-            self.protocol.data_received, response.to_bytes()
-        )
+        loop = asyncio.get_running_loop()
+        if delay:
+            loop.call_later(delay, self.protocol.data_received, response.to_bytes())
+        else:
+            loop.call_soon(self.protocol.data_received, response.to_bytes())
 
     def close(self) -> None:
         self.closed = True

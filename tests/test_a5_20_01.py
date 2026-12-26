@@ -1,5 +1,7 @@
 """Tests for A5-20-01 (battery powered valve actuator): status, command, and the answer on receipt."""
 
+import asyncio
+
 from fake_esp3 import FakeESP3Module, settle
 import pytest
 
@@ -489,3 +491,39 @@ async def test_a_later_change_of_the_callers_command_does_not_change_the_kept_on
     await receive(module, AT_100)
 
     assert sent(module) == [(str(SENDER), str(VALVE), "32000008")]
+
+
+async def test_telegrams_while_an_answer_is_queued_get_no_answer_of_their_own(
+    gateway, module
+):
+    """Telegrams naming the valve as sender, e.g. forged ones, must not queue a send each."""
+    await gateway.send_command(VALVE, SetValvePosition(position=50))
+    # the module takes an answer only after a while, so that it is still being sent
+    module.radio_response_delay = 0.05
+
+    for _ in range(20):
+        await receive(module, AT_100)
+    await asyncio.sleep(0.1)
+    assert len(module.sent_telegrams) == 1
+
+    # once it is out, the next telegram is answered again
+    await receive(module, AT_50)
+    assert len(module.sent_telegrams) == 2
+
+
+async def test_new_command_while_an_answer_is_in_flight_queues_no_second_one(
+    gateway, module
+):
+    await gateway.send_command(VALVE, SetValvePosition(position=50))
+    module.radio_response_delay = 0.05
+    await receive(module, AT_100)
+
+    # replaced while the first answer is still being sent
+    await gateway.send_command(VALVE, SetValvePosition(position=100))
+    await receive(module, AT_100)
+    await asyncio.sleep(0.1)
+    assert sent(module) == [(str(SENDER), str(VALVE), "32000008")]
+
+    # the next telegram gets the new command
+    await receive(module, AT_50)
+    assert sent(module)[-1] == (str(SENDER), str(VALVE), "64000008")

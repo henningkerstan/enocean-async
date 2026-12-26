@@ -172,6 +172,21 @@ class _TeachInWait:
     answer: asyncio.Future[GatewayTeachInResult]
 
 
+@dataclass
+class _KeptCommand:
+    """A command kept as the answer for a device that listens only right after it has sent
+    (``EEPSpecification.listens_only_after_sending``)."""
+
+    command: Instruction
+    sender: SenderAddress | None
+    """The sender given to ``send_command()``; ``None`` for the device's sender at the time."""
+
+    in_flight: bool = False
+    """Whether an answer built from it is queued or being sent. Until it is out, further telegrams
+    of the device get none of their own: any telegram naming the device as sender would queue
+    another."""
+
+
 def _config_value_error(entity: Entity, value: Any) -> str | None:
     """Why a value is not valid for a config entity; ``None`` if it is valid."""
     spec = entity.config_spec
@@ -295,10 +310,8 @@ class Gateway:
         # the device is registered only once the response is out, and its slot is not given away meanwhile
         self.__pending_ute_senders: dict[DeviceAddress, SenderAddress] = {}
         # commands kept as the answer for devices that listen only right after they have sent
-        # (listens_only_after_sending), with the sender given to send_command(), if any
-        self.__answers: dict[
-            DeviceAddress, tuple[Instruction, SenderAddress | None]
-        ] = {}
+        # (listens_only_after_sending), by device
+        self.__kept_commands: dict[DeviceAddress, _KeptCommand] = {}
         # teach-ins that wait for the device's answer (teach_in()), by device
         self.__teach_in_waits: dict[DeviceAddress, _TeachInWait] = {}
         self.__observation_callbacks: list[ObservationCallback] = []
@@ -767,7 +780,7 @@ class Gateway:
     async def send_esp3_packet(self, packet: ESP3Packet) -> SendResult:
         """Send an ESP3 packet to the EnOcean module and wait up to 500ms for a response (as per ESP3 specification).
 
-        This method is thread-safe and can be called from multiple coroutines concurrently; the send operations will be serialized using an internal lock, and each call will wait for its corresponding response before allowing the next send operation to proceed. The method returns a SendResult object containing the received response (if any) and the duration in milliseconds between sending the request and receiving the response.
+        It can be called from several coroutines at once (not from several threads); the sends are serialized using an internal lock, and each call waits for its response before the next send proceeds. The method returns a SendResult object containing the received response (if any) and the duration in milliseconds between sending the request and receiving the response.
 
         Raises:
             ValueError: If the packet cannot be expressed in the serial protocol of the connected module (e.g. a VLD telegram for an ESP2 module).
@@ -944,8 +957,15 @@ class Gateway:
         if spec.listens_only_after_sending:
             # Encoded above to refuse a wrong command now; encoded again for each answer, with
             # the device's sender at that time.
-            # a copy, so that a later change to the caller's command does not change the kept one
-            self.__answers[destination] = (replace(command), explicit_sender)
+            # a copy, so that a later change to the caller's command does not change the kept one;
+            # a kept command is updated, not replaced, so that it keeps an answer in flight
+            kept = self.__kept_commands.get(destination)
+            if kept is None:
+                self.__kept_commands[destination] = _KeptCommand(
+                    replace(command), explicit_sender
+                )
+            else:
+                kept.command, kept.sender = replace(command), explicit_sender
             self._logger.info(
                 f"Kept {command.action} for {destination}; it is sent as the answer to the "
                 "device's next telegram."
@@ -1253,7 +1273,7 @@ class Gateway:
         for observer in device.observers:
             observer.stop()
         del self.__devices[device.address]
-        self.__answers.pop(device.address, None)
+        self.__kept_commands.pop(device.address, None)
         self.__end_teach_in_wait(device.address)
 
         self.add_device(
@@ -1580,7 +1600,7 @@ class Gateway:
             for observer in self.__devices[address].observers:
                 observer.stop()
             del self.__devices[address]
-            self.__answers.pop(address, None)
+            self.__kept_commands.pop(address, None)
             self.__end_teach_in_wait(address)
             self.__known_senders.pop(address, None)
             self._logger.info(f"Removed device with address {address}")
@@ -1801,18 +1821,17 @@ class Gateway:
             moved.append(f"{device.address} ({device.sender or 'default sender'})")
         # a sender given to send_command() for a command kept as a device's answer moves too;
         # without a counterpart, the answer goes out from the device's sender
-        for address, (command, sender) in list(self.__answers.items()):
-            if not isinstance(sender, BaseAddress):
+        for kept in self.__kept_commands.values():
+            if not isinstance(kept.sender, BaseAddress):
                 continue
-            offset = int(sender) - int(old_base_id)
+            offset = int(kept.sender) - int(old_base_id)
             if offset not in old_offsets:
                 continue
-            new_sender = (
+            kept.sender = (
                 BaseAddress(int(new_base_id) + offset)
                 if offset in new_offsets
                 else None
             )
-            self.__answers[address] = (command, new_sender)
         if moved:
             self._logger.warning(
                 f"Base ID changed from {old_base_id} to {new_base_id}: the senders of {len(moved)} device(s) moved to the new base ID; "
@@ -1884,8 +1903,10 @@ class Gateway:
             ),
             eurid=EURID(response.response_data[8:12]),
             device_version=response.response_data[12],
+            # a byte that is no ASCII character becomes U+FFFD: the description is for display
+            # only, and a module with such a byte must still start
             app_description=response.response_data[16:32]
-            .decode("ascii")
+            .decode("ascii", errors="replace")
             .rstrip("\x00"),
         )
 
@@ -2141,10 +2162,12 @@ class Gateway:
         # Answer first: the device listens only for a moment after it has sent. The answer is
         # scheduled before the telegram is decoded, so a telegram that cannot be decoded is
         # answered too.
-        if erp1.sender in self.__answers and erp1.rorg == RORG(eep_id.rorg):
-            answer = self.__encode_answer(sender_device, *self.__answers[erp1.sender])
+        kept = self.__kept_commands.get(erp1.sender)
+        if kept is not None and not kept.in_flight and erp1.rorg == RORG(eep_id.rorg):
+            answer = self.__encode_answer(sender_device, kept)
             if answer is not None:
-                self.__create_tracked_task(self.__send_answer(answer))
+                kept.in_flight = True
+                self.__create_tracked_task(self.__send_answer(kept, answer))
 
         if eep_id not in self.__eep_handlers:
             self._logger.debug(
@@ -2240,10 +2263,11 @@ class Gateway:
                 self.__pending_ute_senders.pop(device_address, None)
 
     def __encode_answer(
-        self, device: Device, command: Instruction, sender: SenderAddress | None
+        self, device: Device, kept: _KeptCommand
     ) -> ERP1Telegram | None:
         """Encode a kept command as the answer to a device, from its sender at this time."""
-        sender = sender or device.sender or self.__resolve_default_sender()
+        command = kept.command
+        sender = kept.sender or device.sender or self.__resolve_default_sender()
         if sender is None:
             self._logger.warning(
                 f"No sender for the answer to {device.address}; not answered."
@@ -2262,15 +2286,24 @@ class Gateway:
             )
             return None
 
-    async def __send_answer(self, answer: ERP1Telegram) -> None:
-        """Send the answer kept for a device that has just sent a telegram."""
-        if not await self.__send_telegram(
-            answer, f"the answer to {answer.destination}"
-        ):
-            return
-        self._logger.debug(
-            f"Sent the answer {answer.telegram_data.hex()} to {answer.destination}."
-        )
+    async def __send_answer(self, kept: _KeptCommand, answer: ERP1Telegram) -> None:
+        """Send the answer built from the kept command to a device that has just sent a telegram.
+
+        While it is queued or being sent, further telegrams of the device get no answer of their
+        own: the device listens after each of its telegrams, and one answer is enough. The task
+        holds the kept command itself, not the device's address, so that it never clears the flag
+        of another one (e.g. of the device removed and added again meanwhile).
+        """
+        try:
+            if not await self.__send_telegram(
+                answer, f"the answer to {answer.destination}"
+            ):
+                return
+            self._logger.debug(
+                f"Sent the answer {answer.telegram_data.hex()} to {answer.destination}."
+            )
+        finally:
+            kept.in_flight = False
 
     def __send_4bs_response(
         self, query: FourBSTeachInTelegram, sender: SenderAddress
