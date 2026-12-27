@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.23.0-dev0] — 2026-12-23
+## [0.23.0] — 2026-12-27
 
 ### Breaking changes
 - **`set_device_config()` and `set_gateway_config()` take only the config entities of the device or the gateway, and only their valid values**: `set_device_config()` took any key, e.g. a value an integration kept for itself, and checked the value only for a config entity of the device's EEP. So a `sender_slot` such as `"abc"` or `5` was taken, and the device silently lost its sender. `set_gateway_config()` took any key and any value, so that e.g. `learning_timeout="abc"` failed only when learning was started. Both now raise `ValueError` for a key that is not one of the config entities `device_spec()` or `gateway_entities` gives, and for a value that is not one of its options or within its range; the config is then unchanged. `add_device(config=...)` still keeps the default for an invalid value and logs a warning, as a stored value from another version must not keep a device from being added.
