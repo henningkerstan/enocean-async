@@ -80,3 +80,66 @@ async def test_command_of_another_controller_to_a_device_is_not_decoded(
     assert failures == [
         "Failed to decode ERP1 telegram to EEP message: sender 0A:0B:0C:0D is unknown."
     ]
+
+
+# --- observations only of the device's entities -----------------------------------------
+
+
+async def switch_observations(
+    gateway: Gateway, module: FakeESP3Module, eep: str, channel: int
+) -> tuple[set[str], list[Observation]]:
+    """The entities of the observations of a D2-01 status (CMD 4) for an I/O channel, and all
+    observations."""
+    observations: list[Observation] = []
+    gateway.add_observation_callback(observations.append)
+    gateway.add_device(SWITCH, DeviceType.generic(EEP(eep)))
+
+    module.receive(ERP1Telegram(RORG.RORG_VLD, bytes([0x04, channel, 0x64]), SWITCH))
+    await settle()
+
+    return {o.entity for o in observations if o.device == SWITCH}, observations
+
+
+async def test_status_of_the_channel_of_the_device_is_observed(gateway, module):
+    entities, _ = await switch_observations(gateway, module, "D2-01-12", 1)
+
+    assert "ch2_switch_state" in entities
+
+
+async def test_status_without_a_channel_is_observed_on_the_first(gateway, module):
+    # I/O 0x1E: not applicable, e.g. of a device with one channel
+    entities, _ = await switch_observations(gateway, module, "D2-01-00", 0x1E)
+
+    assert "ch1_switch_state" in entities
+
+
+async def test_status_of_a_channel_the_device_does_not_have_is_dropped(gateway, module):
+    """A status of channel 10 of a device with one: no observation of an entity ch10_…, which
+    the device does not have; its telegram still counts for the metadata."""
+    entities, _ = await switch_observations(gateway, module, "D2-01-00", 9)
+
+    assert entities == {"rssi", "last_seen", "telegram_count"}
+
+
+async def test_status_of_the_input_channel_is_dropped(gateway, module):
+    # I/O 0x1F: the input channel, which no entity of D2-01 stands for
+    entities, _ = await switch_observations(gateway, module, "D2-01-12", 0x1F)
+
+    assert entities == {"rssi", "last_seen", "telegram_count"}
+
+
+async def test_observations_are_only_of_entities_of_the_device_spec(gateway, module):
+    """Whatever the I/O field of a status says, every observation is of an entity of the
+    device."""
+    observations: list[Observation] = []
+    gateway.add_observation_callback(observations.append)
+    gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-12")))
+
+    for channel in range(32):
+        module.receive(
+            ERP1Telegram(RORG.RORG_VLD, bytes([0x04, channel, 0x64]), SWITCH)
+        )
+        await settle()
+
+    spec = {entity.id for entity in gateway.device_spec(SWITCH).entities}
+    assert {o.entity for o in observations if o.device == SWITCH} <= spec

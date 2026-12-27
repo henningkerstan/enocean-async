@@ -80,6 +80,8 @@ _METADATA_ENTITIES = [
     ),
 ]
 
+_METADATA_ENTITY_IDS = frozenset(entity.id for entity in _METADATA_ENTITIES)
+
 _GATEWAY_SOURCE_OBSERVABLES = frozenset(
     {
         Observable.CONNECTION_STATUS,
@@ -1422,9 +1424,12 @@ class Gateway:
     def __on_observation(self, observation: Observation) -> None:
         """Internal callback forwarding observer Observations to registered callbacks.
 
-        An observation of an entity that the device's product does not have is dropped. The first
-        observation of an optional entity of the EEP adds the entity to the device: the entity-added
-        callbacks get it before the observation is emitted.
+        Only an observation of one of the device's entities in ``device_spec()`` is emitted. An
+        observation of an entity that the device's product does not have is dropped, and so is
+        one of an entity the device does not have at all, e.g. of a channel beyond those of a
+        D2-01 actuator, which an observer derives from the telegram. The first observation of an
+        optional entity of the EEP adds the entity to the device: the entity-added callbacks get
+        it before the observation is emitted.
         """
         device = self.__devices.get(observation.device)
         if device is None:
@@ -1439,7 +1444,23 @@ class Gateway:
             )
             if entity is not None:
                 self.__add_reported_entity(device, entity, observation)
+        if not self.__has_entity(device, observation.entity):
+            self._logger.debug(
+                f"Device {device.address} has no entity {observation.entity!r}; "
+                f"dropping the observation {observation.values}."
+            )
+            return
         self.__emit(self.__observation_callbacks, observation)
+
+    @staticmethod
+    def __has_entity(device: Device, entity_id: str) -> bool:
+        """Whether *entity_id* is one of the device's entities that report values: of its EEP,
+        added because it reported them, or the metadata entities. The product's absent entities
+        are checked before."""
+        if entity_id in device.additional_entities or entity_id in _METADATA_ENTITY_IDS:
+            return True
+        spec = EEP_SPECIFICATIONS.get(device.eep)
+        return spec is not None and any(e.id == entity_id for e in spec.entities)
 
     def __add_reported_entity(
         self, device: Device, entity: Entity, observation: Observation
