@@ -202,6 +202,9 @@ async def test_eltako_dimmer(gateway, module, command, config, expected):
         # Eltako FSUD: dims as the other Eltako dimmers
         ("A5-38-08.ELTAKO.FSUD", CentralDim(dim_value=50), "02 32 01 09"),
         ("A5-38-08.ELTAKO.FSUD", CentralDimOff(), "02 00 00 08"),
+        # the dimmers' light also takes the switching command, as the generic dimmer's does
+        ("A5-38-08.ELTAKO", CentralSwitch(switch_on=True), "01 00 00 09"),
+        ("A5-38-08.ELTAKO.FSUD", CentralSwitch(switch_on=False), "01 00 00 08"),
     ],
 )
 async def test_eltako_switch_and_fsud(gateway, module, eep, command, expected):
@@ -265,14 +268,103 @@ async def test_d2_05(gateway, module, command, expected):
         (SetSwitchOutput(output_value=0), "01 1e 00"),
         (SetSwitchOutput(output_value=40, dim_value=2), "01 5e 28"),
         # the entity of the second channel: I/O 1
-        (SetSwitchOutput(output_value=100, entity_id="ch2_switch"), "01 01 64"),
+        (SetSwitchOutput(output_value=100, entity_id="ch2_switch_state"), "01 01 64"),
         (QueryActuatorStatus(), "03 1e"),
-        (QueryActuatorMeasurement(), "06 1e"),
-        (QueryActuatorMeasurement(query_power=True), "06 3e"),
     ],
 )
 async def test_d2_01(gateway, module, command, expected):
     assert await sent(gateway, module, "D2-01-12", command) == expected
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        (QueryActuatorMeasurement(), "06 1e"),
+        (QueryActuatorMeasurement(query_power=True), "06 3e"),
+    ],
+)
+async def test_d2_01_measurement_query(gateway, module, command, expected):
+    # D2-01-0B: one channel, with metering
+    assert await sent(gateway, module, "D2-01-0B", command) == expected
+
+
+async def test_command_to_a_channel_of_the_device_is_sent(gateway, module):
+    # D2-05-01: four channels; CHN (bits 4...7 of the last byte) is the channel, 0-based
+    sent_data = await sent(
+        gateway,
+        module,
+        "D2-05-01",
+        CoverSetPositionAndAngle(position=100, entity_id="ch3_cover"),
+    )
+
+    assert int(sent_data.split()[-1], 16) >> 4 == 2
+
+
+async def test_command_to_an_entity_the_product_does_not_have_is_refused(
+    gateway, module
+):
+    gateway.add_device(
+        DEVICE,
+        DeviceType(
+            manufacturer=None,
+            model="One channel only",
+            eep=EEP("D2-01-12"),
+            absent_entities=frozenset({"ch2_switch_state"}),
+        ),
+    )
+
+    with pytest.raises(ValueError, match="has no entity 'ch2_switch_state'"):
+        await gateway.send_command(
+            DEVICE, SetSwitchOutput(output_value=100, entity_id="ch2_switch_state")
+        )
+
+    assert module.sent_telegrams == []
+
+
+@pytest.mark.parametrize(
+    ("eep", "command", "message"),
+    [
+        pytest.param(
+            "D2-01-12",
+            QueryActuatorMeasurement(),
+            "No entity of device .* takes query_actuator_measurement",
+            id="action_of_no_entity",
+        ),
+        pytest.param(
+            "D2-01-00",
+            SetSwitchOutput(output_value=100, entity_id="ch2_switch_state"),
+            "has no entity 'ch2_switch_state'",
+            id="channel_the_device_does_not_have",
+        ),
+        pytest.param(
+            "D2-01-12",
+            SetSwitchOutput(output_value=100, entity_id="light"),
+            "has no entity 'light'",
+            id="unknown_entity",
+        ),
+        pytest.param(
+            "D2-01-12",
+            SetSwitchOutput(output_value=100, entity_id="ch1_error_level"),
+            "'ch1_error_level' of device .* does not take set_switch_output",
+            id="entity_without_the_action",
+        ),
+        pytest.param(
+            "A5-38-08",
+            CentralDim(dim_value=50, entity_id="cover"),
+            "'cover' of device .* does not take central_dim",
+            id="other_entity_of_the_profile",
+        ),
+    ],
+)
+async def test_command_to_no_entity_that_takes_it_is_refused(
+    gateway, module, eep, command, message
+):
+    gateway.add_device(DEVICE, DeviceType.generic(EEP(eep)))
+
+    with pytest.raises(ValueError, match=message):
+        await gateway.send_command(DEVICE, command)
+
+    assert module.sent_telegrams == []
 
 
 async def test_d2_01_stop_dimming_sends_output_value_not_applicable(gateway, module):

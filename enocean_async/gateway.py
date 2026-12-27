@@ -870,8 +870,15 @@ class Gateway:
             a restart of the gateway it has to be sent again. A sender given here stays with the
             kept command, also if the device is taught another sender later.
 
+        The command's ``entity_id`` is either ``""``, for the device as a whole (e.g. all channels
+        of a D2-01 actuator), or the ID of one of the device's entities in ``device_spec()`` that
+        takes the command's action (e.g. ``"ch2_switch_state"`` for ``SetSwitchOutput``).
+
         Raises:
-            ValueError: If the device is unknown, or the command is not supported by its EEP.
+            ValueError: If the device is unknown, no entity of the device takes the command's
+                action, the ``entity_id`` is not one of the device's entities or that entity does
+                not take the action, or the command is not valid for the device (e.g. a position
+                that its profile cannot keep). Nothing is sent then.
             ConnectionError: If not connected to the EnOcean module, e.g. while reconnecting.
                 Nothing is sent then, and no sender slot is allocated.
         """
@@ -886,6 +893,7 @@ class Gateway:
             raise ValueError(f"No EEP handler loaded for {eep_id}")
 
         spec = EEP_SPECIFICATIONS[eep_id]
+        self.__check_target(device, spec, command)
 
         if not self.is_connected:
             raise ConnectionError(
@@ -981,6 +989,44 @@ class Gateway:
             )
             return SendResult(response=None, duration_ms=None)
         return await self.send_esp3_packet(erp1.to_esp3())
+
+    @staticmethod
+    def __check_target(
+        device: Device, spec: EEPSpecification, command: Instruction
+    ) -> None:
+        """Refuse a command that no entity of the device takes, or whose ``entity_id`` names no
+        entity of the device that takes it.
+
+        The device's entities are those of its EEP, without those its product does not have, and
+        the optional ones it has reported.
+
+        Raises:
+            ValueError: As described.
+        """
+        reported = [
+            e for e in spec.optional_entities if e.id in device.additional_entities
+        ]
+        entities = [
+            e
+            for e in [*spec.entities, *reported]
+            if e.id not in device.device_type.absent_entities
+        ]
+        if not any(command.action in entity.actions for entity in entities):
+            raise ValueError(
+                f"No entity of device {device.address} ({device.eep}) takes {command.action}"
+            )
+        if not command.entity_id:
+            return
+        entity = next((e for e in entities if e.id == command.entity_id), None)
+        if entity is None:
+            raise ValueError(
+                f"Device {device.address} has no entity {command.entity_id!r}"
+            )
+        if command.action not in entity.actions:
+            raise ValueError(
+                f"Entity {command.entity_id!r} of device {device.address} does not take "
+                f"{command.action}"
+            )
 
     async def teach_in(
         self,

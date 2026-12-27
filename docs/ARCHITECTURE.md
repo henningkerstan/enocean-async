@@ -230,7 +230,7 @@ class Dim(Instruction):
     store: bool | None = None          # None → use device config "store"
 ```
 
-Instruction parameters are action-specific and typed — there is no generic values dict, because instruction parameters are not "things being observed." The `entity_id` targets the physical sub-unit; the typed fields provide action-specific inputs.
+Instruction parameters are action-specific and typed — there is no generic values dict, because instruction parameters are not "things being observed." The `entity_id` targets the physical sub-unit; the typed fields provide action-specific inputs. `send_command()` refuses an instruction that no entity of the device takes, and one whose `entity_id` is not an entity of the device in `device_spec()` that takes its action; `entity_id=""` targets the device as a whole (e.g. all channels of a D2-01 actuator).
 
 The gateway send method:
 

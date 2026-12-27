@@ -338,7 +338,13 @@ _DIMMER_ENTITY = Entity(
 _ELTAKO_DIMMER_ENTITY = Entity(
     id="light",
     observables=frozenset({Observable.OUTPUT_VALUE}),
-    actions=frozenset({Instructable.CENTRAL_DIM, Instructable.CENTRAL_DIM_OFF}),
+    actions=frozenset(
+        {
+            Instructable.CENTRAL_DIM,
+            Instructable.CENTRAL_DIM_OFF,
+            Instructable.CENTRAL_SWITCH,
+        }
+    ),
 )
 
 _ELTAKO_DIMMER_STATE = Entity(
