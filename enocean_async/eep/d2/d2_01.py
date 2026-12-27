@@ -599,7 +599,8 @@ def _resolve_switch_state(
     raw: dict[str, int], _scaled: dict, _config: dict
 ) -> ValueWithContext | None:
     ov = raw.get("OV")
-    if ov is None or ov == 0x7F:
+    # 101–126 are not used, 127 is "not valid"
+    if ov is None or ov > 100:
         return None
     return ValueWithContext(name="Switch state", value=ov > 0, unit=None)
 
@@ -652,25 +653,31 @@ _BASE_CH_ACT = frozenset({Instructable.SET_SWITCH_OUTPUT})
 
 
 def _channel_entities(n: int, *, dimming: bool, metering: bool) -> list[Entity]:
-    """Return all entities for channel *n* (1-indexed), one per observable."""
-    ch_actions = _BASE_CH_ACT
-    result = [
+    """Return all entities for channel *n* (1-indexed).
+
+    The output of a dimming type is a light (``ch<n>_light``, a dimmer: whether it is on and
+    its output value), that of a switching type a switch (``ch<n>_switch_state``); both take
+    ``SetSwitchOutput``.
+    """
+    output = (
         Entity(
+            id=f"ch{n}_light",
+            observables=frozenset({Observable.SWITCH_STATE, Observable.OUTPUT_VALUE}),
+            actions=_BASE_CH_ACT,
+        )
+        if dimming
+        else Entity(
             id=f"ch{n}_switch_state",
             observables=frozenset({Observable.SWITCH_STATE}),
-            actions=ch_actions,
-        ),
+            actions=_BASE_CH_ACT,
+        )
+    )
+    result = [
+        output,
         Entity(
             id=f"ch{n}_error_level", observables=frozenset({Observable.ERROR_LEVEL})
         ),
     ]
-    if dimming:
-        result.append(
-            Entity(
-                id=f"ch{n}_output_value",
-                observables=frozenset({Observable.OUTPUT_VALUE}),
-            )
-        )
     if metering:
         result.append(
             Entity(id=f"ch{n}_energy", observables=frozenset({Observable.ENERGY}))
@@ -710,12 +717,16 @@ def _entities(
     return result
 
 
-def _ch_factory(observable: Observable) -> ObserverFactory:
-    """Channel-scoped scalar factory: maps I/O raw=0 → 'ch1_obs', raw=1 → 'ch2_obs', etc.
-    Falls back to 'ch1_obs' when I/O=0x1E (not applicable / single-channel device)."""
-    suffix = f"_{observable.value}"
+def _ch_factory(
+    observable: Observable, *more: Observable, entity: str | None = None
+) -> ObserverFactory:
+    """Channel-scoped factory: maps I/O raw=0 → 'ch1_<entity>', raw=1 → 'ch2_<entity>', etc.,
+    with *entity* the observable's name unless given, and further observables of the entity in
+    *more*. Falls back to channel 1 when I/O=0x1E (not applicable / single-channel device)."""
+    suffix = f"_{entity or observable.value}"
     return pass_through_factory(
         observable,
+        *more,
         entity_id=f"ch1{suffix}",
         entity_id_field="I/O",
         entity_id_not_applicable=0x1E,
@@ -727,9 +738,12 @@ def _ch_factory(observable: Observable) -> ObserverFactory:
 
 def _factories(*, dimming: bool, metering: bool, pilot_wire: bool) -> list:
     # CMD 0x4 carries an I/O channel field; 0x1E = "not applicable" (single-channel).
-    base = [_ch_factory(Observable.SWITCH_STATE), _ch_factory(Observable.ERROR_LEVEL)]
-    if dimming:
-        base.append(_ch_factory(Observable.OUTPUT_VALUE))
+    output = (
+        _ch_factory(Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity="light")
+        if dimming
+        else _ch_factory(Observable.SWITCH_STATE)
+    )
+    base = [output, _ch_factory(Observable.ERROR_LEVEL)]
     if metering:
         base.extend([_ch_factory(Observable.ENERGY), _ch_factory(Observable.POWER)])
     if pilot_wire:

@@ -88,6 +88,11 @@ Entity(id="ch1_switch_state", observables=frozenset({SWITCH_STATE}),
 Entity(id="ch1_error_level",  observables=frozenset({ERROR_LEVEL}))
 Entity(id="ch1_energy",       observables=frozenset({ENERGY}))
 Entity(id="ch1_power",        observables=frozenset({POWER}))
+
+# D2-01-16: two dimmed channels — the output of each is a light (a dimmer): whether it is on, and
+# its output value, reported together, as Home Assistant's light needs both (is_on, brightness)
+Entity(id="ch1_light", observables=frozenset({SWITCH_STATE, OUTPUT_VALUE}), actions=frozenset({SET_SWITCH_OUTPUT}))
+Entity(id="ch2_light", observables=frozenset({SWITCH_STATE, OUTPUT_VALUE}), actions=frozenset({SET_SWITCH_OUTPUT}))
 ```
 
 The principle for grouping observables into entities: multiple observables belong to the same entity when they describe the **same physical thing** and must be handled as one unit by the consumer (cover POSITION, ANGLE, COVER_STATE are all facets of one cover motor — a HA `CoverEntity` needs all three at once). Observables belong to separate entities when they are independently meaningful with separate real-world identities (temperature and humidity are separate physical quantities).

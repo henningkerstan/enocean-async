@@ -45,6 +45,17 @@ async def observe(eep: EEP, telegram: ERP1Telegram) -> dict[str, object]:
     return {o.entity: v for o in observations for v in o.values.values()}
 
 
+async def observe_all(eep: EEP, telegram: ERP1Telegram) -> dict[str, dict]:
+    """Decode a telegram and return all values of the profile's observations, by entity."""
+    spec = EEP_SPECIFICATIONS[eep]
+    observations: list[Observation] = []
+    message = EEPHandler(spec).decode(telegram)
+    for factory in spec.observers:
+        factory(SENDER, observations.append).decode(message)
+    await asyncio.sleep(0)
+    return {o.entity: o.values for o in observations}
+
+
 # --- confirmations ------------------------------------------------------------------------
 
 
@@ -69,7 +80,7 @@ def test_any_other_rps_telegram_gives_nothing(eep: EEP):
 
 @pytest.mark.parametrize(
     ("eep", "entity"),
-    [(RELAY, "switch"), (DIMMER, "dimmer_state")],
+    [(RELAY, "switch"), (DIMMER, "light")],
     ids=["relay", "dimmer"],
 )
 async def test_confirmation_is_observed_on_the_state_entity(eep: EEP, entity: str):
@@ -87,6 +98,51 @@ async def test_dimmer_reports_no_cover_for_a_blinds_command(eep: EEP):
 
     assert Observable.POSITION not in values(eep, telegram)
     assert await observe(eep, telegram) == {}
+
+
+@pytest.mark.parametrize(
+    ("data", "on", "output_value"),
+    [
+        pytest.param("02320009", True, 50.0, id="on_at_50"),
+        # off, with the value it dims to when switched on
+        pytest.param("02320008", False, 50.0, id="off_keeps_its_value"),
+    ],
+)
+async def test_dimmer_status_is_observed_on_the_light(data, on, output_value):
+    observed = await observe_all(
+        DIMMER, ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
+    )
+
+    assert observed["light"] == {
+        Observable.SWITCH_STATE: on,
+        Observable.OUTPUT_VALUE: output_value,
+    }
+
+
+async def test_dimmer_below_its_minimum_is_still_on():
+    """With min_brightness 20 %, a device brightness of 10 % is 0 % of the light, but on."""
+    spec = EEP_SPECIFICATIONS[DIMMER]
+    observations: list[Observation] = []
+    status = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex("020A0009"), SENDER)
+    message = EEPHandler(spec).decode(status, {"min_brightness": 20.0})
+    for factory in spec.observers:
+        factory(SENDER, observations.append).decode(message)
+    await asyncio.sleep(0)
+
+    light = next(o.values for o in observations if o.entity == "light")
+    assert light == {Observable.SWITCH_STATE: True, Observable.OUTPUT_VALUE: 0.0}
+
+
+async def test_generic_dimmer_status_is_observed_on_the_light():
+    # CMD 2, EDIM 50 %, ramp 0, DB0: LRN data, EDIMR relative, SW off
+    status = ERP1Telegram(RORG.RORG_4BS, bytes([0x02, 50, 0x00, 0x0C]), SENDER)
+
+    observed = await observe_all(EEP("A5-38-08"), status)
+
+    assert observed["light"] == {
+        Observable.SWITCH_STATE: False,
+        Observable.OUTPUT_VALUE: 50.0,
+    }
 
 
 def test_dimmer_status_telegram_is_decoded_as_before():

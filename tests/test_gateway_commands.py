@@ -9,6 +9,9 @@ from fake_esp3 import FakeESP3Module
 import pytest
 
 from enocean_async import EEP, EURID, DeviceType, Gateway
+from enocean_async.eep import EEP_SPECIFICATIONS
+from enocean_async.semantics.entity import EntityType
+from enocean_async.semantics.instructable import Instructable
 from enocean_async.semantics.instruction import Instruction
 from enocean_async.semantics.instructions.central_command import (
     CentralDim,
@@ -417,3 +420,31 @@ async def test_d2_01_is_sent_to_the_device(gateway, module):
 )
 async def test_d2_20_02(gateway, module, command, expected):
     assert await sent(gateway, module, "D2-20-02", command) == expected
+
+
+async def test_d2_01_dimmer_is_dimmed_through_its_light(gateway, module):
+    # D2-01-16: two dimmed channels; channel 2 to 40 % with dim timer 1: I/O 1
+    assert (
+        await sent(
+            gateway,
+            module,
+            "D2-01-16",
+            SetSwitchOutput(output_value=40, dim_value=1, entity_id="ch2_light"),
+        )
+        == "01 21 28"
+    )
+
+
+@pytest.mark.parametrize(
+    ("eep", "entity", "entity_type"),
+    [
+        pytest.param("D2-01-00", "ch1_light", EntityType.DIMMER, id="dimmer"),
+        pytest.param("D2-01-16", "ch2_light", EntityType.DIMMER, id="two_dimmers"),
+        pytest.param("D2-01-01", "ch1_switch_state", EntityType.SWITCH, id="switch"),
+    ],
+)
+def test_d2_01_output_is_a_light_or_a_switch(eep, entity, entity_type):
+    entities = {e.id: e for e in EEP_SPECIFICATIONS[EEP(eep)].entities}
+
+    assert entities[entity].entity_type is entity_type
+    assert Instructable.SET_SWITCH_OUTPUT in entities[entity].actions

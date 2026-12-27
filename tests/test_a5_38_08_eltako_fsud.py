@@ -61,4 +61,4 @@ async def test_fsud_is_taught_in_and_confirms(gateway, module):
     await settle()
 
     assert [t.telegram_data.hex() for t in module.sent_telegrams] == ["02000000"]
-    assert states == [("dimmer_state", True)]
+    assert states == [("light", True)]

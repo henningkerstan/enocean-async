@@ -234,7 +234,8 @@ class Entity:
         Classification priority (first match wins):
 
         1. Actuator types driven by specific Instructables (DIMMER, FAN, SWITCH, COVER, VALVE,
-           CLIMATE).
+           CLIMATE). An entity that is switched and reports an output value (``output_value``)
+           is a DIMMER, e.g. a channel of a D2-01 dimmer.
         2. Physical button event (``Observable.BUTTON_EVENT``).
         3. ``CONFIG_ENUM`` — ``config_spec`` is an ``EnumOptions`` instance.
         4. ``CONFIG_NUMBER`` — ``config_spec`` is a ``NumberRange`` instance.
@@ -249,6 +250,8 @@ class Entity:
         if Instructable.SET_FAN_SPEED in act:
             return EntityType.FAN
         if act & _SWITCH_INSTRUCTABLES:
+            if Observable.OUTPUT_VALUE in obs:
+                return EntityType.DIMMER
             return EntityType.SWITCH
         if act & _COVER_CONTROL_INSTRUCTABLES:
             return EntityType.COVER

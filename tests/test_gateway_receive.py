@@ -19,7 +19,7 @@ async def test_telegram_addressed_to_the_gateway_is_decoded(
     """An actuator may address its status to the gateway instead of broadcasting it."""
     observations: list[Observation] = []
     gateway.add_observation_callback(observations.append)
-    gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-00")))
+    gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-01")))
 
     module.receive(
         ERP1Telegram(RORG.RORG_VLD, SWITCH_ON, SWITCH, destination=MODULE_EURID)
@@ -40,7 +40,7 @@ async def test_signal_strength_is_reported_in_negative_dbm(
     """ESP3 carries the signal strength without its minus sign: 0x2D is -45 dBm."""
     observations: list[Observation] = []
     gateway.add_observation_callback(observations.append)
-    gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-00")))
+    gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-01")))
 
     module.receive(ERP1Telegram(RORG.RORG_VLD, SWITCH_ON, SWITCH, rssi=0x2D))
     await settle()
@@ -108,7 +108,7 @@ async def test_status_of_the_channel_of_the_device_is_observed(gateway, module):
 
 async def test_status_without_a_channel_is_observed_on_the_first(gateway, module):
     # I/O 0x1E: not applicable, e.g. of a device with one channel
-    entities, _ = await switch_observations(gateway, module, "D2-01-00", 0x1E)
+    entities, _ = await switch_observations(gateway, module, "D2-01-01", 0x1E)
 
     assert "ch1_switch_state" in entities
 
@@ -116,7 +116,7 @@ async def test_status_without_a_channel_is_observed_on_the_first(gateway, module
 async def test_status_of_a_channel_the_device_does_not_have_is_dropped(gateway, module):
     """A status of channel 10 of a device with one: no observation of an entity ch10_…, which
     the device does not have; its telegram still counts for the metadata."""
-    entities, _ = await switch_observations(gateway, module, "D2-01-00", 9)
+    entities, _ = await switch_observations(gateway, module, "D2-01-01", 9)
 
     assert entities == {"rssi", "last_seen", "telegram_count"}
 
@@ -143,3 +143,37 @@ async def test_observations_are_only_of_entities_of_the_device_spec(gateway, mod
 
     spec = {entity.id for entity in gateway.device_spec(SWITCH).entities}
     assert {o.entity for o in observations if o.device == SWITCH} <= spec
+
+
+async def test_status_of_a_dimmer_is_observed_on_its_light(gateway, module):
+    """A dimming D2-01 type: the output value of its channel, on the light (0 = off)."""
+    observations: list[Observation] = []
+    gateway.add_observation_callback(observations.append)
+    gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-16")))
+
+    # channel 2 at 40 %
+    module.receive(ERP1Telegram(RORG.RORG_VLD, bytes([0x04, 0x01, 0x28]), SWITCH))
+    await settle()
+
+    assert [
+        (o.entity, o.values)
+        for o in observations
+        if o.device == SWITCH and o.entity.endswith("_light")
+    ] == [
+        (
+            "ch2_light",
+            {Observable.OUTPUT_VALUE: 40, Observable.SWITCH_STATE: True},
+        )
+    ]
+
+
+async def test_dimmer_that_is_off_reports_its_light_off(gateway, module):
+    observations: list[Observation] = []
+    gateway.add_observation_callback(observations.append)
+    gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-00")))
+
+    module.receive(ERP1Telegram(RORG.RORG_VLD, bytes([0x04, 0x00, 0x00]), SWITCH))
+    await settle()
+
+    lights = [o.values for o in observations if o.entity == "ch1_light"]
+    assert lights == [{Observable.OUTPUT_VALUE: 0, Observable.SWITCH_STATE: False}]

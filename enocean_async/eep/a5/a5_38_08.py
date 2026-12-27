@@ -61,9 +61,11 @@ def _resolve_eltako_edim(
     return _edim_to_value(float(edim), config)
 
 
-def _resolve_eltako_switch_state(
+def _resolve_switch_state(
     raw: dict, _scaled: dict, _config: dict
 ) -> ValueWithContext | None:
+    """Whether a dimmer is on, from the SW bit of its status; independent of its dimming
+    value, which an Eltako dimmer reports also while it is off."""
     sw = raw.get("SW")
     if sw is None:
         return None
@@ -331,13 +333,13 @@ _LEARN_TELEGRAM_ENTITY = Entity(
 
 _DIMMER_ENTITY = Entity(
     id="light",
-    observables=frozenset({Observable.OUTPUT_VALUE}),
+    observables=frozenset({Observable.SWITCH_STATE, Observable.OUTPUT_VALUE}),
     actions=frozenset({Instructable.CENTRAL_DIM, Instructable.CENTRAL_SWITCH}),
 )
 
 _ELTAKO_DIMMER_ENTITY = Entity(
     id="light",
-    observables=frozenset({Observable.OUTPUT_VALUE}),
+    observables=frozenset({Observable.SWITCH_STATE, Observable.OUTPUT_VALUE}),
     actions=frozenset(
         {
             Instructable.CENTRAL_DIM,
@@ -345,12 +347,6 @@ _ELTAKO_DIMMER_ENTITY = Entity(
             Instructable.CENTRAL_SWITCH,
         }
     ),
-)
-
-_ELTAKO_DIMMER_STATE = Entity(
-    id="dimmer_state",
-    observables=frozenset({Observable.SWITCH_STATE}),
-    category=EntityCategory.DIAGNOSTIC,
 )
 
 _ELTAKO_DIMMER_OUTPUT = Entity(
@@ -781,11 +777,14 @@ EEP_A5_38_08 = EEPSpecification(
         _STORE,
     ],
     observers=[
-        pass_through_factory(Observable.OUTPUT_VALUE, entity_id="light"),
+        pass_through_factory(
+            Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity_id="light"
+        ),
         cover_factory(message_type_id=7),
     ],
     semantic_resolvers={
         Observable.OUTPUT_VALUE: _resolve_edim,
+        Observable.SWITCH_STATE: _resolve_switch_state,
         Observable.POSITION: _resolve_cover_position,
         Observable.ANGLE: _resolve_cover_angle,
     },
@@ -835,19 +834,19 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
         _MAX_BRIGHTNESS,
         _ELTAKO_RAMP_TIME,
         _LEARN_TELEGRAM_ENTITY,
-        _ELTAKO_DIMMER_STATE,
         _ELTAKO_DIMMER_OUTPUT,
     ],
     # a dimmer: not the cover observer and resolvers of the generic profile, which would
     # report a cover the dimmer does not have for a telegram with command 7
     observers=[
-        pass_through_factory(Observable.OUTPUT_VALUE, entity_id="light"),
-        pass_through_factory(Observable.SWITCH_STATE, entity_id="dimmer_state"),
+        pass_through_factory(
+            Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity_id="light"
+        ),
         pass_through_factory(Observable.DIMMER_OUTPUT, entity_id="dimmer_output"),
     ],
     semantic_resolvers={
         Observable.OUTPUT_VALUE: _resolve_eltako_edim,
-        Observable.SWITCH_STATE: _resolve_eltako_switch_state,
+        Observable.SWITCH_STATE: _resolve_switch_state,
         Observable.DIMMER_OUTPUT: _resolve_eltako_dimmer_output,
     },
     # a dimmer: no blinds commands (command 7) of the generic profile

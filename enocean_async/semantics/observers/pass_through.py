@@ -27,6 +27,11 @@ class PassThroughObserver(Observer):
     observable: Observable = field(kw_only=True)
     """The observable to read from ``EEPMessage.values`` and emit as an Observation."""
 
+    more_observables: tuple[Observable, ...] = field(default=(), kw_only=True)
+    """Further observables of the same entity, emitted in the same Observation as far as the
+    message has values of them, e.g. the switch state of a light beside its output value. An
+    Observation is emitted if the message has a value of any of them. Not with ``field_id``."""
+
     entity_id: str = field(default="", kw_only=True)
     """Entity ID for the emitted Observation. Defaults to observable.value when empty."""
 
@@ -64,16 +69,22 @@ class PassThroughObserver(Observer):
     def _decode_impl(self, message: EEPMessage) -> None:
         if self.field_id is not None:
             v = message.field_values.get(self.field_id)
+            values = {} if v is None or v.value is None else {self.observable: v.value}
         else:
-            v = message.values.get(self.observable)
-        if v is None or v.value is None:
+            values = {
+                observable: v.value
+                for observable in (self.observable, *self.more_observables)
+                if (v := message.values.get(observable)) is not None
+                and v.value is not None
+            }
+        if not values:
             return
 
         self._emit(
             Observation(
                 device=self.device_address,
                 entity=self._resolve_entity_id(message),
-                values={self.observable: v.value},
+                values=values,
                 timestamp=time(),
                 source=ObservationSource.TELEGRAM,
             )
@@ -82,7 +93,7 @@ class PassThroughObserver(Observer):
 
 def pass_through_factory(
     observable: Observable,
-    *,
+    *more_observables: Observable,
     entity_id: str = "",
     entity_id_field: str | None = None,
     entity_id_not_applicable: int | None = None,
@@ -96,6 +107,9 @@ def pass_through_factory(
 
     Args:
         observable: The observable this observer reads and emits.
+        more_observables: Further observables of the same entity, emitted in the same
+            Observation as far as the message has values of them (e.g. ``Observable.SWITCH_STATE``
+            beside ``Observable.OUTPUT_VALUE`` for a light). Not with ``field_id``.
         entity_id: Static entity ID for the Observation (defaults to observable.value).
             Also used as fallback when entity_id_field resolves to entity_id_not_applicable.
         entity_id_field: Optional field ID to read the entity ID from (e.g. ``"I/O"`` for D2-01).
@@ -113,6 +127,7 @@ def pass_through_factory(
             device_address=addr,
             on_observation=cb,
             observable=observable,
+            more_observables=more_observables,
             entity_id=entity_id,
             entity_id_field=entity_id_field,
             entity_id_not_applicable=entity_id_not_applicable,
