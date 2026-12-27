@@ -15,8 +15,6 @@ The same valve took answers sent up to about 0.5 s after its telegram, not those
 in service mode it went to the position in DB3, unless VO (mounting position) or VC (0 %) was set.
 """
 
-import math
-
 from ...semantics.instructable import Instructable
 from ...semantics.instructions.valve import (
     SetValvePosition,
@@ -31,7 +29,6 @@ from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
 
 _STATUS = 0
 _COMMAND = 1
-_MAX_POSITION = 100
 _MAX_TEMPERATURE = 40.0
 
 _STATUS_FIELDS = [
@@ -160,70 +157,38 @@ _COMMAND_FIELDS = [
 ]
 
 
+# the instructions check their values (position 0–100 %, temperatures 0–40 °C, the flags)
 def _encode_set_valve_position(
     action: SetValvePosition, _config: dict
 ) -> RawEEPMessage:
-    position = _position(action.position)
     # set point selection 0: the value in DB3 is a valve position
-    return _command(position, room=0, bits={"SPS": 0, **_options(action)})
-
-
-def _position(position: int) -> int:
-    if isinstance(position, bool) or not isinstance(position, int):
-        raise ValueError(f"Valve position must be a whole number, not {position!r}")
-    if not 0 <= position <= _MAX_POSITION:
-        raise ValueError(f"Valve position {position} is outside 0 to {_MAX_POSITION} %")
-    return position
+    return _command(action.position, room=0, bits={"SPS": 0, **_options(action)})
 
 
 def _encode_set_valve_setpoint(
     action: SetValveSetpoint, _config: dict
 ) -> RawEEPMessage:
-    setpoint = _temperature("Set point", action.setpoint)
-    room = _temperature("Room temperature", action.room_temperature)
     # set point selection 1: DB3 is a set point; DB2 the room temperature, inverted
     return _command(
-        round(setpoint / _MAX_TEMPERATURE * 255),
-        room=255 - round(room / _MAX_TEMPERATURE * 255),
+        round(action.setpoint / _MAX_TEMPERATURE * 255),
+        room=255 - round(action.room_temperature / _MAX_TEMPERATURE * 255),
         bits={"SPS": 1, **_options(action)},
     )
 
 
 def _encode_set_valve_service(action: SetValveService, _config: dict) -> RawEEPMessage:
-    position = _position(action.position)
     bits = {
         "RCU": 1,
-        "VO": _flag("mounting_position", action.mounting_position),
-        "VC": _flag("close", action.close),
-        "RIN": _flag("run_init", action.run_init),
+        "VO": int(action.mounting_position),
+        "VC": int(action.close),
+        "RIN": int(action.run_init),
     }
     # in service mode the actuator goes to the position in DB3, unless VO or VC is set
-    return _command(position, room=0, bits=bits)
+    return _command(action.position, room=0, bits=bits)
 
 
 def _options(action: SetValvePosition | SetValveSetpoint) -> dict[str, int]:
-    return {
-        "SB": _flag("summer_mode", action.summer_mode),
-        "SPN": _flag("inverted", action.inverted),
-    }
-
-
-def _flag(name: str, value: bool) -> int:
-    if not isinstance(value, bool):
-        raise ValueError(f"{name} must be True or False, not {value!r}")
-    return int(value)
-
-
-def _temperature(name: str, value: float) -> float:
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, (int, float))
-        or not math.isfinite(value)
-    ):
-        raise ValueError(f"{name} must be a number, not {value!r}")
-    if not 0 <= value <= _MAX_TEMPERATURE:
-        raise ValueError(f"{name} {value} is outside 0 to {_MAX_TEMPERATURE:g} °C")
-    return value
+    return {"SB": int(action.summer_mode), "SPN": int(action.inverted)}
 
 
 def _command(sp: int, room: int, bits: dict[str, int]) -> RawEEPMessage:

@@ -425,7 +425,7 @@ Each `Observer` subclass interprets a decoded `EEPMessage` for one specific enti
 
 #### Instructions
 
-Typed `Instruction` subclasses live in `semantics/instructions/`. Each subclass declares a `ClassVar[Instructable]` named `action` and typed fields for its parameters.
+Typed `Instruction` subclasses live in `semantics/instructions/`. Each subclass declares a `ClassVar[Instructable]` named `action` and typed fields for its parameters. It checks its fields against their documented ranges in `__post_init__`, with the `_check_whole_number`, `_check_number` and `_check_flag` methods of `Instruction`, and raises `ValueError` when it is created. An encoder refuses only what depends on the profile or the device's config (e.g. A5-38-08, which cannot keep a position) and does not clamp the values it is given.
 
 ### 4. Device Type Catalog
 

@@ -26,6 +26,10 @@ class CentralSwitch(Instruction):
     """DEL field: False = duration mode (switch now, revert after time);
     True = delay mode (switch after delay given by time)."""
 
+    def __post_init__(self) -> None:
+        self._check_flag("switch_on", "lock", "delay")
+        self._check_whole_number("time", range(65536))
+
 
 @dataclass
 class CentralDimOff(Instruction):
@@ -59,3 +63,9 @@ class CentralDim(Instruction):
 
     switch_on: bool = True
     """SW field: False = switch off, True = switch on."""
+
+    def __post_init__(self) -> None:
+        self._check_number("dim_value", 0, 100)
+        self._check_flag("use_relative", "store", optional=True)
+        self._check_whole_number("ramp_time", range(256), optional=True)
+        self._check_flag("switch_on")

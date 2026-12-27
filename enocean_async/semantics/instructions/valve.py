@@ -26,6 +26,10 @@ class SetValvePosition(Instruction):
     inverted: bool = False
     """Inverted set point, for a normally open valve body: 60 % then means 40 %."""
 
+    def __post_init__(self) -> None:
+        self._check_whole_number("position", range(101))
+        self._check_flag("summer_mode", "inverted")
+
 
 @dataclass
 class SetValveSetpoint(Instruction):
@@ -51,6 +55,11 @@ class SetValveSetpoint(Instruction):
     inverted: bool = False
     """The bit "set point inverse", for a normally open valve body; what it does with a
     temperature set point is not documented."""
+
+    def __post_init__(self) -> None:
+        self._check_number("setpoint", 0, 40)
+        self._check_number("room_temperature", 0, 40)
+        self._check_flag("summer_mode", "inverted")
 
 
 @dataclass
@@ -79,3 +88,7 @@ class SetValveService(Instruction):
 
     run_init: bool = False
     """Initialise again."""
+
+    def __post_init__(self) -> None:
+        self._check_whole_number("position", range(101))
+        self._check_flag("mounting_position", "close", "run_init")

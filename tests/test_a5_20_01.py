@@ -76,10 +76,10 @@ def test_valve_position_is_encoded(position: int, data: str):
 @pytest.mark.parametrize(
     ("position", "reason"),
     [
-        (-1, "outside 0 to 100"),
-        (101, "outside 0 to 100"),
-        (50.5, "whole number"),
-        (True, "whole number"),
+        (-1, "position must be 0–100, got -1"),
+        (101, "position must be 0–100, got 101"),
+        (50.5, "position must be 0–100, got 50.5"),
+        (True, "position must be 0–100, got True"),
     ],
 )
 def test_wrong_valve_position_is_refused(position, reason: str):
@@ -116,15 +116,15 @@ def test_set_point_is_encoded_with_the_inverted_room_temperature(
 @pytest.mark.parametrize(
     ("setpoint_c", "room_c", "reason"),
     [
-        (40.1, 20, "Set point 40.1 is outside 0 to 40"),
-        (-1, 20, "Set point -1 is outside"),
-        (21, 41, "Room temperature 41 is outside"),
-        (21, -0.5, "Room temperature -0.5 is outside"),
-        (float("nan"), 20, "Set point must be a number"),
-        (float("inf"), 20, "Set point must be a number"),
-        (21, float("-inf"), "Room temperature must be a number"),
-        (21, None, "Room temperature must be a number"),
-        (True, 20, "Set point must be a number"),
+        (40.1, 20, "setpoint must be a number from 0 to 40, got 40.1"),
+        (-1, 20, "setpoint must be a number from 0 to 40, got -1"),
+        (21, 41, "room_temperature must be a number from 0 to 40, got 41"),
+        (21, -0.5, "room_temperature must be a number from 0 to 40, got -0.5"),
+        (float("nan"), 20, "setpoint must be a number from 0 to 40, got nan"),
+        (float("inf"), 20, "setpoint must be a number from 0 to 40, got inf"),
+        (21, float("-inf"), "room_temperature must be a number from 0 to 40, got -inf"),
+        (21, None, "room_temperature must be a number from 0 to 40, got None"),
+        (True, 20, "setpoint must be a number from 0 to 40, got True"),
     ],
 )
 def test_wrong_set_point_or_room_temperature_is_refused(
@@ -178,37 +178,35 @@ def test_options_and_service_are_encoded(instruction, data: str):
 
 
 @pytest.mark.parametrize(
-    ("instruction", "reason"),
+    ("instruction", "values", "reason"),
     [
+        (SetValvePosition, {"summer_mode": 1}, "summer_mode must be True or False"),
+        (SetValvePosition, {"inverted": "yes"}, "inverted must be True or False"),
+        (SetValveService, {"close": None}, "close must be True or False"),
         (
-            SetValvePosition(position=50, summer_mode=1),
-            "summer_mode must be True or False",
-        ),
-        (
-            SetValvePosition(position=50, inverted="yes"),
-            "inverted must be True or False",
-        ),
-        (SetValveService(position=50, close=None), "close must be True or False"),
-        (
-            SetValveService(position=50, mounting_position=0),
+            SetValveService,
+            {"mounting_position": 0},
             "mounting_position must be True or False",
         ),
-        (SetValveService(position=50, run_init="no"), "run_init must be True or False"),
+        (SetValveService, {"run_init": "no"}, "run_init must be True or False"),
         (
-            SetValveSetpoint(setpoint=21, room_temperature=20, summer_mode=1),
+            SetValveSetpoint,
+            {"room_temperature": 20, "summer_mode": 1},
             "summer_mode must be True or False",
         ),
         (
-            SetValveSetpoint(setpoint=21, room_temperature=20, inverted=0),
+            SetValveSetpoint,
+            {"room_temperature": 20, "inverted": 0},
             "inverted must be True or False",
         ),
-        (SetValveService(position=101), "outside 0 to 100"),
-        (SetValveService(position=12.5), "whole number"),
+        (SetValveService, {"position": 101}, "position must be 0–100"),
+        (SetValveService, {"position": 12.5}, "position must be 0–100"),
     ],
 )
-def test_wrong_option_or_service_is_refused(instruction, reason: str):
+def test_wrong_option_or_service_is_refused(instruction, values: dict, reason: str):
+    first = "setpoint" if instruction is SetValveSetpoint else "position"
     with pytest.raises(ValueError, match=reason):
-        encoded(instruction)
+        instruction(**{first: 21 if first == "setpoint" else 50, **values})
 
 
 def test_service_entity_is_a_trigger():
@@ -322,7 +320,7 @@ async def test_valve_position_replaces_a_kept_set_point(gateway, module):
 
 
 async def test_wrong_command_is_refused_and_not_kept(gateway, module):
-    with pytest.raises(ValueError, match="outside 0 to 100"):
+    with pytest.raises(ValueError, match="position must be 0–100"):
         await gateway.send_command(VALVE, SetValvePosition(position=101))
 
     await receive(module, AT_100)

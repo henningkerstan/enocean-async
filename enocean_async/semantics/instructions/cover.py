@@ -34,6 +34,12 @@ class CoverSetPositionAndAngle(Instruction):
     lock_mode: int = 0
     """LOCK field (D2-05-00 only): 0 = no change, 1 = set blockage, 2 = set alarm, 7 = unblock."""
 
+    def __post_init__(self) -> None:
+        self._check_whole_number("position", range(101), optional=True)
+        self._check_whole_number("angle", range(101), optional=True)
+        self._check_whole_number("repositioning_mode", range(3))
+        self._check_whole_number("lock_mode", range(3), 7)
+
 
 @dataclass
 class CoverStop(Instruction):
@@ -80,3 +86,10 @@ class CoverSetParameters(Instruction):
 
     alarm_action: int = 7
     """AA field: 0 = no action, 1 = immediate stop, 2 = go up (0%), 3 = go down (100%), 7 = no change (default)."""
+
+    def __post_init__(self) -> None:
+        self._check_whole_number(
+            "vertical_run_time_ms", range(5000, 300001), optional=True
+        )
+        self._check_whole_number("rotation_time_ms", 0, range(10, 2541), optional=True)
+        self._check_whole_number("alarm_action", range(4), 7)

@@ -21,3 +21,8 @@ class SetFanSpeed(Instruction):
 
     room_size: int = 15
     """RS field: 0–14 = size ranges, 15 = No change."""
+
+    def __post_init__(self) -> None:
+        self._check_whole_number("fan_speed", range(101), range(253, 256))
+        self._check_whole_number("room_size_reference", range(4))
+        self._check_whole_number("room_size", range(16))

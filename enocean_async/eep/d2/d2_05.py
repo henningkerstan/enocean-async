@@ -93,10 +93,8 @@ def _encode_set_position_and_angle(action: CoverSetPositionAndAngle) -> RawEEPMe
     )
     # 0–100 %, with 0 = up (open) on the wire, the other way round than the instruction;
     # 127 = "do not change"; 101–126 unused.
-    msg.raw["POS"] = (
-        127 if action.position is None else 100 - max(0, min(100, action.position))
-    )
-    msg.raw["ANG"] = 127 if action.angle is None else max(0, min(100, action.angle))
+    msg.raw["POS"] = 127 if action.position is None else 100 - action.position
+    msg.raw["ANG"] = 127 if action.angle is None else action.angle
     msg.raw["REPO"] = action.repositioning_mode
     msg.raw["LOCK"] = action.lock_mode
     chn_val = channel_from_entity_id(action.entity_id, default=15)
@@ -148,7 +146,7 @@ def _encode_set_parameters(action: CoverSetParameters) -> RawEEPMessage:
     if action.vertical_run_time_ms is None:
         vert_val = 32767
     else:
-        vert_val = max(500, min(30000, round(action.vertical_run_time_ms / 10)))
+        vert_val = round(action.vertical_run_time_ms / 10)
     msg.raw["VERT"] = vert_val
 
     if action.rotation_time_ms is None:
@@ -156,7 +154,7 @@ def _encode_set_parameters(action: CoverSetParameters) -> RawEEPMessage:
     elif action.rotation_time_ms == 0:
         rot_val = 0
     else:
-        rot_val = max(1, min(254, round(action.rotation_time_ms / 10)))
+        rot_val = round(action.rotation_time_ms / 10)
     msg.raw["ROT"] = rot_val
 
     msg.raw["AA"] = action.alarm_action

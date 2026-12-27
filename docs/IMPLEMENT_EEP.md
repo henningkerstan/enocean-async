@@ -261,11 +261,15 @@ from ..instruction import Instruction
 
 @dataclass
 class SetOutput(Instruction):
-    entity_id: str = "output"
     action: ClassVar[Instructable] = Instructable.SET_OUTPUT
     output_value: int = 0
-    channel: int = 0x1E
+    """0–100 %, or 127 for not applicable."""
+
+    def __post_init__(self) -> None:
+        self._check_whole_number("output_value", range(101), 127)
 ```
+
+The instruction checks its own ranges when it is created (`_check_whole_number`, `_check_number`, `_check_flag`); the encoder does not clamp them. An encoder refuses only what depends on the profile or the device's config, with `ValueError`.
 
 3. Write an encoder function in the EEP module:
 

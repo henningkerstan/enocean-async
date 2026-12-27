@@ -94,7 +94,7 @@ def _encode_central_switch(action: CentralSwitch) -> RawEEPMessage:
         sender=None,
         message_type=EEPMessageType(id=1, description="Switching"),
     )
-    msg.raw["TIM"] = max(0, min(65535, action.time))
+    msg.raw["TIM"] = action.time
     msg.raw["LCK"] = int(action.lock)
     msg.raw["DEL"] = int(action.delay)
     msg.raw["SW"] = int(action.switch_on)
@@ -140,7 +140,7 @@ def _encode_central_dim(action: CentralDim, config: dict) -> RawEEPMessage:
         if action.ramp_time is not None
         else int(config.get("ramp_time", 0))
     )
-    msg.raw["RMP"] = max(0, min(255, ramp))
+    msg.raw["RMP"] = ramp
     store = (
         action.store if action.store is not None else config.get("store", "no") == "yes"
     )
@@ -169,19 +169,14 @@ def _encode_eltako_central_dim(action: CentralDim, config: dict) -> RawEEPMessag
     )
     msg.raw["EDIM"] = max(0, min(100, round(scaled_pct)))
     use_hardware = config.get("ramp_mode", "software") == "hardware"
-    msg.raw["RMP"] = (
-        0x00
-        if use_hardware
-        else max(
-            1,
-            min(
-                255,
-                action.ramp_time
-                if action.ramp_time is not None
-                else int(config.get("ramp_time", 1)),
-            ),
-        )
+    ramp = (
+        action.ramp_time
+        if action.ramp_time is not None
+        else int(config.get("ramp_time", 1))
     )
+    # RMP 0 selects the hardware speed: a ramp time of 0 (immediately) is the fastest
+    # software speed, 1
+    msg.raw["RMP"] = 0x00 if use_hardware else max(1, ramp)
     msg.raw["EDIMR"] = 0  # lock=0 (unlocked)
     msg.raw["STR"] = 0  # not used in Eltako protocol
     msg.raw["SW"] = int(action.switch_on)
@@ -278,11 +273,11 @@ def _encode_set_cover_position(
                 "A5-38-08: start_angle and end_angle are equal, so no angle can be set."
             )
         start, end = angle_range
-        degrees = start + max(0, min(100, action.angle)) * (end - start) / 100
+        degrees = start + action.angle * (end - start) / 100
         steps = max(-90, min(90, round(degrees / 2)))
         p2 = abs(steps) | (0x80 if steps < 0 else 0)
     msg = _cover_msg(4)
-    msg.raw["P1"] = 100 - max(0, min(100, action.position))
+    msg.raw["P1"] = 100 - action.position
     msg.raw["P2"] = p2
     msg.raw["PAF"] = 1
     return msg

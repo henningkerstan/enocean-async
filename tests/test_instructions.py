@@ -1,0 +1,108 @@
+"""Every instruction checks its values against their documented ranges when it is created."""
+
+import pytest
+
+from enocean_async.semantics.instructions import (
+    CentralDim,
+    CentralSwitch,
+    CoverSetParameters,
+    CoverSetPositionAndAngle,
+    QueryActuatorMeasurement,
+    SetFanSpeed,
+    SetSwitchOutput,
+    SetValvePosition,
+    SetValveService,
+    SetValveSetpoint,
+)
+
+# the values each instruction needs besides the one tested
+BASE = {
+    CentralSwitch: {"switch_on": True},
+    CentralDim: {"dim_value": 50},
+    CoverSetPositionAndAngle: {},
+    CoverSetParameters: {},
+    SetFanSpeed: {"fan_speed": 50},
+    SetSwitchOutput: {"output_value": 50},
+    QueryActuatorMeasurement: {},
+    SetValvePosition: {"position": 50},
+    SetValveSetpoint: {"setpoint": 21, "room_temperature": 20},
+    SetValveService: {"position": 50},
+}
+
+VALID = [
+    (CentralSwitch, "time", [0, 65535]),
+    (CentralSwitch, "lock", [True, False]),
+    (CentralDim, "dim_value", [0, 37.5, 100]),
+    (CentralDim, "ramp_time", [None, 0, 255]),
+    (CentralDim, "use_relative", [None, True, False]),
+    (CentralDim, "store", [None, True]),
+    (CoverSetPositionAndAngle, "position", [None, 0, 100]),
+    (CoverSetPositionAndAngle, "angle", [None, 0, 100]),
+    (CoverSetPositionAndAngle, "repositioning_mode", [0, 2]),
+    (CoverSetPositionAndAngle, "lock_mode", [0, 2, 7]),
+    (CoverSetParameters, "vertical_run_time_ms", [None, 5000, 300000]),
+    (CoverSetParameters, "rotation_time_ms", [None, 0, 10, 2540]),
+    (CoverSetParameters, "alarm_action", [0, 3, 7]),
+    (SetFanSpeed, "fan_speed", [0, 100, 253, 255]),
+    (SetFanSpeed, "room_size_reference", [0, 3]),
+    (SetFanSpeed, "room_size", [0, 15]),
+    (SetSwitchOutput, "output_value", [0, 100, 127]),
+    (SetSwitchOutput, "dim_value", [0, 4]),
+    (QueryActuatorMeasurement, "query_power", [True, False]),
+    (SetValvePosition, "position", [0, 100]),
+    (SetValveSetpoint, "setpoint", [0, 21.5, 40]),
+    (SetValveService, "position", [0, 100]),
+]
+
+INVALID = [
+    (CentralSwitch, "time", [-1, 65536, 1.5]),
+    (CentralSwitch, "switch_on", [1, None]),
+    (CentralSwitch, "delay", ["no"]),
+    (CentralDim, "dim_value", [-0.1, 100.1, float("nan"), True, None]),
+    (CentralDim, "ramp_time", [-1, 256, 2.5]),
+    (CentralDim, "use_relative", [1]),
+    (CentralDim, "switch_on", [None]),
+    (CoverSetPositionAndAngle, "position", [-5, 101, 50.5, True]),
+    (CoverSetPositionAndAngle, "angle", [-1, 101]),
+    (CoverSetPositionAndAngle, "repositioning_mode", [3, -1]),
+    (CoverSetPositionAndAngle, "lock_mode", [3, 6, 8]),
+    (CoverSetParameters, "vertical_run_time_ms", [4999, 300001]),
+    (CoverSetParameters, "rotation_time_ms", [5, 9, 2541]),
+    (CoverSetParameters, "alarm_action", [4, 6, 8]),
+    (SetFanSpeed, "fan_speed", [101, 252, 256, -1]),
+    (SetFanSpeed, "room_size_reference", [4]),
+    (SetFanSpeed, "room_size", [16]),
+    (SetSwitchOutput, "output_value", [True, 50.0]),
+    (QueryActuatorMeasurement, "query_power", [1]),
+    (SetValvePosition, "position", [101]),
+    (SetValveSetpoint, "room_temperature", [40.5]),
+    (SetValveService, "close", [None]),
+]
+
+
+def cases(table):
+    return [
+        pytest.param(cls, name, value, id=f"{cls.__name__}-{name}-{value!r}")
+        for cls, name, values in table
+        for value in values
+    ]
+
+
+@pytest.mark.parametrize(("cls", "name", "value"), cases(VALID))
+def test_value_in_the_range_is_taken(cls, name, value):
+    instruction = cls(**{**BASE[cls], name: value})
+
+    assert getattr(instruction, name) == value
+
+
+@pytest.mark.parametrize(("cls", "name", "value"), cases(INVALID))
+def test_value_outside_the_range_is_refused(cls, name, value):
+    with pytest.raises(ValueError, match=f"^{name} must be "):
+        cls(**{**BASE[cls], name: value})
+
+
+def test_message_names_the_allowed_values():
+    with pytest.raises(ValueError) as error:
+        CoverSetPositionAndAngle(lock_mode=5)
+
+    assert str(error.value) == "lock_mode must be 0–2 or 7, got 5"
