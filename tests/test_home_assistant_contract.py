@@ -8,13 +8,15 @@ it (file in homeassistant/components/enocean, or core's tests).
 A failing test here is a breaking change for Home Assistant: keep the behaviour, or
 change core first and list the change under "Breaking changes" in the changelog.
 
-The first part is what core's dev branch uses (checked on 2026-12-20, which pins
-enocean-async 0.20.7). The second part is the device API that the planned extensions of
+The first part is what core's dev branch uses (checked on 2026-12-27, which pins
+enocean-async 0.22.0). The second part is the device API that the planned extensions of
 the integration use (devices added from the library's catalog, their entities and
 observations, and commands), checked on 2026-12-20 against a branch that combines them,
-which pins 0.20.7.
+which pins 0.20.7, and on 2026-12-27 against the draft of the event platform for rocker
+switches (event.py).
 """
 
+import dataclasses
 import importlib
 
 from fake_esp3 import BASE_ID, MODULE_EURID, FakeESP3Module, settle
@@ -79,11 +81,47 @@ async def gateway(module: FakeESP3Module):
             "enocean_async.protocol.esp3.packet",
             "ESP3PacketType",
         ),  # entity.py, light.py, switch.py
+        ("enocean_async.gateway", "VersionInfo"),  # tests
+        ("enocean_async.protocol.version", "VersionIdentifier"),  # tests
     ],
 )
 def test_import_paths(module_name: str, name: str) -> None:
     """Core imports these names from these modules."""
     assert hasattr(importlib.import_module(module_name), name)
+
+
+async def test_version_info_identifies_the_gateway_device(
+    module: FakeESP3Module,
+) -> None:
+    """__init__.py creates the gateway's device from version_info: the EURID as serial number,
+    the application version as sw_version."""
+    gateway = Gateway(port="/dev/null", protocol=SerialProtocol.ESP3)
+    await gateway.start()
+    try:
+        version_info = gateway.version_info
+        assert version_info is not None
+        assert version_info.eurid == MODULE_EURID
+        assert version_info.app_version.version_string == "2.11.1"
+    finally:
+        await gateway.stop()
+
+
+def test_version_info_is_built_by_keyword() -> None:
+    """Core's tests build a VersionInfo by keyword and change it with dataclasses.replace."""
+    from enocean_async.gateway import VersionInfo
+    from enocean_async.protocol.version import VersionIdentifier
+
+    version_info = VersionInfo(
+        app_version=VersionIdentifier(2, 11, 1, 0),
+        api_version=VersionIdentifier(2, 6, 3, 0),
+        eurid=EURID("05:00:00:01"),
+        device_version=0,
+        app_description="GATEWAYCTRL",
+    )
+    replaced = dataclasses.replace(version_info, eurid=EURID("05:00:00:02"))
+
+    assert replaced.eurid == EURID("05:00:00:02")
+    assert replaced.app_version.version_string == "2.11.1"
 
 
 @pytest.mark.parametrize(
@@ -261,6 +299,7 @@ def test_d2_01_01_fields() -> None:
         ("enocean_async", "CentralSwitch"),  # switch.py
         ("enocean_async", "SetSwitchOutput"),  # switch.py
         ("enocean_async.protocol.esp3.response", "ResponseCode"),  # entity.py
+        ("enocean_async.semantics.entity", "EntityType"),  # event.py
     ],
 )
 def test_import_paths_of_the_device_api(module_name: str, name: str) -> None:
@@ -377,6 +416,17 @@ def test_binary_sensor_observables(observable: Observable) -> None:
 def test_enum_sensor_options(observable: Observable, values: list[str]) -> None:
     """const.py takes the options of an enum sensor from possible_values; strings.json translates them."""
     assert observable.possible_values == values
+
+
+def test_buttons_are_entities_of_type_event() -> None:
+    """event.py sets up an event entity for each entity of type EVENT of a device."""
+    from enocean_async.semantics.entity import EntityType
+
+    spec = EEP_SPECIFICATIONS[EEP("F6-02-01")]
+    events = [e.id for e in spec.entities if e.entity_type == EntityType.EVENT]
+
+    assert events == ["a0", "a1", "b0", "b1"]
+    assert EntityType.EVENT == "event"
 
 
 def test_rocker_buttons_report_the_mapped_events() -> None:
