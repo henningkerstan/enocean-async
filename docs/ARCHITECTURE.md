@@ -83,7 +83,7 @@ Entity(
 )
 
 # D2-01-07: one relay channel with metering — one entity per observable
-Entity(id="ch1_switch_state", observables=frozenset({SWITCH_STATE}),
+Entity(id="ch1_switch",       observables=frozenset({SWITCH_STATE}),
        actions=frozenset({SET_SWITCH_OUTPUT, QUERY_ACTUATOR_STATUS, QUERY_ACTUATOR_MEASUREMENT}))
 Entity(id="ch1_error_level",  observables=frozenset({ERROR_LEVEL}))
 Entity(id="ch1_energy",       observables=frozenset({ENERGY}))
@@ -194,7 +194,7 @@ Observation(entity="cover", values={POSITION: 100, COVER_STATE: "open", ANGLE: 0
 Observation(entity="a0", values={BUTTON_EVENT: "held"}, source=ObservationSource.TIMER)
 
 # D2-01 actuator status — one entity per observable, one observation each
-Observation(entity="ch1_switch_state", values={SWITCH_STATE: True})
+Observation(entity="ch1_switch",       values={SWITCH_STATE: True})
 Observation(entity="ch1_error_level",  values={ERROR_LEVEL: 0})
 ```
 

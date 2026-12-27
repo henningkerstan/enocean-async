@@ -872,7 +872,7 @@ class Gateway:
 
         The command's ``entity_id`` is either ``""``, for the device as a whole (e.g. all channels
         of a D2-01 actuator), or the ID of one of the device's entities in ``device_spec()`` that
-        takes the command's action (e.g. ``"ch2_switch_state"`` for ``SetSwitchOutput``).
+        takes the command's action (e.g. ``"ch2_switch"`` for ``SetSwitchOutput``).
 
         Raises:
             ValueError: If the device is unknown, no entity of the device takes the command's

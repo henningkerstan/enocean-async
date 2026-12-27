@@ -211,7 +211,7 @@ EEP_A5_20_01 = EEPSpecification(
         _COMMAND: EEPTelegram(name="Command", datafields=_COMMAND_FIELDS),
     },
     observers=[
-        pass_through_factory(Observable.VALVE_POSITION),
+        pass_through_factory(Observable.VALVE_POSITION, entity_id="valve"),
         pass_through_factory(Observable.TEMPERATURE),
     ],
     encoders={
@@ -221,7 +221,7 @@ EEP_A5_20_01 = EEPSpecification(
     },
     entities=[
         Entity(
-            id="valve_position",
+            id="valve",
             observables=frozenset({Observable.VALVE_POSITION}),
             actions=frozenset({Instructable.SET_VALVE_POSITION}),
         ),

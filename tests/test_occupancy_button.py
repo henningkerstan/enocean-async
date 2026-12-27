@@ -141,7 +141,7 @@ def test_the_occupancy_button_is_a_button_entity(eep: str):
     entities = {e.id: e for e in EEP_SPECIFICATIONS[EEP(eep)].entities}
 
     assert entities["occupancy_button"].observables == {Observable.BUTTON_EVENT}
-    assert entities["occupancy_button"].entity_type == EntityType.BUTTON
+    assert entities["occupancy_button"].entity_type == EntityType.EVENT
 
 
 def test_a5_10_1f_has_an_unoccupancy_button_entity():

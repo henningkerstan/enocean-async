@@ -271,7 +271,7 @@ async def test_d2_05(gateway, module, command, expected):
         (SetSwitchOutput(output_value=0), "01 1e 00"),
         (SetSwitchOutput(output_value=40, dim_value=2), "01 5e 28"),
         # the entity of the second channel: I/O 1
-        (SetSwitchOutput(output_value=100, entity_id="ch2_switch_state"), "01 01 64"),
+        (SetSwitchOutput(output_value=100, entity_id="ch2_switch"), "01 01 64"),
         (QueryActuatorStatus(), "03 1e"),
     ],
 )
@@ -312,13 +312,13 @@ async def test_command_to_an_entity_the_product_does_not_have_is_refused(
             manufacturer=None,
             model="One channel only",
             eep=EEP("D2-01-12"),
-            absent_entities=frozenset({"ch2_switch_state"}),
+            absent_entities=frozenset({"ch2_switch"}),
         ),
     )
 
-    with pytest.raises(ValueError, match="has no entity 'ch2_switch_state'"):
+    with pytest.raises(ValueError, match="has no entity 'ch2_switch'"):
         await gateway.send_command(
-            DEVICE, SetSwitchOutput(output_value=100, entity_id="ch2_switch_state")
+            DEVICE, SetSwitchOutput(output_value=100, entity_id="ch2_switch")
         )
 
     assert module.sent_telegrams == []
@@ -335,8 +335,8 @@ async def test_command_to_an_entity_the_product_does_not_have_is_refused(
         ),
         pytest.param(
             "D2-01-00",
-            SetSwitchOutput(output_value=100, entity_id="ch2_switch_state"),
-            "has no entity 'ch2_switch_state'",
+            SetSwitchOutput(output_value=100, entity_id="ch2_switch"),
+            "has no entity 'ch2_switch'",
             id="channel_the_device_does_not_have",
         ),
         pytest.param(
@@ -440,7 +440,7 @@ async def test_d2_01_dimmer_is_dimmed_through_its_light(gateway, module):
     [
         pytest.param("D2-01-00", "ch1_light", EntityType.DIMMER, id="dimmer"),
         pytest.param("D2-01-16", "ch2_light", EntityType.DIMMER, id="two_dimmers"),
-        pytest.param("D2-01-01", "ch1_switch_state", EntityType.SWITCH, id="switch"),
+        pytest.param("D2-01-01", "ch1_switch", EntityType.SWITCH, id="switch"),
     ],
 )
 def test_d2_01_output_is_a_light_or_a_switch(eep, entity, entity_type):

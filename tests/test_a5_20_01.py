@@ -231,10 +231,8 @@ def test_climate_entity_takes_the_set_point():
 def test_valve_position_entity_is_a_valve():
     entities = {e.id: e for e in SPEC.entities}
 
-    assert entities["valve_position"].entity_type == EntityType.VALVE
-    assert entities["valve_position"].actions == frozenset(
-        {Instructable.SET_VALVE_POSITION}
-    )
+    assert entities["valve"].entity_type == EntityType.VALVE
+    assert entities["valve"].actions == frozenset({Instructable.SET_VALVE_POSITION})
     assert entities["temperature"].entity_type == EntityType.SENSOR
     assert INSTRUCTION_FOR[Instructable.SET_VALVE_POSITION] is SetValvePosition
 

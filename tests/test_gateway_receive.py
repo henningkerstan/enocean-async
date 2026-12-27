@@ -103,14 +103,14 @@ async def switch_observations(
 async def test_status_of_the_channel_of_the_device_is_observed(gateway, module):
     entities, _ = await switch_observations(gateway, module, "D2-01-12", 1)
 
-    assert "ch2_switch_state" in entities
+    assert "ch2_switch" in entities
 
 
 async def test_status_without_a_channel_is_observed_on_the_first(gateway, module):
     # I/O 0x1E: not applicable, e.g. of a device with one channel
     entities, _ = await switch_observations(gateway, module, "D2-01-01", 0x1E)
 
-    assert "ch1_switch_state" in entities
+    assert "ch1_switch" in entities
 
 
 async def test_status_of_a_channel_the_device_does_not_have_is_dropped(gateway, module):

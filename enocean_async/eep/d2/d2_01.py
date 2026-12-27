@@ -656,7 +656,7 @@ def _channel_entities(n: int, *, dimming: bool, metering: bool) -> list[Entity]:
     """Return all entities for channel *n* (1-indexed).
 
     The output of a dimming type is a light (``ch<n>_light``, a dimmer: whether it is on and
-    its output value), that of a switching type a switch (``ch<n>_switch_state``); both take
+    its output value), that of a switching type a switch (``ch<n>_switch``); both take
     ``SetSwitchOutput``.
     """
     output = (
@@ -667,7 +667,7 @@ def _channel_entities(n: int, *, dimming: bool, metering: bool) -> list[Entity]:
         )
         if dimming
         else Entity(
-            id=f"ch{n}_switch_state",
+            id=f"ch{n}_switch",
             observables=frozenset({Observable.SWITCH_STATE}),
             actions=_BASE_CH_ACT,
         )
@@ -741,7 +741,7 @@ def _factories(*, dimming: bool, metering: bool, pilot_wire: bool) -> list:
     output = (
         _ch_factory(Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity="light")
         if dimming
-        else _ch_factory(Observable.SWITCH_STATE)
+        else _ch_factory(Observable.SWITCH_STATE, entity="switch")
     )
     base = [output, _ch_factory(Observable.ERROR_LEVEL)]
     if metering:

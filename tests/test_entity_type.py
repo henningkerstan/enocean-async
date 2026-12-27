@@ -11,7 +11,7 @@ Entity.entity_type:
 - Instructable.SET_FAN_SPEED → FAN
 - Instructable.SET_SWITCH_OUTPUT or CENTRAL_SWITCH → SWITCH
 - Cover instructables → COVER
-- Observable.BUTTON_EVENT → BUTTON
+- Observable.BUTTON_EVENT → EVENT
 - Metadata observables only → METADATA
 - Any BINARY-kind observable, no actions → BINARY
 - Scalar/enum observables, no actions → SENSOR
@@ -185,9 +185,9 @@ class TestEntityTypeActuators:
 class TestEntityTypeObservables:
     """Observable identity and kind drive classification when no actions present."""
 
-    def test_button_event_gives_button(self):
+    def test_button_event_gives_event(self):
         e = Entity(id="a0", observables=frozenset({Observable.BUTTON_EVENT}))
-        assert e.entity_type == EntityType.BUTTON
+        assert e.entity_type == EntityType.EVENT
 
     def test_rssi_gives_metadata(self):
         e = Entity(id="rssi", observables=frozenset({Observable.RSSI}))

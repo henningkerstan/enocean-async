@@ -45,8 +45,10 @@ class EntityType(StrEnum):
     COVER = "cover"
     """Position-controllable cover / blind."""
 
-    BUTTON = "button"
-    """Inbound: multi-value physical button events (a0, b1, …)."""
+    EVENT = "event"
+    """Inbound: events of a physical button (a0, b1, an occupancy button, …), which have no
+    lasting state (Home Assistant's ``event``). Not a button to press in an integration: that
+    is a ``TRIGGER``."""
 
     DIMMER = "dimmer"
     """Controllable dimmer / PWM output."""
@@ -236,7 +238,7 @@ class Entity:
         1. Actuator types driven by specific Instructables (DIMMER, FAN, SWITCH, COVER, VALVE,
            CLIMATE). An entity that is switched and reports an output value (``output_value``)
            is a DIMMER, e.g. a channel of a D2-01 dimmer.
-        2. Physical button event (``Observable.BUTTON_EVENT``).
+        2. Event of a physical button (``Observable.BUTTON_EVENT``).
         3. ``CONFIG_ENUM`` — ``config_spec`` is an ``EnumOptions`` instance.
         4. ``CONFIG_NUMBER`` — ``config_spec`` is a ``NumberRange`` instance.
         5. ``TRIGGER`` — entity has outbound actions but no observables.
@@ -260,7 +262,7 @@ class Entity:
         if Instructable.SET_VALVE_SETPOINT in act:
             return EntityType.CLIMATE
         if Observable.BUTTON_EVENT in obs:
-            return EntityType.BUTTON
+            return EntityType.EVENT
         if isinstance(self.config_spec, EnumOptions):
             return EntityType.CONFIG_ENUM
         if isinstance(self.config_spec, NumberRange):

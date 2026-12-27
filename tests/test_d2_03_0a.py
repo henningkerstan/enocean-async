@@ -78,6 +78,6 @@ async def test_each_telegram_is_one_event_of_the_button():
 
 def test_entities():
     assert {e.id: e.entity_type for e in SPEC.entities} == {
-        "button": EntityType.BUTTON,
+        "button": EntityType.EVENT,
         "battery_level": EntityType.SENSOR,
     }
