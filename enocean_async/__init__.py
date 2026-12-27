@@ -2,8 +2,8 @@
 An async implementation of the EnOcean Serial Protocol Version 3.
 """
 
-__version__ = "0.22.2-dev0"
-__date__ = "2026-12-23"
+__version__ = "0.23.0-dev0"
+__date__ = "2026-12-27"
 
 from .address import EURID, BaseAddress, BroadcastAddress, DeviceAddress, SenderAddress
 from .device import Device
