@@ -15,8 +15,14 @@ from .observer import Observer
 if TYPE_CHECKING:
     from ...eep.message import EEPMessage
 
-# Watchdog timeout in seconds to detect when cover movement has stopped
-COVER_WATCHDOG_TIMEOUT = 1.5
+# A moving cover has stopped if its next position is overdue. How often it sends one depends
+# on the cover: some send one only every 10 % of the way, which takes several seconds. So the
+# watchdog waits this long (in seconds) after the first position of a movement ...
+COVER_WATCHDOG_TIMEOUT = 10.0
+# ... and then this many times the longest interval between two positions of the movement,
+# but not less than the minimum (in seconds)
+COVER_WATCHDOG_INTERVAL_FACTOR = 1.5
+COVER_WATCHDOG_MIN_TIMEOUT = 1.5
 
 
 @dataclass
@@ -38,6 +44,12 @@ class CoverObserver(Observer):
         default=None, init=False, repr=False
     )
     """Watchdog timer handle to detect when cover movement has stopped."""
+
+    _last_movement: float | None = field(default=None, init=False, repr=False)
+    """Loop time of the last position of the current movement, None if the cover does not move."""
+
+    _longest_interval: float = field(default=0.0, init=False, repr=False)
+    """Longest interval in seconds between two positions of the current movement."""
 
     @property
     def _entity_id(self) -> str:
@@ -77,11 +89,10 @@ class CoverObserver(Observer):
                 # Restart watchdog timer if cover is moving
                 if cover_state in ("opening", "closing"):
                     self._restart_watchdog()
-                elif self._watchdog_handle is not None:
+                else:
                     # stopped, or at an end position (open, closed): the movement is over,
                     # and the watchdog must not report "stopped" after it
-                    self._watchdog_handle.cancel()
-                    self._watchdog_handle = None
+                    self._end_movement()
             self._previous_position = pos_value
 
         if ang_value is not None:
@@ -99,19 +110,38 @@ class CoverObserver(Observer):
             )
 
     def _restart_watchdog(self) -> None:
-        """Cancel existing watchdog and schedule a new one."""
+        """Cancel existing watchdog and schedule a new one, at the pace the cover sends its positions."""
         if self._watchdog_handle is not None:
             self._watchdog_handle.cancel()
-        try:
-            self._watchdog_handle = asyncio.get_running_loop().call_later(
-                COVER_WATCHDOG_TIMEOUT, self._on_watchdog_timeout
-            )
-        except RuntimeError:
             self._watchdog_handle = None
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        now = loop.time()
+        timeout = COVER_WATCHDOG_TIMEOUT
+        if self._last_movement is not None:
+            self._longest_interval = max(
+                self._longest_interval, now - self._last_movement
+            )
+            timeout = max(
+                COVER_WATCHDOG_MIN_TIMEOUT,
+                COVER_WATCHDOG_INTERVAL_FACTOR * self._longest_interval,
+            )
+        self._last_movement = now
+        self._watchdog_handle = loop.call_later(timeout, self._on_watchdog_timeout)
+
+    def _end_movement(self) -> None:
+        """Cancel the watchdog and forget the pace of the movement."""
+        if self._watchdog_handle is not None:
+            self._watchdog_handle.cancel()
+            self._watchdog_handle = None
+        self._last_movement = None
+        self._longest_interval = 0.0
 
     def _on_watchdog_timeout(self) -> None:
         """Called when the watchdog fires; emits stopped state."""
-        self._watchdog_handle = None
+        self._end_movement()
         self._emit(
             Observation(
                 device=self.device_address,
@@ -128,9 +158,7 @@ class CoverObserver(Observer):
         A movement after it is watched again. The cover may have moved while stopped, so the
         next position is not compared with the old one.
         """
-        if self._watchdog_handle is not None:
-            self._watchdog_handle.cancel()
-            self._watchdog_handle = None
+        self._end_movement()
         self._previous_position = None
 
     def _derive_cover_state(self, current_pos: int) -> str | None:

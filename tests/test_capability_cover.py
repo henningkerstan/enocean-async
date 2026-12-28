@@ -5,8 +5,8 @@ Covers:
 - ANGLE StateChange emitted when angle entity is present
 - _derive_cover_state: open (pos=0), closed (pos=100), opening, closing,
   stopped (no change), None on first message at mid-position
-- Watchdog timer fires "stopped" after COVER_WATCHDOG_TIMEOUT seconds when
-  the cover is moving (opening/closing)
+- Watchdog timer fires "stopped" when the next position of a moving cover
+  (opening/closing) is overdue, at the pace the cover sends its positions
 - Watchdog is cancelled when a new message arrives
 - Messages from a different sender are ignored (inherited from Capability)
 - message_type.id must be 4; other IDs are silently ignored
@@ -14,11 +14,14 @@ Covers:
 
 import asyncio
 
+import pytest
+
 from enocean_async.address import EURID
 from enocean_async.eep.message import EEPMessage, EEPMessageType, ValueWithContext
 from enocean_async.semantics.observable import Observable
 from enocean_async.semantics.observation import ObservationSource
 from enocean_async.semantics.observers.cover import (
+    COVER_WATCHDOG_MIN_TIMEOUT,
     COVER_WATCHDOG_TIMEOUT,
     CoverObserver,
 )
@@ -26,6 +29,29 @@ from enocean_async.semantics.observers.cover import (
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+class Clock:
+    """The time of the event loop, which passes only when a test advances it."""
+
+    def __init__(self, now: float) -> None:
+        self.now = now
+
+    async def advance(self, seconds: float) -> None:
+        """Let time pass, and let the event loop run the timers that are due."""
+        self.now += seconds
+        # One turn runs a due timer, the next one the callback of what it emits
+        for _ in range(3):
+            await asyncio.sleep(0)
+
+
+@pytest.fixture
+async def clock(monkeypatch) -> Clock:
+    """Replace the clock of the event loop, so that the tests need not wait."""
+    loop = asyncio.get_running_loop()
+    clock = Clock(loop.time())
+    monkeypatch.setattr(loop, "time", lambda: clock.now)
+    return clock
 
 
 def _eurid(s: str = "01:23:45:67") -> EURID:
@@ -191,24 +217,24 @@ class TestCoverStateDerived:
 
 
 class TestCoverCapabilityWatchdog:
-    """The async watchdog must fire "stopped" after COVER_WATCHDOG_TIMEOUT
-    when the cover is moving, and be cancelled when a new update arrives."""
+    """The async watchdog must fire "stopped" when the next position
+    of a moving cover is overdue, and be cancelled when a new update arrives."""
 
-    async def test_watchdog_fires_stopped_after_timeout(self, device_address):
+    async def test_watchdog_fires_stopped_after_timeout(self, device_address, clock):
         received = []
         cap = _make_cap(device_address, received)
         cap.decode(_make_msg(device_address, position=20))
         cap.decode(_make_msg(device_address, position=40))
-        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         cover_states = _values_for(received, Observable.COVER_STATE)
         assert "stopped" in cover_states
 
-    async def test_watchdog_source_is_timer(self, device_address):
+    async def test_watchdog_source_is_timer(self, device_address, clock):
         received = []
         cap = _make_cap(device_address, received)
         cap.decode(_make_msg(device_address, position=20))
         cap.decode(_make_msg(device_address, position=40))
-        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         timer_events = [
             sc
             for sc in received
@@ -217,14 +243,14 @@ class TestCoverCapabilityWatchdog:
         ]
         assert len(timer_events) >= 1
 
-    async def test_new_message_cancels_watchdog(self, device_address):
+    async def test_new_message_cancels_watchdog(self, device_address, clock):
         received = []
         cap = _make_cap(device_address, received)
         cap.decode(_make_msg(device_address, position=20))
         cap.decode(_make_msg(device_address, position=40))
-        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT * 0.3)
+        await clock.advance(COVER_WATCHDOG_TIMEOUT * 0.3)
         cap.decode(_make_msg(device_address, position=60))
-        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT * 0.8)
+        await clock.advance(COVER_WATCHDOG_MIN_TIMEOUT * 0.8)
         timer_stops = [
             sc
             for sc in received
@@ -232,6 +258,87 @@ class TestCoverCapabilityWatchdog:
             and sc.source == ObservationSource.TIMER
         ]
         assert len(timer_stops) == 0
+
+    async def test_no_stopped_between_rare_positions(self, device_address, clock):
+        """The NodOn SIN-2-RS-01 sends a position every 10 % of the way, 3.1 s apart."""
+        received = []
+        cap = _make_cap(device_address, received)
+        cap.decode(_make_msg(device_address, position=0))
+        for position in range(10, 100, 10):
+            await clock.advance(3.1)
+            cap.decode(_make_msg(device_address, position=position))
+        await clock.advance(3.1)
+        cap.decode(_make_msg(device_address, position=100))
+        await clock.advance(60)
+        assert _values_for(received, Observable.COVER_STATE) == [
+            "closed",
+            *["opening"] * 9,
+            "open",
+        ]
+
+    async def test_stopped_when_the_next_position_is_overdue(
+        self, device_address, clock
+    ):
+        """The watchdog waits 1.5 times the interval between the positions."""
+        received = []
+        cap = _make_cap(device_address, received)
+        for position in (0, 10, 20):
+            cap.decode(_make_msg(device_address, position=position))
+            await clock.advance(4)
+        await clock.advance(1.9)
+        assert _values_for(received, Observable.COVER_STATE)[-1] == "opening"
+        await clock.advance(0.2)
+        assert _values_for(received, Observable.COVER_STATE)[-1] == "stopped"
+
+    async def test_first_position_of_a_movement_gets_the_long_timeout(
+        self, device_address, clock
+    ):
+        received = []
+        cap = _make_cap(device_address, received)
+        for position in (0, 10):
+            cap.decode(_make_msg(device_address, position=position))
+        await clock.advance(COVER_WATCHDOG_TIMEOUT - 0.1)
+        assert _values_for(received, Observable.COVER_STATE)[-1] == "opening"
+        await clock.advance(0.2)
+        assert _values_for(received, Observable.COVER_STATE)[-1] == "stopped"
+
+    async def test_frequent_positions_get_the_minimum_timeout(
+        self, device_address, clock
+    ):
+        received = []
+        cap = _make_cap(device_address, received)
+        for position in (20, 22, 24, 26):
+            await clock.advance(0.2)
+            cap.decode(_make_msg(device_address, position=position))
+        await clock.advance(COVER_WATCHDOG_MIN_TIMEOUT - 0.1)
+        assert _values_for(received, Observable.COVER_STATE)[-1] == "opening"
+        await clock.advance(0.2)
+        assert _values_for(received, Observable.COVER_STATE)[-1] == "stopped"
+
+    async def test_early_position_does_not_shorten_the_wait(
+        self, device_address, clock
+    ):
+        """An answer to a query or a command comes between the regular positions."""
+        received = []
+        cap = _make_cap(device_address, received)
+        for wait, position in ((0, 0), (3.1, 10), (3.1, 20), (0.2, 21), (2.9, 30)):
+            await clock.advance(wait)
+            cap.decode(_make_msg(device_address, position=position))
+        await clock.advance(3.1)
+        assert "stopped" not in _values_for(received, Observable.COVER_STATE)
+
+    async def test_pace_of_the_last_movement_is_forgotten(self, device_address, clock):
+        """The next movement may be watched for the first time, or be slower."""
+        received = []
+        cap = _make_cap(device_address, received)
+        for position in (20, 22, 24):
+            cap.decode(_make_msg(device_address, position=position))
+            await clock.advance(0.2)
+        await clock.advance(COVER_WATCHDOG_MIN_TIMEOUT)
+        assert _values_for(received, Observable.COVER_STATE)[-1] == "stopped"
+        cap.decode(_make_msg(device_address, position=34))
+        await clock.advance(COVER_WATCHDOG_TIMEOUT - 0.1)
+        assert _values_for(received, Observable.COVER_STATE)[-1] == "opening"
 
 
 # ---------------------------------------------------------------------------
@@ -260,46 +367,46 @@ class TestCoverCapabilityFiltering:
 class TestCoverCapabilityWatchdogAtAnEndPosition:
     """A cover that has reached an end position must not be reported as stopped after it."""
 
-    async def test_no_stopped_after_closed(self, device_address):
+    async def test_no_stopped_after_closed(self, device_address, clock):
         received = []
         cap = _make_cap(device_address, received)
         for position in (50, 20, 0):
             cap.decode(_make_msg(device_address, position=position))
-        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["closing", "closed"]
 
-    async def test_no_stopped_after_open(self, device_address):
+    async def test_no_stopped_after_open(self, device_address, clock):
         received = []
         cap = _make_cap(device_address, received)
         for position in (50, 80, 100):
             cap.decode(_make_msg(device_address, position=position))
-        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["opening", "open"]
 
     async def test_stopped_still_reported_when_the_cover_stops_on_the_way(
-        self, device_address
+        self, device_address, clock
     ):
         received = []
         cap = _make_cap(device_address, received)
         for position in (50, 20):
             cap.decode(_make_msg(device_address, position=position))
-        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["closing", "stopped"]
 
 
 class TestCoverCapabilityStop:
     """An observer is stopped with its device or its gateway; a gateway can start again."""
 
-    async def test_no_stopped_after_stop(self, device_address):
+    async def test_no_stopped_after_stop(self, device_address, clock):
         received = []
         cap = _make_cap(device_address, received)
         for position in (50, 20):
             cap.decode(_make_msg(device_address, position=position))
         cap.stop()
-        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["closing"]
 
-    async def test_movement_after_stop_is_watched_again(self, device_address):
+    async def test_movement_after_stop_is_watched_again(self, device_address, clock):
         received = []
         cap = _make_cap(device_address, received)
         for position in (50, 20):
@@ -307,20 +414,22 @@ class TestCoverCapabilityStop:
         cap.stop()
         for position in (60, 70):
             cap.decode(_make_msg(device_address, position=position))
-        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == [
             "closing",
             "opening",
             "stopped",
         ]
 
-    async def test_first_position_after_stop_is_no_movement(self, device_address):
+    async def test_first_position_after_stop_is_no_movement(
+        self, device_address, clock
+    ):
         """The cover may have moved while stopped: the old position says nothing."""
         received = []
         cap = _make_cap(device_address, received)
         cap.decode(_make_msg(device_address, position=20))
         cap.stop()
         cap.decode(_make_msg(device_address, position=60))
-        await asyncio.sleep(COVER_WATCHDOG_TIMEOUT + 0.1)
+        await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == []
         assert _values_for(received, Observable.POSITION) == [20, 60]

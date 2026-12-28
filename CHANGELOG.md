@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Bug fixes
+- **A cover that seldom sends its position no longer seems to stop on the way**: a moving cover was reported as `stopped` when it sent no position for 1.5 seconds. The NodOn SIN-2-RS-01 sends one only every 10 % of the way, about every 3 seconds, so its `cover_state` alternated between `opening` or `closing` and `stopped` during the whole movement. The time now follows the cover: 1.5 times the longest interval between two positions of the movement, but at least 1.5 seconds, and 10 seconds after the first position, when the interval is not known yet. So a cover that is stopped on the way, e.g. with a wall switch, may be reported as `stopped` later than before. `COVER_WATCHDOG_TIMEOUT` is now the time after the first position, 10 instead of 1.5.
+
 ## [0.23.0] — 2026-12-27
 
 ### Breaking changes
