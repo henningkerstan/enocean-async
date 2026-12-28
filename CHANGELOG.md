@@ -2,9 +2,15 @@
 
 ## [Unreleased]
 
+### Deprecations
+- **One word for each thing in the send direction**: an entity offers `actions`, and an `Instruction` asks for one of them, as it reports `observables` in an `Observation`. "Command" is now used only for what the protocols call a command. The old names still work, with a `DeprecationWarning`, and will be removed in 1.0:
+  - `Instructable` is now `Action`. Its members and their values are unchanged, and so are `Entity.actions` and `Instruction.action`. The module is `semantics/action.py`; the old name can be imported from `enocean_async` only.
+  - `Gateway.send_command(destination, command, sender)` is now `send_instruction(destination, instruction, sender)`.
+  - `Gateway.gateway_command(command)` is now `send_gateway_instruction(instruction)`.
+
 ### New features
-- **A cover is `opening` or `closing` as soon as it answers a command**: `cover_state` followed only from changes of the position, so it told a movement only with the first position on the way, for the NodOn SIN-2-RS-01 up to 3 seconds after the command. This cover answers each command at once with its current position, which was even reported as `stopped`. The observer of a cover now knows the commands sent with `send_command()`: a position within 2 seconds after `CoverOpen`, `CoverClose` or `CoverSetPositionAndAngle` gives the direction to the target. If the cover then does not move, its state at rest (`stopped`, `open` or `closed`) follows after 10 seconds. A cover that does not answer is not reported to move. The movement now also ends with the position the cover was sent to, instead of when the next one is overdue. With a `repositioning_mode` or `lock_mode`, the state follows from the positions only, as before.
-- **Observers are told the commands sent to their device**: `Observer.notify_command()` and `Observer.notify_command_result()`, which do nothing by default.
+- **A cover is `opening` or `closing` as soon as it answers an instruction**: `cover_state` followed only from changes of the position, so it told a movement only with the first position on the way, for the NodOn SIN-2-RS-01 up to 3 seconds after the instruction. This cover answers each instruction at once with its current position, which was even reported as `stopped`. The observer of a cover now knows the instructions sent to it: a position within 2 seconds after `CoverOpen`, `CoverClose` or `CoverSetPositionAndAngle` gives the direction to the target. If the cover then does not move, its state at rest (`stopped`, `open` or `closed`) follows after 10 seconds. A cover that does not answer is not reported to move. The movement now also ends with the position the cover was sent to, instead of when the next one is overdue. With a `repositioning_mode` or `lock_mode`, the state follows from the positions only, as before.
+- **Observers are told the instructions sent to their device**: `Observer.notify_instruction()` and `Observer.notify_instruction_result()`, which do nothing by default.
 
 ### Bug fixes
 - **A cover that is stopped is no longer reported as moving**: a cover stopped before it had sent a position on the way answered with a changed position, which was taken for the start of a movement, so it was `closing` or `opening` for 10 more seconds. A position within 2 seconds after `CoverStop` now gives `stopped` (`open` or `closed` at an end position), and a moving cover that does not answer `CoverStop` is `stopped` after 2 seconds.

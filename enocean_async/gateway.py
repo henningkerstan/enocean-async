@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 import logging
 import time
 from typing import Any, Callable, cast
+from warnings import deprecated
 
 import serialx
 
@@ -41,9 +42,9 @@ from .protocol.esp3.protocol import EnOceanSerialProtocol3
 from .protocol.esp3.response import ResponseCode, ResponseTelegram
 from .protocol.serial_protocol import SerialProtocol
 from .protocol.version import VersionIdentifier, VersionInfo
+from .semantics.action import Action
 from .semantics.device_spec import DeviceSpec
 from .semantics.entity import Entity, EntityCategory, EnumOptions, NumberRange
-from .semantics.instructable import Instructable
 from .semantics.instruction import Instruction
 from .semantics.instructions.learn_telegram import LearnTelegram
 from .semantics.observable import Observable
@@ -122,7 +123,7 @@ _GATEWAY_BASE_ENTITIES: list[Entity] = [
     ),
     Entity(
         id="learning_toggle",
-        actions=frozenset({Instructable.LEARNING_TOGGLE}),
+        actions=frozenset({Action.LEARNING_TOGGLE}),
         category=EntityCategory.CONFIG,
     ),
     Entity(
@@ -139,11 +140,11 @@ class SendResult:
 
     response: ResponseTelegram | None
     """Response of the module; ``None`` if it did not answer within 500 ms, or if nothing was sent
-    (also when a command is kept as a device's answer, see ``EEPSpecification.listens_only_after_sending``)."""
+    (also when an instruction is kept as a device's answer, see ``EEPSpecification.listens_only_after_sending``)."""
 
     duration_ms: float | None
     """Time from sending to the response (or to the timeout) in ms; ``None`` if nothing was sent:
-    because the gateway is not connected, or because a command is kept as a device's answer."""
+    because the gateway is not connected, or because an instruction is kept as a device's answer."""
 
     @property
     def confirmed(self) -> bool:
@@ -175,13 +176,13 @@ class _TeachInWait:
 
 
 @dataclass
-class _KeptCommand:
-    """A command kept as the answer for a device that listens only right after it has sent
+class _KeptInstruction:
+    """An instruction kept as the answer for a device that listens only right after it has sent
     (``EEPSpecification.listens_only_after_sending``)."""
 
-    command: Instruction
+    instruction: Instruction
     sender: SenderAddress | None
-    """The sender given to ``send_command()``; ``None`` for the device's sender at the time."""
+    """The sender given to ``send_instruction()``; ``None`` for the device's sender at the time."""
 
     in_flight: bool = False
     """Whether an answer built from it is queued or being sent. Until it is out, further telegrams
@@ -318,9 +319,9 @@ class Gateway:
         # senders promised in a UTE teach-in response that the module has not sent yet, by device:
         # the device is registered only once the response is out, and its slot is not given away meanwhile
         self.__pending_ute_senders: dict[DeviceAddress, SenderAddress] = {}
-        # commands kept as the answer for devices that listen only right after they have sent
+        # instructions kept as the answer for devices that listen only right after they have sent
         # (listens_only_after_sending), by device
-        self.__kept_commands: dict[DeviceAddress, _KeptCommand] = {}
+        self.__kept_instructions: dict[DeviceAddress, _KeptInstruction] = {}
         # teach-ins that wait for the device's answer (teach_in()), by device
         self.__teach_in_waits: dict[DeviceAddress, _TeachInWait] = {}
         self.__observation_callbacks: list[ObservationCallback] = []
@@ -784,7 +785,7 @@ class Gateway:
             session.tick_handle = None
 
     # ------------------------------------------------------------------
-    # sending commands and receiving responses
+    # sending instructions and receiving responses
     # ------------------------------------------------------------------
     async def send_esp3_packet(self, packet: ESP3Packet) -> SendResult:
         """Send an ESP3 packet to the EnOcean module and wait up to 500ms for a response (as per ESP3 specification).
@@ -847,37 +848,37 @@ class Gateway:
             finally:
                 self.__send_future = None
 
-    async def send_command(
+    async def send_instruction(
         self,
         destination: DeviceAddress,
-        command: Instruction,
+        instruction: Instruction,
         sender: SenderAddress | None = None,
     ) -> SendResult:
-        """Send a typed command to a registered device.
+        """Send a typed instruction to a registered device.
 
         Args:
             destination: The device's address (must have been registered via add_device()).
                          Used to look up the correct EEP; not necessarily the RF destination.
-            command: A typed Command instance (e.g. CoverSetPositionAndAngle, CentralDim).
+            instruction: A typed Instruction instance (e.g. CoverSetPositionAndAngle, CentralDim).
             sender: Sender address to use. If None, uses the device's registered sender
                     or falls back to the gateway's base ID.
 
         Returns:
             SendResult with the response and duration. For a device that listens only right after
             it has sent (``EEPSpecification.listens_only_after_sending``), nothing is sent at once: the
-            command is kept and sent as the answer to each of the device's telegrams; the result
-            then has neither a response nor a duration. The command is kept in memory only: after
+            instruction is kept and sent as the answer to each of the device's telegrams; the result
+            then has neither a response nor a duration. The instruction is kept in memory only: after
             a restart of the gateway it has to be sent again. A sender given here stays with the
-            kept command, also if the device is taught another sender later.
+            kept instruction, also if the device is taught another sender later.
 
-        The command's ``entity_id`` is either ``""``, for the device as a whole (e.g. all channels
+        The instruction's ``entity_id`` is either ``""``, for the device as a whole (e.g. all channels
         of a D2-01 actuator), or the ID of one of the device's entities in ``device_spec()`` that
-        takes the command's action (e.g. ``"ch2_switch"`` for ``SetSwitchOutput``).
+        takes the instruction's action (e.g. ``"ch2_switch"`` for ``SetSwitchOutput``).
 
         Raises:
-            ValueError: If the device is unknown, no entity of the device takes the command's
+            ValueError: If the device is unknown, no entity of the device takes the instruction's
                 action, the ``entity_id`` is not one of the device's entities or that entity does
-                not take the action, or the command is not valid for the device (e.g. a position
+                not take the action, or the instruction is not valid for the device (e.g. a position
                 that its profile cannot keep). Nothing is sent then.
             ConnectionError: If not connected to the EnOcean module, e.g. while reconnecting.
                 Nothing is sent then, and no sender slot is allocated.
@@ -893,15 +894,15 @@ class Gateway:
             raise ValueError(f"No EEP handler loaded for {eep_id}")
 
         spec = EEP_SPECIFICATIONS[eep_id]
-        self.__check_target(device, spec, command)
+        self.__check_target(device, spec, instruction)
 
         if not self.is_connected:
             raise ConnectionError(
-                f"Cannot send {command.action} to {destination}: not connected to the EnOcean module"
+                f"Cannot send {instruction.action} to {destination}: not connected to the EnOcean module"
             )
 
         # LEARN_TELEGRAM bypasses the encoder path entirely — the fixed payload is sent directly.
-        if command.action == Instructable.LEARN_TELEGRAM:
+        if instruction.action == Action.LEARN_TELEGRAM:
             if spec.learn_telegram_payload is None:
                 raise ValueError(f"EEP {eep_id} has no learn_telegram_payload defined")
             # Resolve sender before building the telegram.
@@ -940,9 +941,9 @@ class Gateway:
             )
             return result
 
-        if command.action not in spec.encoders:
+        if instruction.action not in spec.encoders:
             raise ValueError(
-                f"Command '{command.action}' is not supported for EEP {eep_id}"
+                f"Instruction '{instruction.action}' is not supported for EEP {eep_id}"
             )
 
         # Resolve sender: explicit > device sender > default sender
@@ -963,7 +964,9 @@ class Gateway:
                 "Could not determine sender address; pass sender= explicitly or connect first"
             )
 
-        message: EEPMessage = spec.encoders[command.action](command, device.config)
+        message: EEPMessage = spec.encoders[instruction.action](
+            instruction, device.config
+        )
         message.sender = sender
         # Only set a device-specific destination for addressed EEPs (e.g. VLD/D2), and for an
         # answer, which goes to the one device that has just sent.
@@ -972,42 +975,54 @@ class Gateway:
 
         erp1 = self.__eep_handlers[eep_id].encode(message)
         if spec.listens_only_after_sending:
-            # Encoded above to refuse a wrong command now; encoded again for each answer, with
+            # Encoded above to refuse a wrong instruction now; encoded again for each answer, with
             # the device's sender at that time.
-            # a copy, so that a later change to the caller's command does not change the kept one;
-            # a kept command is updated, not replaced, so that it keeps an answer in flight
-            kept = self.__kept_commands.get(destination)
+            # a copy, so that a later change to the caller's instruction does not change the kept one;
+            # a kept instruction is updated, not replaced, so that it keeps an answer in flight
+            kept = self.__kept_instructions.get(destination)
             if kept is None:
-                self.__kept_commands[destination] = _KeptCommand(
-                    replace(command), explicit_sender
+                self.__kept_instructions[destination] = _KeptInstruction(
+                    replace(instruction), explicit_sender
                 )
             else:
-                kept.command, kept.sender = replace(command), explicit_sender
+                kept.instruction, kept.sender = replace(instruction), explicit_sender
             self._logger.info(
-                f"Kept {command.action} for {destination}; it is sent as the answer to the "
+                f"Kept {instruction.action} for {destination}; it is sent as the answer to the "
                 "device's next telegram."
             )
             return SendResult(response=None, duration_ms=None)
 
-        # The observers get the command first: the device may answer before the module confirms
+        # The observers get the instruction first: the device may answer before the module confirms
         # the telegram.
         observers = list(device.observers)
         for observer in observers:
-            observer.notify_command(command)
+            observer.notify_instruction(instruction)
         sent = False
         try:
             result = await self.send_esp3_packet(erp1.to_esp3())
             sent = result.duration_ms is not None and not result.refused
         finally:
             for observer in observers:
-                observer.notify_command_result(command, sent)
+                observer.notify_instruction_result(instruction, sent)
         return result
+
+    @deprecated(
+        "send_command() is deprecated and will be removed in 1.0; use send_instruction() instead"
+    )
+    async def send_command(
+        self,
+        destination: DeviceAddress,
+        command: Instruction,
+        sender: SenderAddress | None = None,
+    ) -> SendResult:
+        """Old name of ``send_instruction()``."""
+        return await self.send_instruction(destination, command, sender)
 
     @staticmethod
     def __check_target(
-        device: Device, spec: EEPSpecification, command: Instruction
+        device: Device, spec: EEPSpecification, instruction: Instruction
     ) -> None:
-        """Refuse a command that no entity of the device takes, or whose ``entity_id`` names no
+        """Refuse an instruction that no entity of the device takes, or whose ``entity_id`` names no
         entity of the device that takes it.
 
         The device's entities are those of its EEP, without those its product does not have, and
@@ -1024,21 +1039,21 @@ class Gateway:
             for e in [*spec.entities, *reported]
             if e.id not in device.device_type.absent_entities
         ]
-        if not any(command.action in entity.actions for entity in entities):
+        if not any(instruction.action in entity.actions for entity in entities):
             raise ValueError(
-                f"No entity of device {device.address} ({device.eep}) takes {command.action}"
+                f"No entity of device {device.address} ({device.eep}) takes {instruction.action}"
             )
-        if not command.entity_id:
+        if not instruction.entity_id:
             return
-        entity = next((e for e in entities if e.id == command.entity_id), None)
+        entity = next((e for e in entities if e.id == instruction.entity_id), None)
         if entity is None:
             raise ValueError(
-                f"Device {device.address} has no entity {command.entity_id!r}"
+                f"Device {device.address} has no entity {instruction.entity_id!r}"
             )
-        if command.action not in entity.actions:
+        if instruction.action not in entity.actions:
             raise ValueError(
-                f"Entity {command.entity_id!r} of device {device.address} does not take "
-                f"{command.action}"
+                f"Entity {instruction.entity_id!r} of device {device.address} does not take "
+                f"{instruction.action}"
             )
 
     async def teach_in(
@@ -1052,14 +1067,14 @@ class Gateway:
         Put the device into learn mode first (an Eltako actuator: its rotary switch to LRN). The
         gateway is taught in at the device, not the device at the gateway: it needs no learning
         mode of the gateway, and ``DeviceTaughtInCallback`` does not fire. The learn telegram is sent
-        as ``send_command(address, LearnTelegram(), sender)`` sends it, so the device gets its sender
+        as ``send_instruction(address, LearnTelegram(), sender)`` sends it, so the device gets its sender
         slot the same way. A device whose profile acknowledges the learn telegram
         (``EEPSpecification.acknowledges_teach_in``) answers from its own address, see
         ``protocol/erp1/gateway_teach_in.py``.
 
         Args:
             address: The device's address (must have been registered via add_device()).
-            sender: Sender address to teach; ``None`` for the device's sender, as with send_command().
+            sender: Sender address to teach; ``None`` for the device's sender, as with send_instruction().
             timeout: Seconds to wait for the device's answer.
 
         Returns:
@@ -1069,7 +1084,7 @@ class Gateway:
             answered the learn telegram with an error.
 
         Raises:
-            ValueError: As send_command(), e.g. for an unknown device or a profile without a learn
+            ValueError: As send_instruction(), e.g. for an unknown device or a profile without a learn
                 telegram.
             ConnectionError: If not connected to the EnOcean module.
             RuntimeError: If a teach-in of the device is already waiting for its answer.
@@ -1077,8 +1092,8 @@ class Gateway:
         device = self.__devices.get(address)
         spec = EEP_SPECIFICATIONS.get(device.eep) if device is not None else None
         if spec is None or not spec.acknowledges_teach_in:
-            # send_command() refuses an unknown device or EEP
-            sent = await self.send_command(address, LearnTelegram(), sender)
+            # send_instruction() refuses an unknown device or EEP
+            sent = await self.send_instruction(address, LearnTelegram(), sender)
             result = (
                 GatewayTeachInResult.NOT_SENT
                 if sent.refused
@@ -1109,7 +1124,7 @@ class Gateway:
         wait = _TeachInWait(sender, asyncio.get_running_loop().create_future())
         self.__teach_in_waits[address] = wait
         try:
-            sent = await self.send_command(address, LearnTelegram(), sender)
+            sent = await self.send_instruction(address, LearnTelegram(), sender)
             if sent.refused:
                 return GatewayTeachInResult.NOT_SENT
             try:
@@ -1341,7 +1356,7 @@ class Gateway:
         for observer in device.observers:
             observer.stop()
         del self.__devices[device.address]
-        self.__kept_commands.pop(device.address, None)
+        self.__kept_instructions.pop(device.address, None)
         self.__end_teach_in_wait(device.address)
 
         self.add_device(
@@ -1624,19 +1639,19 @@ class Gateway:
             raise ValueError(f"Gateway: {error}")
         self.config[key] = value
 
-    async def gateway_command(self, command: Instruction) -> None:
-        """Send a command to the gateway itself (not to a registered device).
+    async def send_gateway_instruction(self, instruction: Instruction) -> None:
+        """Send an instruction to the gateway itself (not to a registered device).
 
         Args:
-            command: A typed Instruction. Currently only ``LearningToggle()`` is supported.
+            instruction: A typed Instruction. Currently only ``LearningToggle()`` is supported.
 
         Raises:
-            ValueError: If the command action is not supported, or the learning sender is set
+            ValueError: If the instruction's action is not supported, or the learning sender is set
                 to a slot or the EURID which the module has not reported yet (before ``start()``).
             RuntimeError: If learning is started with the learning sender ``"auto"`` before
                 ``start()``, as ``start_learning()`` needs the base ID.
         """
-        if isinstance(command, LearningToggle):
+        if isinstance(instruction, LearningToggle):
             if self.__learning_session is not None:
                 self.stop_learning()
             else:
@@ -1660,12 +1675,22 @@ class Gateway:
                     # e.g. "127", set before the module reported the base ID FF:FF:FF:80
                     self.__check_sender_slot_value("learning_sender", sender_cfg)
                     sender = self.__resolve_sender_slot(sender_cfg)
-                focus = command.for_device
+                focus = instruction.for_device
                 await self.start_learning(
                     timeout=timeout, sender_id=sender, for_device=focus
                 )
         else:
-            raise ValueError(f"Gateway command '{command.action}' is not supported.")
+            raise ValueError(
+                f"Gateway instruction '{instruction.action}' is not supported."
+            )
+
+    @deprecated(
+        "gateway_command() is deprecated and will be removed in 1.0; "
+        "use send_gateway_instruction() instead"
+    )
+    async def gateway_command(self, command: Instruction) -> None:
+        """Old name of ``send_gateway_instruction()``."""
+        await self.send_gateway_instruction(command)
 
     def learning_sender_options(
         self, for_device: DeviceAddress | None = None
@@ -1716,7 +1741,7 @@ class Gateway:
             for observer in self.__devices[address].observers:
                 observer.stop()
             del self.__devices[address]
-            self.__kept_commands.pop(address, None)
+            self.__kept_instructions.pop(address, None)
             self.__end_teach_in_wait(address)
             self.__known_senders.pop(address, None)
             self._logger.info(f"Removed device with address {address}")
@@ -1728,7 +1753,7 @@ class Gateway:
     def device_spec(self, address: DeviceAddress) -> DeviceSpec | None:
         """Return a DeviceSpec for a registered device, or None if not found.
 
-        The DeviceSpec describes what observables and commands the device supports,
+        The DeviceSpec describes what observables and actions the device supports,
         allowing integrations (e.g. Home Assistant) to create entities at setup time
         without waiting for the first incoming telegram. Only the entities for what a device
         reports in SIGNAL telegrams and the optional entities of its EEP (e.g. the further
@@ -1931,9 +1956,9 @@ class Gateway:
                 device.sender, new_base_id
             )
             moved.append(f"{device.address} ({device.sender or 'default sender'})")
-        # a sender given to send_command() for a command kept as a device's answer moves too;
+        # a sender given to send_instruction() for an instruction kept as a device's answer moves too;
         # without a counterpart, the answer goes out from the device's sender
-        for kept in self.__kept_commands.values():
+        for kept in self.__kept_instructions.values():
             if not isinstance(kept.sender, BaseAddress):
                 continue
             offset = int(kept.sender) - int(old_base_id)
@@ -2274,7 +2299,7 @@ class Gateway:
         # Answer first: the device listens only for a moment after it has sent. The answer is
         # scheduled before the telegram is decoded, so a telegram that cannot be decoded is
         # answered too.
-        kept = self.__kept_commands.get(erp1.sender)
+        kept = self.__kept_instructions.get(erp1.sender)
         if kept is not None and not kept.in_flight and erp1.rorg == RORG(eep_id.rorg):
             answer = self.__encode_answer(sender_device, kept)
             if answer is not None:
@@ -2375,10 +2400,10 @@ class Gateway:
                 self.__pending_ute_senders.pop(device_address, None)
 
     def __encode_answer(
-        self, device: Device, kept: _KeptCommand
+        self, device: Device, kept: _KeptInstruction
     ) -> ERP1Telegram | None:
-        """Encode a kept command as the answer to a device, from its sender at this time."""
-        command = kept.command
+        """Encode a kept instruction as the answer to a device, from its sender at this time."""
+        instruction = kept.instruction
         sender = kept.sender or device.sender or self.__resolve_default_sender()
         if sender is None:
             self._logger.warning(
@@ -2386,8 +2411,8 @@ class Gateway:
             )
             return None
         try:
-            message = EEP_SPECIFICATIONS[device.eep].encoders[command.action](
-                command, device.config
+            message = EEP_SPECIFICATIONS[device.eep].encoders[instruction.action](
+                instruction, device.config
             )
             message.sender = sender
             message.destination = device.address
@@ -2398,12 +2423,12 @@ class Gateway:
             )
             return None
 
-    async def __send_answer(self, kept: _KeptCommand, answer: ERP1Telegram) -> None:
-        """Send the answer built from the kept command to a device that has just sent a telegram.
+    async def __send_answer(self, kept: _KeptInstruction, answer: ERP1Telegram) -> None:
+        """Send the answer built from the kept instruction to a device that has just sent a telegram.
 
         While it is queued or being sent, further telegrams of the device get no answer of their
         own: the device listens after each of its telegrams, and one answer is enough. The task
-        holds the kept command itself, not the device's address, so that it never clears the flag
+        holds the kept instruction itself, not the device's address, so that it never clears the flag
         of another one (e.g. of the device removed and added again meanwhile).
         """
         try:

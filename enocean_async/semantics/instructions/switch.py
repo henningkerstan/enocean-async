@@ -1,9 +1,9 @@
-"""Typed commands for electronic switches and dimmers (D2-01)."""
+"""Typed instructions for electronic switches and dimmers (D2-01)."""
 
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ..instructable import Instructable
+from ..action import Action
 from ..instruction import Instruction
 
 
@@ -15,7 +15,7 @@ class SetSwitchOutput(Instruction):
         ValueError: If *output_value* or *dim_value* is a value the profile does not use.
     """
 
-    action: ClassVar[Instructable] = Instructable.SET_SWITCH_OUTPUT
+    action: ClassVar[Action] = Action.SET_SWITCH_OUTPUT
 
     output_value: int
     """OV field: 0=OFF, 1–100=percentage ON, 127 (0x7F)=output value not valid/not applicable
@@ -33,14 +33,14 @@ class SetSwitchOutput(Instruction):
 class QueryActuatorStatus(Instruction):
     """Request the status of one or all channels of a D2-01 actuator (CMD 0x3)."""
 
-    action: ClassVar[Instructable] = Instructable.QUERY_ACTUATOR_STATUS
+    action: ClassVar[Action] = Action.QUERY_ACTUATOR_STATUS
 
 
 @dataclass
 class QueryActuatorMeasurement(Instruction):
     """Request an energy or power measurement from a D2-01 actuator (CMD 0x6)."""
 
-    action: ClassVar[Instructable] = Instructable.QUERY_ACTUATOR_MEASUREMENT
+    action: ClassVar[Action] = Action.QUERY_ACTUATOR_MEASUREMENT
 
     query_power: bool = False
     """qu field: False=query energy, True=query power."""

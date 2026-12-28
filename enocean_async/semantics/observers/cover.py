@@ -32,8 +32,8 @@ COVER_WATCHDOG_TIMEOUT = 10.0
 COVER_WATCHDOG_INTERVAL_FACTOR = 1.5
 COVER_WATCHDOG_MIN_TIMEOUT = 1.5
 
-# Some covers answer a command at once with the position they are at, before they move or when
-# they have stopped. A position within this time (in seconds) after a command is taken as such
+# Some covers answer an instruction at once with the position they are at, before they move or when
+# they have stopped. A position within this time (in seconds) after an instruction is taken as such
 # an answer. A cover that stands still may not answer a stop: it has then stopped after this time.
 COVER_ANSWER_TIME = 2.0
 
@@ -42,8 +42,8 @@ COVER_ANSWER_TIME = 2.0
 class CoverObserver(Observer):
     """Observer that emits position and angle updates for blinds/cover devices.
 
-    The state follows from how the position changes. The commands sent to the cover help to
-    understand its positions: whether one is the answer to a command, and where the movement ends.
+    The state follows from how the position changes. The instructions sent to the cover help to
+    understand its positions: whether one is the answer to an instruction, and where the movement ends.
     """
 
     message_type_id: int = 4
@@ -68,17 +68,17 @@ class CoverObserver(Observer):
     _longest_interval: float = field(default=0.0, init=False, repr=False)
     """Longest interval in seconds between two positions of the current movement."""
 
-    _command: Instruction | None = field(default=None, init=False, repr=False)
-    """The last command to move or stop the cover."""
+    _instruction: Instruction | None = field(default=None, init=False, repr=False)
+    """The last instruction to move or stop the cover."""
 
     _target: int | None = field(default=None, init=False, repr=False)
     """Position the cover was sent to, None if unknown or once the movement is over."""
 
     _replaced_target: int | None = field(default=None, init=False, repr=False)
-    """The target before the last command, which still holds if that is not sent."""
+    """The target before the last instruction, which still holds if that is not sent."""
 
     _answer_end: float | None = field(default=None, init=False, repr=False)
-    """Loop time until which a position is the answer to the last command, None if it has none."""
+    """Loop time until which a position is the answer to the last instruction, None if it has none."""
 
     _stop_handle: asyncio.TimerHandle | None = field(
         default=None, init=False, repr=False
@@ -143,12 +143,12 @@ class CoverObserver(Observer):
                 )
             )
 
-    def notify_command(self, command: Instruction) -> None:
-        """Remember where the command sends the cover, to understand its next positions."""
-        if command.entity_id not in ("", self._entity_id):
+    def notify_instruction(self, instruction: Instruction) -> None:
+        """Remember where the instruction sends the cover, to understand its next positions."""
+        if instruction.entity_id not in ("", self._entity_id):
             return
         target: int | None = None
-        match command:
+        match instruction:
             case CoverOpen():
                 target = 100
             case CoverClose():
@@ -156,25 +156,25 @@ class CoverObserver(Observer):
             case CoverSetPositionAndAngle():
                 # With a repositioning the cover first moves to an end position, and with a lock
                 # it may not move at all: then only its positions tell what it does
-                if not command.repositioning_mode and not command.lock_mode:
-                    target = command.position
+                if not instruction.repositioning_mode and not instruction.lock_mode:
+                    target = instruction.position
             case CoverStop():
                 pass
             case _:
                 return
         self._cancel_stop_timer()
-        self._command = command
+        self._instruction = instruction
         self._replaced_target, self._target = self._target, target
         # Until it is sent, there is no saying when the answer is due
-        has_answer = target is not None or isinstance(command, CoverStop)
+        has_answer = target is not None or isinstance(instruction, CoverStop)
         self._answer_end = math.inf if has_answer else None
 
-    def notify_command_result(self, command: Instruction, sent: bool) -> None:
-        """Wait for the answer, or forget a command the cover did not get."""
-        if command is not self._command:
+    def notify_instruction_result(self, instruction: Instruction, sent: bool) -> None:
+        """Wait for the answer, or forget an instruction the cover did not get."""
+        if instruction is not self._instruction:
             return  # not for this cover, or replaced by a later one
         if not sent:
-            self._command = None
+            self._instruction = None
             self._target = self._replaced_target
             self._answer_end = None
             return
@@ -182,13 +182,13 @@ class CoverObserver(Observer):
             return
         loop = asyncio.get_running_loop()
         self._answer_end = loop.time() + COVER_ANSWER_TIME
-        if isinstance(command, CoverStop) and self._watchdog_handle is not None:
+        if isinstance(instruction, CoverStop) and self._watchdog_handle is not None:
             self._stop_handle = loop.call_later(
                 COVER_ANSWER_TIME, self._on_watchdog_timeout
             )
 
     def _is_answer(self) -> bool:
-        """Whether a position received now is the answer to the last command."""
+        """Whether a position received now is the answer to the last instruction."""
         return (
             self._answer_end is not None
             and asyncio.get_running_loop().time() < self._answer_end
@@ -254,14 +254,14 @@ class CoverObserver(Observer):
         )
 
     def stop(self) -> None:
-        """Cancel the timers and forget the last position and the last command.
+        """Cancel the timers and forget the last position and the last instruction.
 
         A movement after it is watched again. The cover may have moved while stopped, so the
         next position is not compared with the old one.
         """
         self._end_movement()
         self._previous_position = None
-        self._command = None
+        self._instruction = None
         self._answer_end = None
 
     @staticmethod
@@ -274,9 +274,9 @@ class CoverObserver(Observer):
         return "stopped"
 
     def _derive_cover_state(self, current_pos: int) -> str | None:
-        """Derive cover state from the current position, the last command and the previous position."""
+        """Derive cover state from the current position, the last instruction and the previous position."""
         is_answer = self._is_answer()
-        if is_answer and isinstance(self._command, CoverStop):
+        if is_answer and isinstance(self._instruction, CoverStop):
             return self._state_at_rest(current_pos)
 
         if self._target is not None:

@@ -19,8 +19,8 @@ from enocean_async.eep.device_type import DeviceType
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
+from enocean_async.semantics.action import Action
 from enocean_async.semantics.entity import EntityType
-from enocean_async.semantics.instructable import Instructable
 from enocean_async.semantics.instructions import INSTRUCTION_FOR
 
 A5_20_01 = EEP("A5-20-01")
@@ -42,7 +42,7 @@ def status(data: str) -> ERP1Telegram:
 
 
 def command(position: int) -> bytes:
-    message = SPEC.encoders[Instructable.SET_VALVE_POSITION](
+    message = SPEC.encoders[Action.SET_VALVE_POSITION](
         SetValvePosition(position=position), {}
     )
     message.sender = SENDER
@@ -88,7 +88,7 @@ def test_wrong_valve_position_is_refused(position, reason: str):
 
 
 def setpoint(setpoint: float, room: float) -> bytes:
-    message = SPEC.encoders[Instructable.SET_VALVE_SETPOINT](
+    message = SPEC.encoders[Action.SET_VALVE_SETPOINT](
         SetValveSetpoint(setpoint=setpoint, room_temperature=room), {}
     )
     message.sender = SENDER
@@ -213,28 +213,26 @@ def test_service_entity_is_a_trigger():
     entities = {e.id: e for e in SPEC.entities}
 
     assert entities["valve_service"].entity_type == EntityType.TRIGGER
-    assert entities["valve_service"].actions == frozenset(
-        {Instructable.SET_VALVE_SERVICE}
-    )
-    assert INSTRUCTION_FOR[Instructable.SET_VALVE_SERVICE] is SetValveService
+    assert entities["valve_service"].actions == frozenset({Action.SET_VALVE_SERVICE})
+    assert INSTRUCTION_FOR[Action.SET_VALVE_SERVICE] is SetValveService
 
 
 def test_climate_entity_takes_the_set_point():
     entities = {e.id: e for e in SPEC.entities}
 
     assert entities["climate"].entity_type == EntityType.CLIMATE
-    assert entities["climate"].actions == frozenset({Instructable.SET_VALVE_SETPOINT})
+    assert entities["climate"].actions == frozenset({Action.SET_VALVE_SETPOINT})
     assert entities["climate"].observables == frozenset()
-    assert INSTRUCTION_FOR[Instructable.SET_VALVE_SETPOINT] is SetValveSetpoint
+    assert INSTRUCTION_FOR[Action.SET_VALVE_SETPOINT] is SetValveSetpoint
 
 
 def test_valve_position_entity_is_a_valve():
     entities = {e.id: e for e in SPEC.entities}
 
     assert entities["valve"].entity_type == EntityType.VALVE
-    assert entities["valve"].actions == frozenset({Instructable.SET_VALVE_POSITION})
+    assert entities["valve"].actions == frozenset({Action.SET_VALVE_POSITION})
     assert entities["temperature"].entity_type == EntityType.SENSOR
-    assert INSTRUCTION_FOR[Instructable.SET_VALVE_POSITION] is SetValvePosition
+    assert INSTRUCTION_FOR[Action.SET_VALVE_POSITION] is SetValvePosition
 
 
 def test_profile_listens_only_after_sending():
@@ -274,7 +272,7 @@ async def receive(module: FakeESP3Module, data: str) -> None:
 
 
 async def test_command_is_kept_and_sent_as_the_answer_to_each_status(gateway, module):
-    result = await gateway.send_command(VALVE, SetValvePosition(position=50))
+    result = await gateway.send_instruction(VALVE, SetValvePosition(position=50))
 
     assert (result.response, result.duration_ms) == (None, None)
     assert module.sent_telegrams == []
@@ -287,8 +285,8 @@ async def test_command_is_kept_and_sent_as_the_answer_to_each_status(gateway, mo
 
 
 async def test_a_new_command_replaces_the_kept_one(gateway, module):
-    await gateway.send_command(VALVE, SetValvePosition(position=50))
-    await gateway.send_command(VALVE, SetValvePosition(position=100))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=50))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=100))
 
     await receive(module, AT_50)
 
@@ -296,8 +294,8 @@ async def test_a_new_command_replaces_the_kept_one(gateway, module):
 
 
 async def test_set_point_is_kept_and_replaces_a_valve_position(gateway, module):
-    await gateway.send_command(VALVE, SetValvePosition(position=50))
-    await gateway.send_command(
+    await gateway.send_instruction(VALVE, SetValvePosition(position=50))
+    await gateway.send_instruction(
         VALVE, SetValveSetpoint(setpoint=30, room_temperature=15)
     )
 
@@ -307,10 +305,10 @@ async def test_set_point_is_kept_and_replaces_a_valve_position(gateway, module):
 
 
 async def test_valve_position_replaces_a_kept_set_point(gateway, module):
-    await gateway.send_command(
+    await gateway.send_instruction(
         VALVE, SetValveSetpoint(setpoint=30, room_temperature=15)
     )
-    await gateway.send_command(VALVE, SetValvePosition(position=100))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=100))
 
     await receive(module, AT_50)
 
@@ -319,7 +317,7 @@ async def test_valve_position_replaces_a_kept_set_point(gateway, module):
 
 async def test_wrong_command_is_refused_and_not_kept(gateway, module):
     with pytest.raises(ValueError, match="position must be 0–100"):
-        await gateway.send_command(VALVE, SetValvePosition(position=101))
+        await gateway.send_instruction(VALVE, SetValvePosition(position=101))
 
     await receive(module, AT_100)
 
@@ -333,7 +331,7 @@ async def test_status_without_a_kept_command_is_not_answered(gateway, module):
 
 
 async def test_telegram_of_another_rorg_is_not_answered(gateway, module):
-    await gateway.send_command(VALVE, SetValvePosition(position=50))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=50))
 
     # one of the two VLD telegrams an FKS-SV sends after its teach-in request
     module.receive(
@@ -347,7 +345,7 @@ async def test_telegram_of_another_rorg_is_not_answered(gateway, module):
 
 
 async def test_telegram_that_cannot_be_decoded_is_answered_too(gateway, module):
-    await gateway.send_command(VALVE, SetValvePosition(position=50))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=50))
     handlers = gateway._Gateway__eep_handlers
 
     class Failing:
@@ -364,7 +362,7 @@ async def test_telegram_that_cannot_be_decoded_is_answered_too(gateway, module):
 
 
 async def test_device_removed_and_added_again_has_no_kept_command(gateway, module):
-    await gateway.send_command(VALVE, SetValvePosition(position=50))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=50))
     gateway.remove_device(VALVE)
     gateway.add_device(VALVE, DeviceType.generic(A5_20_01), sender=SENDER)
 
@@ -376,11 +374,11 @@ async def test_device_removed_and_added_again_has_no_kept_command(gateway, modul
 async def test_answer_uses_the_sender_the_device_has_when_it_is_answered(
     gateway, module
 ):
-    await gateway.send_command(VALVE, SetValvePosition(position=50))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=50))
     gateway.remove_device(VALVE)
     other = BaseAddress("FF:80:12:85")
     gateway.add_device(VALVE, DeviceType.generic(A5_20_01), sender=other)
-    await gateway.send_command(VALVE, SetValvePosition(position=50))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=50))
 
     await receive(module, AT_100)
 
@@ -389,7 +387,7 @@ async def test_answer_uses_the_sender_the_device_has_when_it_is_answered(
 
 async def test_sender_kept_with_a_command_moves_with_the_base_id(gateway, module):
     """The module refuses to send from the old base ID: the kept sender keeps its slot, 3."""
-    await gateway.send_command(
+    await gateway.send_instruction(
         VALVE, SetValvePosition(position=50), sender=BaseAddress("FF:80:12:83")
     )
 
@@ -403,8 +401,8 @@ async def test_command_for_another_device_is_still_sent_at_once(gateway, module)
     relay = EURID("01:02:03:05")
     gateway.add_device(relay, DeviceType.generic(EEP("D2-01-00")))
 
-    result = await gateway.send_command(
-        relay, INSTRUCTION_FOR[Instructable.QUERY_ACTUATOR_STATUS]()
+    result = await gateway.send_instruction(
+        relay, INSTRUCTION_FOR[Action.QUERY_ACTUATOR_STATUS]()
     )
 
     assert result.response is not None
@@ -421,7 +419,7 @@ async def test_captured_teach_in_is_answered_and_commands_come_from_that_sender(
     learning.add_device_taught_in_callback(lambda a, e: taught_in.append((a, e)))
 
     await receive(module, TEACH_IN)
-    await learning.send_command(VALVE, SetValvePosition(position=50))
+    await learning.send_instruction(VALVE, SetValvePosition(position=50))
     await receive(module, AT_100)
 
     assert taught_in == [(VALVE, A5_20_01)]
@@ -451,7 +449,7 @@ async def test_teach_in_of_a_registered_valve_is_answered_with_its_sender(
     # a valve added before, e.g. from a configuration, without a sender of its own
     learning.add_device(VALVE, DeviceType.generic(A5_20_01))
     # kept before the teach-in: encoded when answering, with the sender the device has then
-    await learning.send_command(VALVE, SetValvePosition(position=100))
+    await learning.send_instruction(VALVE, SetValvePosition(position=100))
 
     await receive(module, TEACH_IN)
     await receive(module, AT_50)
@@ -467,7 +465,7 @@ async def test_re_teach_in_with_another_profile_drops_the_kept_command(
     learning, module
 ):
     learning.add_device(VALVE, DeviceType.generic(A5_20_01), sender=SENDER)
-    await learning.send_command(VALVE, SetValvePosition(position=50))
+    await learning.send_instruction(VALVE, SetValvePosition(position=50))
 
     # the same sender now announces A5-04-02 (temperature and humidity), then A5-20-01 again
     await receive(module, "10100D87")
@@ -481,7 +479,7 @@ async def test_a_later_change_of_the_callers_command_does_not_change_the_kept_on
     gateway, module
 ):
     position = SetValvePosition(position=50)
-    await gateway.send_command(VALVE, position)
+    await gateway.send_instruction(VALVE, position)
     position.position = 100
 
     await receive(module, AT_100)
@@ -493,7 +491,7 @@ async def test_telegrams_while_an_answer_is_queued_get_no_answer_of_their_own(
     gateway, module
 ):
     """Telegrams naming the valve as sender, e.g. forged ones, must not queue a send each."""
-    await gateway.send_command(VALVE, SetValvePosition(position=50))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=50))
     # the module takes an answer only after a while, so that it is still being sent
     module.radio_response_delay = 0.05
 
@@ -510,12 +508,12 @@ async def test_telegrams_while_an_answer_is_queued_get_no_answer_of_their_own(
 async def test_new_command_while_an_answer_is_in_flight_queues_no_second_one(
     gateway, module
 ):
-    await gateway.send_command(VALVE, SetValvePosition(position=50))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=50))
     module.radio_response_delay = 0.05
     await receive(module, AT_100)
 
     # replaced while the first answer is still being sent
-    await gateway.send_command(VALVE, SetValvePosition(position=100))
+    await gateway.send_instruction(VALVE, SetValvePosition(position=100))
     await receive(module, AT_100)
     await asyncio.sleep(0.1)
     assert sent(module) == [(str(SENDER), str(VALVE), "32000008")]

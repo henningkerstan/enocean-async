@@ -8,7 +8,7 @@ Covers:
 - Watchdog timer fires "stopped" when the next position of a moving cover
   (opening/closing) is overdue, at the pace the cover sends its positions
 - Watchdog is cancelled when a new message arrives
-- Commands sent to the cover tell what its next positions mean
+- Instructions sent to the cover tell what its next positions mean
 - Messages from a different sender are ignored (inherited from Capability)
 - message_type.id must be 4; other IDs are silently ignored
 """
@@ -328,7 +328,7 @@ class TestCoverCapabilityWatchdog:
     async def test_early_position_does_not_shorten_the_wait(
         self, device_address, clock
     ):
-        """An answer to a query or a command comes between the regular positions."""
+        """An answer to a query or an instruction comes between the regular positions."""
         received = []
         cap = _make_cap(device_address, received)
         for wait, position in ((0, 0), (3.1, 10), (3.1, 20), (0.2, 21), (2.9, 30)):
@@ -446,18 +446,18 @@ class TestCoverCapabilityStop:
 
 
 # ---------------------------------------------------------------------------
-# Commands sent to the cover
+# Instructions sent to the cover
 # ---------------------------------------------------------------------------
 
 
-def _send(cap: CoverObserver, command: Instruction, sent: bool = True) -> None:
-    """Send a command, as the gateway tells the observer."""
-    cap.notify_command(command)
-    cap.notify_command_result(command, sent)
+def _send(cap: CoverObserver, instruction: Instruction, sent: bool = True) -> None:
+    """Send an instruction, as the gateway tells the observer."""
+    cap.notify_instruction(instruction)
+    cap.notify_instruction_result(instruction, sent)
 
 
 class TestCoverCommands:
-    """The commands tell what the next positions of the cover mean."""
+    """The instructions tell what the next positions of the cover mean."""
 
     @pytest.fixture
     def received(self) -> list:
@@ -481,7 +481,7 @@ class TestCoverCommands:
         return _report
 
     @pytest.mark.parametrize(
-        ("position", "command", "state"),
+        ("position", "instruction", "state"),
         [
             (50, CoverOpen(), "opening"),
             (50, CoverClose(), "closing"),
@@ -505,9 +505,9 @@ class TestCoverCommands:
             (50, CoverOpen(entity_id="ch2_cover"), "stopped"),
         ],
     )
-    async def test_answer_to_a_command(self, cap, report, position, command, state):
+    async def test_answer_to_a_command(self, cap, report, position, instruction, state):
         await report(position)
-        _send(cap, command)
+        _send(cap, instruction)
         assert await report(position, after=0.08) == state
 
     async def test_first_position_ever_answers_a_command(self, cap, report):
@@ -516,10 +516,10 @@ class TestCoverCommands:
 
     async def test_answer_before_the_command_is_confirmed(self, cap, report):
         await report(50)
-        command = CoverOpen()
-        cap.notify_command(command)
+        instruction = CoverOpen()
+        cap.notify_instruction(instruction)
         assert await report(50, after=0.02) == "opening"
-        cap.notify_command_result(command, True)
+        cap.notify_instruction_result(instruction, True)
         assert await report(60, after=3) == "opening"
 
     async def test_nothing_is_reported_without_an_answer(
@@ -533,7 +533,7 @@ class TestCoverCommands:
         assert received == []
 
     @pytest.mark.parametrize(
-        ("position", "command", "state"),
+        ("position", "instruction", "state"),
         [
             (50, CoverOpen(), "stopped"),
             (0, CoverOpen(), "closed"),
@@ -541,10 +541,10 @@ class TestCoverCommands:
         ],
     )
     async def test_cover_that_does_not_move(
-        self, cap, report, received, clock, position, command, state
+        self, cap, report, received, clock, position, instruction, state
     ):
         await report(position)
-        _send(cap, command)
+        _send(cap, instruction)
         await report(position, after=0.08)
         received.clear()
         await clock.advance(COVER_WATCHDOG_TIMEOUT - 0.1)
@@ -581,7 +581,7 @@ class TestCoverCommands:
         assert await report(45, after=3) == "opening"
 
     async def test_moved_the_other_way_by_a_wall_switch(self, cap, report):
-        """The target of the command does not hold any more."""
+        """The target of the instruction does not hold any more."""
         await report(20)
         _send(cap, CoverSetPositionAndAngle(position=30))
         assert await report(20, after=0.08) == "opening"
@@ -672,23 +672,23 @@ class TestCoverCommands:
         assert await report(40, after=0.9) == "stopped"
 
     async def test_result_of_a_replaced_command(self, cap, report):
-        """Two commands at once: the later one counts, whatever becomes of the first."""
+        """Two instructions at once: the later one counts, whatever becomes of the first."""
         await report(50)
         first, second = CoverClose(), CoverOpen()
-        cap.notify_command(first)
-        cap.notify_command(second)
-        cap.notify_command_result(first, False)
-        cap.notify_command_result(second, True)
+        cap.notify_instruction(first)
+        cap.notify_instruction(second)
+        cap.notify_instruction_result(first, False)
+        cap.notify_instruction_result(second, True)
         assert await report(50, after=0.08) == "opening"
 
     async def test_observer_stopped_while_sending(self, cap, report, received, clock):
         """The device was removed: no timer may start any more."""
         await report(50)
         await report(60, after=3)
-        command = CoverStop()
-        cap.notify_command(command)
+        instruction = CoverStop()
+        cap.notify_instruction(instruction)
         cap.stop()
         received.clear()
-        cap.notify_command_result(command, True)
+        cap.notify_instruction_result(instruction, True)
         await clock.advance(60)
         assert received == []

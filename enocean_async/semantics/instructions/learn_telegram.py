@@ -1,9 +1,9 @@
-"""Learn telegram command for sender-addressed Eltako devices."""
+"""Learn telegram instruction for sender-addressed Eltako devices."""
 
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ..instructable import Instructable
+from ..action import Action
 from ..instruction import Instruction
 
 
@@ -20,4 +20,4 @@ class LearnTelegram(Instruction):
     4BS ERP1 telegram with the device's registered sender address.
     """
 
-    action: ClassVar[Instructable] = Instructable.LEARN_TELEGRAM
+    action: ClassVar[Action] = Action.LEARN_TELEGRAM

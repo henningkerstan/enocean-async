@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
 
-from .instructable import Instructable
+from .action import Action
 from .observable import Observable
 from .value_kind import ValueKind
 
@@ -132,20 +132,18 @@ def BoolOption(default: bool = False) -> EnumOptions:
 _METADATA_OBSERVABLES = frozenset(
     {Observable.RSSI, Observable.LAST_SEEN, Observable.TELEGRAM_COUNT}
 )
-# Cover *control* instructables — excludes COVER_QUERY_POSITION_AND_ANGLE (a trigger/query).
-_COVER_CONTROL_INSTRUCTABLES = frozenset(
+# Cover *control* actions — excludes COVER_QUERY_POSITION_AND_ANGLE (a trigger/query).
+_COVER_CONTROL_ACTIONS = frozenset(
     {
-        Instructable.COVER_SET_POSITION_AND_ANGLE,
-        Instructable.COVER_STOP,
-        Instructable.COVER_OPEN,
-        Instructable.COVER_CLOSE,
+        Action.COVER_SET_POSITION_AND_ANGLE,
+        Action.COVER_STOP,
+        Action.COVER_OPEN,
+        Action.COVER_CLOSE,
     }
 )
 
 # switching on and off, directly or with the central command of A5-38-08
-_SWITCH_INSTRUCTABLES = frozenset(
-    {Instructable.SET_SWITCH_OUTPUT, Instructable.CENTRAL_SWITCH}
-)
+_SWITCH_ACTIONS = frozenset({Action.SET_SWITCH_OUTPUT, Action.CENTRAL_SWITCH})
 
 
 @dataclass(frozen=True)
@@ -171,8 +169,8 @@ class Entity:
     observables: frozenset[Observable] = field(default_factory=frozenset)
     """The quantities this entity reports, as keys of ``Observation.values``. Empty for entities which only accept actions."""
 
-    actions: frozenset[Instructable] = field(default_factory=frozenset)
-    """The actions this entity accepts via ``Gateway.send_command()``. Empty for read-only entities."""
+    actions: frozenset[Action] = field(default_factory=frozenset)
+    """The actions this entity accepts via ``Gateway.send_instruction()``. Empty for read-only entities."""
 
     config_spec: EnumOptions | NumberRange | None = None
     """For a setting, i.e. a value the user chooses and the gateway keeps in the device's config
@@ -235,7 +233,7 @@ class Entity:
 
         Classification priority (first match wins):
 
-        1. Actuator types driven by specific Instructables (DIMMER, FAN, SWITCH, COVER, VALVE,
+        1. Actuator types driven by specific actions (DIMMER, FAN, SWITCH, COVER, VALVE,
            CLIMATE). An entity that is switched and reports an output value (``output_value``)
            is a DIMMER, e.g. a channel of a D2-01 dimmer.
         2. Event of a physical button (``Observable.BUTTON_EVENT``).
@@ -247,19 +245,19 @@ class Entity:
         8. ``SENSOR`` — default.
         """
         obs, act = self.observables, self.actions
-        if Instructable.CENTRAL_DIM in act:
+        if Action.CENTRAL_DIM in act:
             return EntityType.DIMMER
-        if Instructable.SET_FAN_SPEED in act:
+        if Action.SET_FAN_SPEED in act:
             return EntityType.FAN
-        if act & _SWITCH_INSTRUCTABLES:
+        if act & _SWITCH_ACTIONS:
             if Observable.OUTPUT_VALUE in obs:
                 return EntityType.DIMMER
             return EntityType.SWITCH
-        if act & _COVER_CONTROL_INSTRUCTABLES:
+        if act & _COVER_CONTROL_ACTIONS:
             return EntityType.COVER
-        if Instructable.SET_VALVE_POSITION in act:
+        if Action.SET_VALVE_POSITION in act:
             return EntityType.VALVE
-        if Instructable.SET_VALVE_SETPOINT in act:
+        if Action.SET_VALVE_SETPOINT in act:
             return EntityType.CLIMATE
         if Observable.BUTTON_EVENT in obs:
             return EntityType.EVENT

@@ -3,8 +3,8 @@ import logging
 import math
 from typing import Callable
 
+from ..semantics.action import Action
 from ..semantics.entity import Entity  # noqa: F401  (re-exported for EEP files)
-from ..semantics.instructable import Instructable
 from ..semantics.observable import Observable
 from ..semantics.observer_factory import ObserverFactory  # noqa: F401  (re-exported)
 from ..semantics.types import InstructionEncoder, SemanticResolver  # noqa: F401  (re-exported)
@@ -176,8 +176,8 @@ class EEPSpecification:
     """Ordered list of observer factory callables. Each factory takes (device_address, on_observation)
     and returns an Observer instance. MetaDataObserver is always prepended by the gateway."""
 
-    encoders: dict[Instructable, InstructionEncoder] = field(default_factory=dict)
-    """Dict mapping Instructable → encoder function. Each encoder takes an Instruction and the
+    encoders: dict[Action, InstructionEncoder] = field(default_factory=dict)
+    """Dict mapping Action → encoder function. Each encoder takes an Instruction and the
     device's configuration and returns a RawEEPMessage with message_type.id set and raw filled
     (field_id → raw int).
     The gateway sets message.sender and message.destination before calling EEPHandler.encode()."""
@@ -202,7 +202,7 @@ class EEPSpecification:
     """Fixed 4-byte (DB3..DB0) payload for the learn telegram sent to sender-addressed devices.
     ``None`` for devices that do not require a gateway-initiated learn telegram.
 
-    The gateway's send_command() detects LEARN_TELEGRAM and sends this payload directly as a 4BS ERP1
+    The gateway's send_instruction() detects LEARN_TELEGRAM and sends this payload directly as a 4BS ERP1
     telegram, bypassing EEPHandler.encode()."""
 
     acknowledges_teach_in: bool = False
@@ -221,8 +221,8 @@ class EEPSpecification:
 
     listens_only_after_sending: bool = False
     """If True, the device listens only right after it has sent a telegram, as a battery powered
-    valve actuator (A5-20-01) does. ``Gateway.send_command()`` then sends nothing at once but keeps
-    the command as the device's answer, and the gateway sends it, addressed to the device, as soon
+    valve actuator (A5-20-01) does. ``Gateway.send_instruction()`` then sends nothing at once but keeps
+    the instruction as the device's answer, and the gateway sends it, addressed to the device, as soon
     as the device's next telegram arrives, and again after every telegram after that."""
 
 
@@ -237,7 +237,7 @@ class SimpleProfileSpecification(EEPSpecification):
         datafields: list[EEPDataField],
         semantic_resolvers: dict[Observable, SemanticResolver] | None = None,
         observers: list[ObserverFactory] | None = None,
-        encoders: dict[Instructable, InstructionEncoder] | None = None,
+        encoders: dict[Action, InstructionEncoder] | None = None,
         entities: list[Entity] | None = None,
         optional_entities: list[Entity] | None = None,
         uses_addressed_sending: bool = True,
@@ -254,7 +254,7 @@ class SimpleProfileSpecification(EEPSpecification):
             datafields: List of data fields in the unique telegram that is defined for this EEP.
             semantic_resolvers: Optional dict of Observable → resolver for multi-field combinations.
             observers: Optional list of observer factory callables.
-            encoders: Optional dict of Instructable → encoder callables.
+            encoders: Optional dict of Action → encoder callables.
             entities: Optional list of Entity declarations for this EEP.
             optional_entities: See EEPSpecification.optional_entities.
             uses_addressed_sending: See EEPSpecification.uses_addressed_sending.

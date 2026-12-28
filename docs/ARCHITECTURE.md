@@ -27,7 +27,7 @@ All 32-bit EnOcean addresses are represented by the `Address` class and its thre
 
 ---
 
-## Entities, Observables, and Instructables
+## Entities, Observables, and Actions
 
 These three concepts form the semantic vocabulary of the library.
 
@@ -39,14 +39,14 @@ Entities are declared statically in the EEP specification, since the EEP fully d
 
 - A stable string **id** within the device (e.g. `"a0"` for a rocker button, `"cover"` for a cover motor, `"0"` for relay channel 0, `"temperature"` for a temperature sensor).
 - A set of **observables** — the quantities this entity reports.
-- A set of **instructables** — the commands this entity accepts.
+- A set of **actions** — what this entity can be instructed to do.
 
 ```python
 @dataclass(frozen=True)
 class Entity:
     id: str
     observables: frozenset[Observable]
-    actions: frozenset[Instructable] = frozenset()
+    actions: frozenset[Action] = frozenset()
     possible_enum_values: Mapping[Observable, frozenset[str]] = {}  # per ENUM observable: the values it reports
 
     def possible_values(self, observable: Observable) -> list[str]: ...  # what an integration reads
@@ -139,19 +139,19 @@ Observable names are **semantic, not unit-encoding**. The name says *what* is be
 
 An observable update is delivered as part of an `Observation` (see below).
 
-### Instructables
+### Actions
 
-An **instructable** is a category of command sent _to_ a device — telling a cover to move, a relay to switch, a dimmer to change brightness. Instructables are classified by `Instructable` enum members (`semantics/instructable.py`):
+An **action** is something a device can be instructed to do — a cover to move, a relay to switch, a dimmer to change its brightness. Actions are the members of the enum `Action` (`semantics/action.py`):
 
 ```python
-class Instructable(StrEnum):
+class Action(StrEnum):
     COVER_SET_POSITION_AND_ANGLE   = "cover_set_position_and_angle"
     COVER_STOP                     = "cover_stop"
     COVER_QUERY_POSITION_AND_ANGLE = "cover_query_position_and_angle"
     COVER_OPEN                     = "cover_open"
     COVER_CLOSE                    = "cover_close"
-    SWITCH                         = "switch"
-    DIM                            = "dim"
+    CENTRAL_SWITCH                 = "central_switch"
+    CENTRAL_DIM                    = "central_dim"
     SET_FAN_SPEED                  = "set_fan_speed"
     SET_SWITCH_OUTPUT              = "set_switch_output"
     QUERY_ACTUATOR_STATUS          = "query_actuator_status"
@@ -162,9 +162,9 @@ class Instructable(StrEnum):
 
 `LEARN_TELEGRAM` is used by sender-addressed devices that require the gateway to announce its sender slot to the device (e.g. Eltako FSB/FUD/FSR). `LEARNING_TOGGLE` controls gateway learning mode: `LearningToggle()` starts a new session (or stops one already in progress); `LearningToggle(for_device=device_address)` starts a focused session that only accepts teach-in telegrams from that device address.
 
-**`INSTRUCTION_FOR: dict[Instructable, type[Instruction]]`** is a library-maintained mapping from every `Instructable` constant to its `Instruction` subclass, exported from the top-level package. Integrations can use this instead of maintaining their own map.
+**`INSTRUCTION_FOR: dict[Action, type[Instruction]]`** is a library-maintained mapping from every `Action` constant to its `Instruction` subclass, exported from the top-level package. Integrations can use this instead of maintaining their own map.
 
-`Instructable` names things you _send_. `Observable` names things you _receive_. They are separate classifiers: `COVER_STOP` is an instructable with no direct observable counterpart; `COVER_SET_POSITION_AND_ANGLE` is an instructable that will eventually produce `POSITION` and `COVER_STATE` updates as the device reports back. The formal link between an instructable and the observables it affects is declared on the `Entity` — both `observables` and `actions` live together on the entity they belong to.
+`Action` names what a device can do, `Observable` what it can report. They are separate classifiers: `COVER_STOP` is an action with no direct observable counterpart; `COVER_SET_POSITION_AND_ANGLE` is an action that will eventually produce `POSITION` and `COVER_STATE` updates as the device reports back. The formal link between an action and the observables it affects is declared on the `Entity` — both `observables` and `actions` live together on the entity they belong to.
 
 ---
 
@@ -202,47 +202,49 @@ Observation(entity="ch1_error_level",  values={ERROR_LEVEL: 0})
 
 ## Instruction
 
-A command sent to a device is represented as a typed `Instruction` subclass:
+An `Instruction` asks a device to carry out one action, with none, one or several parameters: `CoverStop()` has none, `CoverSetPositionAndAngle(position=50, angle=20)` has two. An `Observation`, in contrast, reports one or more observables. Each action has its own `Instruction` subclass.
+
+"Command" is the word of the protocols, e.g. for the CMD field of an EEP, the central command profile A5-38-08 or the common commands of ESP3. An encoder turns an instruction into such a telegram.
 
 ```python
 @dataclass
 class Instruction:
     entity_id: str   # which entity within the device to target
-    action: ClassVar[Instructable]  # declared on each subclass
+    action: ClassVar[Action]  # declared on each subclass
 
 @dataclass
 class SetSwitchOutput(Instruction):
-    action = Instructable.SET_SWITCH_OUTPUT
+    action = Action.SET_SWITCH_OUTPUT
     output_value: int   # 0=OFF, 1–100=percentage ON
 
 @dataclass
 class CoverSetPositionAndAngle(Instruction):
-    action = Instructable.COVER_SET_POSITION_AND_ANGLE
+    action = Action.COVER_SET_POSITION_AND_ANGLE
     position: int | None = None   # 0 = closed, 100 = fully open, or None to leave unchanged
     angle: int | None = None      # 0–100 %, or None to leave unchanged
 
 @dataclass
 class CoverStop(Instruction):
-    action = Instructable.COVER_STOP
+    action = Action.COVER_STOP
 
 @dataclass
-class Dim(Instruction):
-    action = Instructable.DIM
+class CentralDim(Instruction):
+    action = Action.CENTRAL_DIM
     dim_value: float           # 0–100 % (percent of full brightness)
     switch_on: bool = True
-    use_relative: bool | None = None   # None → use device config "dimming_mode"
+    use_relative: bool | None = None   # None → use device config "dimming_range"
     ramp_time: int | None = None       # None → use device config "ramp_time"
     store: bool | None = None          # None → use device config "store"
 ```
 
-Instruction parameters are action-specific and typed — there is no generic values dict, because instruction parameters are not "things being observed." The `entity_id` targets the physical sub-unit; the typed fields provide action-specific inputs. `send_command()` refuses an instruction that no entity of the device takes, and one whose `entity_id` is not an entity of the device in `device_spec()` that takes its action; `entity_id=""` targets the device as a whole (e.g. all channels of a D2-01 actuator).
+Instruction parameters are action-specific and typed — there is no generic values dict, because instruction parameters are not "things being observed." The `entity_id` targets the physical sub-unit; the typed fields provide action-specific inputs. `send_instruction()` refuses an instruction that no entity of the device takes, and one whose `entity_id` is not an entity of the device in `device_spec()` that takes its action; `entity_id=""` targets the device as a whole (e.g. all channels of a D2-01 actuator).
 
 The gateway send method:
 
 ```python
-await gateway.send_command(
+await gateway.send_instruction(
     destination=device_address,
-    command=CoverSetPositionAndAngle(entity_id="cover", position=64, angle=0),
+    instruction=CoverSetPositionAndAngle(entity_id="cover", position=64, angle=0),
 )
 ```
 
@@ -334,10 +336,10 @@ Note: `EEPMessage.decoded` holds per-field `ValueWithContext` objects (decoded v
 
 ```
 Application
-    │ gateway.send_command(destination, CoverSetPositionAndAngle(entity_id="cover", position=64))
+    │ gateway.send_instruction(destination, CoverSetPositionAndAngle(entity_id="cover", position=64))
     ▼
 Instruction subclass instance (typed, with entity_id and validated fields)
-    │ spec.encoders[command.action](command, device.config)
+    │ spec.encoders[instruction.action](instruction, device.config)
     ▼
 RawEEPMessage
   .message_type  ← selects which telegram type to encode
@@ -404,13 +406,13 @@ The types referenced by `EEPSpecification` that belong conceptually to the seman
 
 `acknowledges_teach_in: bool` (default `False`) marks a device that answers the learn telegram (the Eltako relays and dimmers; not the shutters and the FSUD, for which it is not known); `teach_in()` then waits for the answer.
 
-`listens_only_after_sending: bool` (default `False`) marks a device that listens only right after it has sent, such as a battery powered valve actuator (A5-20-01). `send_command()` then sends nothing at once: the gateway keeps the command (in memory only) and, as soon as a telegram of the device's own RORG arrives, encodes it with the device's sender at that time and sends it addressed to the device, scheduled before the telegram is decoded, and again after each later one. A new command replaces the kept one; removing the device or changing its EEP drops it.
+`listens_only_after_sending: bool` (default `False`) marks a device that listens only right after it has sent, such as a battery powered valve actuator (A5-20-01). `send_instruction()` then sends nothing at once: the gateway keeps the instruction (in memory only) and, as soon as a telegram of the device's own RORG arrives, encodes it with the device's sender at that time and sends it addressed to the device, scheduled before the telegram is decoded, and again after each later one. A new instruction replaces the kept one; removing the device or changing its EEP drops it.
 
 ### 3. Semantics Layer
 
 **Files:** `semantics/`
 
-The semantics layer is the behavioural abstraction between raw EEP bytes and typed Python objects. It contains both the receive side (observers, observables, observations) and the send side (instructables, instructions).
+The semantics layer is the behavioural abstraction between raw EEP bytes and typed Python objects. It contains both the receive side (observers, observables, observations) and the send side (actions, instructions).
 
 Key semantic types:
 - `entity.py` — `Entity` (physical entity declaration) and `EntityType` (sensor / actuator / combined classification)
@@ -421,16 +423,16 @@ Key semantic types:
 
 #### Observers
 
-Each `Observer` subclass interprets a decoded `EEPMessage` for one specific entity and emits `Observation` objects. The gateway calls `stop()` on the observers of a device when the device is removed or gets another device type, and on all of them when it stops; an observer works again with the next telegram, since a stopped gateway can be started again. It also tells them each command it sends to the device: `notify_command()` before sending, as the device may answer before the module confirms the telegram, and `notify_command_result()` with whether it was sent. An observer may use the command to understand what the device reports next, but emits nothing just because of a command: an observation tells what the device reported.
+Each `Observer` subclass interprets a decoded `EEPMessage` for one specific entity and emits `Observation` objects. The gateway calls `stop()` on the observers of a device when the device is removed or gets another device type, and on all of them when it stops; an observer works again with the next telegram, since a stopped gateway can be started again. It also tells them each instruction it sends to the device: `notify_instruction()` before sending, as the device may answer before the module confirms the telegram, and `notify_instruction_result()` with whether it was sent. An observer may use the instruction to understand what the device reports next, but emits nothing just because of an instruction: an observation tells what the device reported.
 
 - **`PassThroughObserver`** (`observers/pass_through.py`): Generic, parameterised by `observable` and `entity_id`. Reads `message.values[observable]`, or with `field_id` `message.field_values[field_id]`, and emits an `Observation`. Covers every observable whose decoded value is passed on unchanged, of any kind (temperature, illumination, motion, voltage, window state, …).
-- **`CoverObserver`** (`observers/cover.py`): Stateful: takes the received position and angle values, infers `cover_state` from successive position deltas, and schedules a `loop.call_later()` timer handle to emit `stopped` when the next position is overdue: 1.5 times the longest interval between two positions of the movement, at least 1.5 s, and 10 s after the first one. It uses the commands to understand the positions: one within 2 s after a command is the answer to it, so the cover is `opening` or `closing` before its position has changed, or `stopped` after a `CoverStop`, and the movement ends at the position the cover was sent to. `stop()` cancels the timers and forgets the last position and command, as the cover may move while stopped. Emits one `Observation` with `entity_id="cover"` and `values={POSITION: …, ANGLE: …, COVER_STATE: …}`.
+- **`CoverObserver`** (`observers/cover.py`): Stateful: takes the received position and angle values, infers `cover_state` from successive position deltas, and schedules a `loop.call_later()` timer handle to emit `stopped` when the next position is overdue: 1.5 times the longest interval between two positions of the movement, at least 1.5 s, and 10 s after the first one. It uses the instructions to understand the positions: one within 2 s after an instruction is the answer to it, so the cover is `opening` or `closing` before its position has changed, or `stopped` after a `CoverStop`, and the movement ends at the position the cover was sent to. `stop()` cancels the timers and forgets the last position and instruction, as the cover may move while stopped. Emits one `Observation` with `entity_id="cover"` and `values={POSITION: …, ANGLE: …, COVER_STATE: …}`.
 - **`ButtonObserver` / `F6_02_01_02_ButtonObserver` / `F6_01_01_ButtonObserver`** (`observers/button.py`): Stateful: decodes the telegrams of rocker switches and push buttons into button events using `loop.call_later()` hold and release-timeout timer handles. `stop()` cancels all pending handles and forgets the buttons that are pressed. Each button emits an `Observation` with its own `entity_id` (`"a0"`, `"b0"`, …; the one push button of F6-01-01 is `"button"`). Event semantics: `pressed` fires immediately on press; `clicked` fires on release if the hold timer has not fired yet; `held` fires when the hold threshold elapses while still pressed; `released` fires only after a hold — it is not emitted for short presses. This makes the event pairs semantically distinct: `pressed`/`clicked` bracket a tap, (`pressed`/)`held`/`released` bracket a hold. The hold threshold and the release timeout come from the device's config entities `hold_threshold` (default 0.4 s; 0 for no hold, and then no release timeout either, for a switch whose rocker stays where it is put) and `release_timeout` (counted from the hold, default 10 s; 0 for no timeout, for a switch or contact that stays closed): the gateway hands the device config to every observer with `Observer.apply_config()`, once the device is set up and whenever a config value changes.
 - **`MetaDataObserver`** (`observers/metadata.py`): Emits RSSI, last-seen timestamp, and telegram count as separate `Observation` objects. Always prepended to a device's observer list by the gateway.
 
 #### Instructions
 
-Typed `Instruction` subclasses live in `semantics/instructions/`. Each subclass declares a `ClassVar[Instructable]` named `action` and typed fields for its parameters. It checks its fields against their documented ranges in `__post_init__`, with the `_check_whole_number`, `_check_number` and `_check_flag` methods of `Instruction`, and raises `ValueError` when it is created. An encoder refuses only what depends on the profile or the device's config (e.g. A5-38-08, which cannot keep a position) and does not clamp the values it is given.
+Typed `Instruction` subclasses live in `semantics/instructions/`. Each subclass declares a `ClassVar[Action]` named `action` and typed fields for its parameters. It checks its fields against their documented ranges in `__post_init__`, with the `_check_whole_number`, `_check_number` and `_check_flag` methods of `Instruction`, and raises `ValueError` when it is created. An encoder refuses only what depends on the profile or the device's config (e.g. A5-38-08, which cannot keep a position) and does not clamp the values it is given.
 
 ### 4. Device Type Catalog
 
@@ -478,7 +480,7 @@ At teach-in time the gateway uses `DeviceType.generic` to associate the taught-i
 
 **File:** `gateway.py`
 
-The top-level orchestrator. For receiving: serial I/O → packet routing → ERP1 routing → EEP decoding → observer dispatch. For sending: `send_command()` → encoder lookup → `EEPHandler.encode()` → `Observer.notify_command()` → `send_esp3_packet()` → `Observer.notify_command_result()`.
+The top-level orchestrator. For receiving: serial I/O → packet routing → ERP1 routing → EEP decoding → observer dispatch. For sending: `send_instruction()` → encoder lookup → `EEPHandler.encode()` → `Observer.notify_instruction()` → `send_esp3_packet()` → `Observer.notify_instruction_result()`.
 
 Layered callbacks for application code:
 - `add_esp3_received_callback` — raw packet level
@@ -500,7 +502,7 @@ Both UTE and 4BS-with-profile support bidirectional teach-in: the gateway sends 
 
 **Focused learning mode:** `start_learning(for_device: DeviceAddress | None = None)` — when `for_device` is set, UTE and 4BS handlers silently discard telegrams from any other address. This allows integrations to retrigger teach-in for a specific device (e.g. from the device's config page) without risk of accidentally registering an unrelated device that happens to be in teaching mode nearby. `stop_learning()` always clears the focus.
 
-The gateway can also teach itself in at Eltako-style sender-addressed devices (those with `EEPSpecification.learn_telegram_payload` set): `teach_in(address)` sends the fixed 4BS payload that registers the gateway's sender slot with the device and, for a device with `acknowledges_teach_in`, waits for the device's answer (`protocol/erp1/gateway_teach_in.py`); a teach-in that waits ends with no answer when the gateway stops or the device is removed or changes its EEP. `send_command(address, LearnTelegram())` sends the same payload without waiting.
+The gateway can also teach itself in at Eltako-style sender-addressed devices (those with `EEPSpecification.learn_telegram_payload` set): `teach_in(address)` sends the fixed 4BS payload that registers the gateway's sender slot with the device and, for a device with `acknowledges_teach_in`, waits for the device's answer (`protocol/erp1/gateway_teach_in.py`); a teach-in that waits ends with no answer when the gateway stops or the device is removed or changes its EEP. `send_instruction(address, LearnTelegram())` sends the same payload without waiting.
 
 See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/TEACHIN.md) for the full behavior.
 
@@ -510,11 +512,11 @@ The gateway itself exposes additional observable and configurable entities beyon
 
 - **`learning_active`** — `Observable.LEARNING_ACTIVE` (bool); emitted `True`/`False` on session start/stop
 - **`learning_remaining`** — `Observable.LEARNING_REMAINING` (seconds); counted down once per second via `loop.call_later()` while learning is active
-- **`learning_toggle`** — trigger entity accepting `Instructable.LEARNING_TOGGLE`; `gateway_command(LearningToggle())` starts or stops the session; `LearningToggle(for_device=device_address)` starts a focused session
+- **`learning_toggle`** — trigger entity accepting `Action.LEARNING_TOGGLE`; `send_gateway_instruction(LearningToggle())` starts or stops the session; `LearningToggle(for_device=device_address)` starts a focused session
 - **`learning_timeout`** — `CONFIG_NUMBER`; default session length in seconds
 - **`learning_sender`** — `CONFIG_ENUM`; sender slot used when the gateway responds during teach-in
 
-Every registered device also receives a **`sender_slot`** `CONFIG_ENUM` entity (injected by `device_spec()`). Updating it via `set_device_config(address, "sender_slot", value)` resolves the string to a `BaseAddress` or `EURID`, validates no slot collision, and updates `device.sender` in place. The next `send_command()`, also of `LearnTelegram()`, picks up the new sender automatically.
+Every registered device also receives a **`sender_slot`** `CONFIG_ENUM` entity (injected by `device_spec()`). Updating it via `set_device_config(address, "sender_slot", value)` resolves the string to a `BaseAddress` or `EURID`, validates no slot collision, and updates `device.sender` in place. The next `send_instruction()`, also of `LearnTelegram()`, picks up the new sender automatically.
 
 #### Auto-reconnect
 
@@ -526,11 +528,11 @@ When the serial connection is lost unexpectedly, the gateway automatically attem
 
 ### EEP definitions are self-describing
 
-`EEPSpecification.entities` (physical entity model), `observers` (receive behaviour), and `encoders` (send encoding) mean the gateway contains zero EEP-specific logic. Adding a new EEP or a new commandable instructable never requires touching `gateway.py`.
+`EEPSpecification.entities` (physical entity model), `observers` (receive behaviour), and `encoders` (send encoding) mean the gateway contains zero EEP-specific logic. Adding a new EEP or a new action never requires touching `gateway.py`.
 
 ### Entities are physical things, declared in the EEP
 
-Each EEP statically declares its `Entity` list. Entities are physical real-world sub-units (push buttons, relay channels, cover motors, sensor elements). The EEP fully specifies what entities exist — including their observable types and accepted instructables — before any telegram arrives. The exceptions are the entities for what a device reports about itself in SIGNAL telegrams, which belong to no EEP, and the `optional_entities` of an EEP, e.g. the further channels of a meter: a device gets them when it first reports them (see [DeviceSpec](#devicespec)).
+Each EEP statically declares its `Entity` list. Entities are physical real-world sub-units (push buttons, relay channels, cover motors, sensor elements). The EEP fully specifies what entities exist — including their observable types and accepted actions — before any telegram arrives. The exceptions are the entities for what a device reports about itself in SIGNAL telegrams, which belong to no EEP, and the `optional_entities` of an EEP, e.g. the further channels of a meter: a device gets them when it first reports them (see [DeviceSpec](#devicespec)).
 
 ### Observable carries intrinsic metadata
 
@@ -557,7 +559,7 @@ Some EEP profiles spread one observable across multiple fields (A5-06: two illum
 3. Annotate fields with `observable` where a 1:1 mapping to an observable exists. Add a `SemanticResolver` for multi-field combinations.
 4. Populate `observers` with the appropriate factory callables (e.g. `pass_through_factory`, `cover_factory`, `f6_button_factory`).
 5. Set `uses_addressed_sending=False` if the device is sender-addressed (learns the gateway's BaseID+n at teach-in). Default is `True` (VLD / destination-addressed).
-5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `learn_telegram_payload: bytes` (4 bytes). The gateway's `send_command(address, LearnTelegram())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `learn_telegram` trigger entity in `DeviceSpec.entities`.
+5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `learn_telegram_payload: bytes` (4 bytes). The gateway's `send_instruction(address, LearnTelegram())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `learn_telegram` trigger entity in `DeviceSpec.entities`.
 6. Optionally populate `encoders` if the device accepts instructions. Add the corresponding `Instruction` subclass in `semantics/instructions/<profile>.py`.
 7. Register in `eep/__init__.py`'s `EEP_SPECIFICATIONS`. A generic `DeviceType` entry is auto-derived from this automatically.
 8. Optionally add known physical products for this EEP to `_MANUFACTURER_TYPES` in `eep/device_type.py`.

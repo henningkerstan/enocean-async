@@ -1,6 +1,6 @@
 """D2-20-02: Fan control, type 0x02."""
 
-from ...semantics.instructable import Instructable
+from ...semantics.action import Action
 from ...semantics.instructions.fan import SetFanSpeed
 from ...semantics.observable import Observable
 from ...semantics.observers.pass_through import pass_through_factory
@@ -23,14 +23,14 @@ def _fan_speed_resolver(
     return ValueWithContext(name="Fan speed", value=fs, unit="%")
 
 
-def _encode_set_fan_speed(action: SetFanSpeed) -> RawEEPMessage:
+def _encode_set_fan_speed(instruction: SetFanSpeed) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=0, description="Fan control message"),
     )
-    msg.raw["FS"] = action.fan_speed
-    msg.raw["RSR"] = action.room_size_reference
-    msg.raw["RS"] = action.room_size
+    msg.raw["FS"] = instruction.fan_speed
+    msg.raw["RSR"] = instruction.room_size_reference
+    msg.raw["RS"] = instruction.room_size
     return msg
 
 
@@ -164,7 +164,7 @@ EEP_D2_20_02 = EEPSpecification(
         ),
     },
     encoders={
-        Instructable.SET_FAN_SPEED: lambda a, _: _encode_set_fan_speed(a),
+        Action.SET_FAN_SPEED: lambda a, _: _encode_set_fan_speed(a),
     },
     semantic_resolvers={Observable.FAN_SPEED: _fan_speed_resolver},
     observers=[pass_through_factory(Observable.FAN_SPEED, entity_id="fan")],
@@ -172,7 +172,7 @@ EEP_D2_20_02 = EEPSpecification(
         Entity(
             id="fan",
             observables=frozenset({Observable.FAN_SPEED}),
-            actions=frozenset({Instructable.SET_FAN_SPEED}),
+            actions=frozenset({Action.SET_FAN_SPEED}),
         )
     ],
 )

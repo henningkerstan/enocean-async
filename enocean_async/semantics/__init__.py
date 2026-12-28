@@ -1,4 +1,4 @@
-from .instructable import Instructable
+from .action import Action
 from .instruction import Instruction
 from .instructions.central_command import CentralDim, CentralDimOff, CentralSwitch
 from .instructions.cover import (
@@ -25,7 +25,7 @@ from .observers.metadata import MetaDataObserver
 from .observers.pass_through import PassThroughObserver
 
 __all__ = [
-    "Instructable",
+    "Action",
     "Instruction",
     "CoverObserver",
     "CentralDim",

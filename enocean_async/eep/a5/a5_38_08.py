@@ -3,6 +3,7 @@
 from dataclasses import replace
 
 from ...protocol.erp1.rorg import RORG
+from ...semantics.action import Action
 from ...semantics.entity import (
     BoolOption,
     Entity,
@@ -10,7 +11,6 @@ from ...semantics.entity import (
     EnumOptions,
     NumberRange,
 )
-from ...semantics.instructable import Instructable
 from ...semantics.instructions.central_command import (
     CentralDim,
     CentralDimOff,
@@ -91,20 +91,20 @@ def _resolve_eltako_dimmer_output(
     return ValueWithContext(name="Device brightness", value=float(edim), unit="%")
 
 
-def _encode_central_switch(action: CentralSwitch) -> RawEEPMessage:
+def _encode_central_switch(instruction: CentralSwitch) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=1, description="Switching"),
     )
-    msg.raw["TIM"] = action.time
-    msg.raw["LCK"] = int(action.lock)
-    msg.raw["DEL"] = int(action.delay)
-    msg.raw["SW"] = int(action.switch_on)
+    msg.raw["TIM"] = instruction.time
+    msg.raw["LCK"] = int(instruction.lock)
+    msg.raw["DEL"] = int(instruction.delay)
+    msg.raw["SW"] = int(instruction.switch_on)
     msg.raw["LRNB"] = 1  # data telegram (not teach-in)
     return msg
 
 
-def _encode_central_dim(action: CentralDim, config: dict) -> RawEEPMessage:
+def _encode_central_dim(instruction: CentralDim, config: dict) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=2, description="Dimming"),
@@ -125,10 +125,10 @@ def _encode_central_dim(action: CentralDim, config: dict) -> RawEEPMessage:
     #   dim=100 % → scaled=100 % → absolute EDIM= 255,  relative EDIM=100
     min_b: float = config.get("min_brightness", 0.0)
     max_b: float = config.get("max_brightness", 100.0)
-    scaled_pct = min_b + (max_b - min_b) * action.dim_value / 100.0
+    scaled_pct = min_b + (max_b - min_b) * instruction.dim_value / 100.0
     use_relative = (
-        action.use_relative
-        if action.use_relative is not None
+        instruction.use_relative
+        if instruction.use_relative is not None
         else config.get("dimming_range", "relative") == "relative"
     )
     if use_relative:
@@ -138,21 +138,23 @@ def _encode_central_dim(action: CentralDim, config: dict) -> RawEEPMessage:
         msg.raw["EDIM"] = max(0, min(255, round(scaled_pct / 100.0 * 255)))
         msg.raw["EDIMR"] = 0
     ramp = (
-        action.ramp_time
-        if action.ramp_time is not None
+        instruction.ramp_time
+        if instruction.ramp_time is not None
         else int(config.get("ramp_time", 0))
     )
     msg.raw["RMP"] = ramp
     store = (
-        action.store if action.store is not None else config.get("store", "no") == "yes"
+        instruction.store
+        if instruction.store is not None
+        else config.get("store", "no") == "yes"
     )
     msg.raw["STR"] = int(store)
-    msg.raw["SW"] = int(action.switch_on)
+    msg.raw["SW"] = int(instruction.switch_on)
     msg.raw["LRNB"] = 1  # data telegram (not teach-in)
     return msg
 
 
-def _encode_eltako_central_dim(action: CentralDim, config: dict) -> RawEEPMessage:
+def _encode_eltako_central_dim(instruction: CentralDim, config: dict) -> RawEEPMessage:
     # Eltako FUD protocol (ORG=0x07 heritage):
     #   EDIM always 0–100 % (no absolute 0–255 range)
     #   EDIMR = DB0_Bit2 = "lock" flag — always 0 (unlocked)
@@ -166,14 +168,14 @@ def _encode_eltako_central_dim(action: CentralDim, config: dict) -> RawEEPMessag
     max_b: float = config.get("max_brightness", 100.0)
     scaled_pct = (
         0.0
-        if action.dim_value <= 0
-        else min_b + (max_b - min_b) * action.dim_value / 100.0
+        if instruction.dim_value <= 0
+        else min_b + (max_b - min_b) * instruction.dim_value / 100.0
     )
     msg.raw["EDIM"] = max(0, min(100, round(scaled_pct)))
     use_hardware = config.get("ramp_mode", "software") == "hardware"
     ramp = (
-        action.ramp_time
-        if action.ramp_time is not None
+        instruction.ramp_time
+        if instruction.ramp_time is not None
         else int(config.get("ramp_time", 1))
     )
     # RMP 0 selects the hardware speed: a ramp time of 0 (immediately) is the fastest
@@ -181,12 +183,12 @@ def _encode_eltako_central_dim(action: CentralDim, config: dict) -> RawEEPMessag
     msg.raw["RMP"] = 0x00 if use_hardware else max(1, ramp)
     msg.raw["EDIMR"] = 0  # lock=0 (unlocked)
     msg.raw["STR"] = 0  # not used in Eltako protocol
-    msg.raw["SW"] = int(action.switch_on)
+    msg.raw["SW"] = int(instruction.switch_on)
     msg.raw["LRNB"] = 1
     return msg
 
 
-def _encode_eltako_dim_off(_action: CentralDimOff) -> RawEEPMessage:
+def _encode_eltako_dim_off(_instruction: CentralDimOff) -> RawEEPMessage:
     """Encode Eltako dimmer-off: 0x02, 0x00, 0x00, 0x08 (DB2/DB1 are wildcards per spec)."""
     msg = RawEEPMessage(
         sender=None,
@@ -213,7 +215,7 @@ def _cover_msg(func_id: int) -> RawEEPMessage:
     return msg
 
 
-def _encode_cover_stop(_action: CoverStop) -> RawEEPMessage:
+def _encode_cover_stop(_instruction: CoverStop) -> RawEEPMessage:
     """Encode FUNC=1 (stop)."""
     msg = _cover_msg(1)
     msg.raw["P1"] = 0
@@ -222,7 +224,7 @@ def _encode_cover_stop(_action: CoverStop) -> RawEEPMessage:
     return msg
 
 
-def _encode_cover_open(_action: CoverOpen) -> RawEEPMessage:
+def _encode_cover_open(_instruction: CoverOpen) -> RawEEPMessage:
     """Encode FUNC=2 (open fully)."""
     msg = _cover_msg(2)
     msg.raw["P1"] = 0
@@ -231,7 +233,7 @@ def _encode_cover_open(_action: CoverOpen) -> RawEEPMessage:
     return msg
 
 
-def _encode_cover_close(_action: CoverClose) -> RawEEPMessage:
+def _encode_cover_close(_instruction: CoverClose) -> RawEEPMessage:
     """Encode FUNC=3 (close fully)."""
     msg = _cover_msg(3)
     msg.raw["P1"] = 0
@@ -249,7 +251,7 @@ def _angle_range(config: dict) -> tuple[float, float] | None:
 
 
 def _encode_set_cover_position(
-    action: CoverSetPositionAndAngle, config: dict
+    instruction: CoverSetPositionAndAngle, config: dict
 ) -> RawEEPMessage:
     """Encode FUNC=4 (drive to position with angle).
 
@@ -263,23 +265,23 @@ def _encode_set_cover_position(
     Raises:
         ValueError: If the position is missing, or ``start_angle`` and ``end_angle`` are equal.
     """
-    if action.position is None:
+    if instruction.position is None:
         raise ValueError(
             "A5-38-08 cannot keep the current position: give a position (0–100 %)."
         )
     p2 = 0
-    if action.angle is not None:
+    if instruction.angle is not None:
         angle_range = _angle_range(config)
         if angle_range is None:
             raise ValueError(
                 "A5-38-08: start_angle and end_angle are equal, so no angle can be set."
             )
         start, end = angle_range
-        degrees = start + action.angle * (end - start) / 100
+        degrees = start + instruction.angle * (end - start) / 100
         steps = max(-90, min(90, round(degrees / 2)))
         p2 = abs(steps) | (0x80 if steps < 0 else 0)
     msg = _cover_msg(4)
-    msg.raw["P1"] = 100 - action.position
+    msg.raw["P1"] = 100 - instruction.position
     msg.raw["P2"] = p2
     msg.raw["PAF"] = 1
     return msg
@@ -327,14 +329,14 @@ def _resolve_cover_angle(
 
 _LEARN_TELEGRAM_ENTITY = Entity(
     id="learn_telegram",
-    actions=frozenset({Instructable.LEARN_TELEGRAM}),
+    actions=frozenset({Action.LEARN_TELEGRAM}),
     category=EntityCategory.CONFIG,
 )
 
 _DIMMER_ENTITY = Entity(
     id="light",
     observables=frozenset({Observable.SWITCH_STATE, Observable.OUTPUT_VALUE}),
-    actions=frozenset({Instructable.CENTRAL_DIM, Instructable.CENTRAL_SWITCH}),
+    actions=frozenset({Action.CENTRAL_DIM, Action.CENTRAL_SWITCH}),
 )
 
 _ELTAKO_DIMMER_ENTITY = Entity(
@@ -342,9 +344,9 @@ _ELTAKO_DIMMER_ENTITY = Entity(
     observables=frozenset({Observable.SWITCH_STATE, Observable.OUTPUT_VALUE}),
     actions=frozenset(
         {
-            Instructable.CENTRAL_DIM,
-            Instructable.CENTRAL_DIM_OFF,
-            Instructable.CENTRAL_SWITCH,
+            Action.CENTRAL_DIM,
+            Action.CENTRAL_DIM_OFF,
+            Action.CENTRAL_SWITCH,
         }
     ),
 )
@@ -431,10 +433,10 @@ _COVER_ENTITY = Entity(
     ),
     actions=frozenset(
         {
-            Instructable.COVER_STOP,
-            Instructable.COVER_OPEN,
-            Instructable.COVER_CLOSE,
-            Instructable.COVER_SET_POSITION_AND_ANGLE,
+            Action.COVER_STOP,
+            Action.COVER_OPEN,
+            Action.COVER_CLOSE,
+            Action.COVER_SET_POSITION_AND_ANGLE,
         }
     ),
 )
@@ -789,12 +791,12 @@ EEP_A5_38_08 = EEPSpecification(
         Observable.ANGLE: _resolve_cover_angle,
     },
     encoders={
-        Instructable.CENTRAL_SWITCH: lambda a, _: _encode_central_switch(a),
-        Instructable.CENTRAL_DIM: _encode_central_dim,
-        Instructable.COVER_STOP: lambda a, _: _encode_cover_stop(a),
-        Instructable.COVER_OPEN: lambda a, _: _encode_cover_open(a),
-        Instructable.COVER_CLOSE: lambda a, _: _encode_cover_close(a),
-        Instructable.COVER_SET_POSITION_AND_ANGLE: _encode_set_cover_position,
+        Action.CENTRAL_SWITCH: lambda a, _: _encode_central_switch(a),
+        Action.CENTRAL_DIM: _encode_central_dim,
+        Action.COVER_STOP: lambda a, _: _encode_cover_stop(a),
+        Action.COVER_OPEN: lambda a, _: _encode_cover_open(a),
+        Action.COVER_CLOSE: lambda a, _: _encode_cover_close(a),
+        Action.COVER_SET_POSITION_AND_ANGLE: _encode_set_cover_position,
     },
     uses_addressed_sending=False,
 )
@@ -851,9 +853,9 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
     },
     # a dimmer: no blinds commands (command 7) of the generic profile
     encoders={
-        Instructable.CENTRAL_SWITCH: EEP_A5_38_08.encoders[Instructable.CENTRAL_SWITCH],
-        Instructable.CENTRAL_DIM: _encode_eltako_central_dim,
-        Instructable.CENTRAL_DIM_OFF: lambda a, _: _encode_eltako_dim_off(a),
+        Action.CENTRAL_SWITCH: EEP_A5_38_08.encoders[Action.CENTRAL_SWITCH],
+        Action.CENTRAL_DIM: _encode_eltako_central_dim,
+        Action.CENTRAL_DIM_OFF: lambda a, _: _encode_eltako_dim_off(a),
     },
     uses_addressed_sending=False,
     learn_telegram_payload=bytes([0xE0, 0x40, 0x0D, 0x80]),
@@ -875,7 +877,7 @@ EEP_A5_38_08_ELTAKO_FSUD = replace(
 _ELTAKO_SWITCH = Entity(
     id="switch",
     observables=frozenset({Observable.SWITCH_STATE}),
-    actions=frozenset({Instructable.CENTRAL_SWITCH}),
+    actions=frozenset({Action.CENTRAL_SWITCH}),
 )
 
 # Eltako switching actuators with a relay (FSR61, FLC61NP, FL62, FR62): the Eltako telegram list
@@ -890,7 +892,7 @@ EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
     entities=[_ELTAKO_SWITCH, _LEARN_TELEGRAM_ENTITY],
     observers=[pass_through_factory(Observable.SWITCH_STATE, entity_id="switch")],
     encoders={
-        Instructable.CENTRAL_SWITCH: lambda a, _: _encode_central_switch(a),
+        Action.CENTRAL_SWITCH: lambda a, _: _encode_central_switch(a),
     },
     uses_addressed_sending=False,
     learn_telegram_payload=bytes([0xE0, 0x40, 0x0D, 0x80]),

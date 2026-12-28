@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, ClassVar
 
-from ..instructable import Instructable
+from ..action import Action
 from ..instruction import Instruction
 
 if TYPE_CHECKING:
@@ -26,7 +26,7 @@ class LearningToggle(Instruction):
     the learning window.
     """
 
-    action: ClassVar[Instructable] = Instructable.LEARNING_TOGGLE
+    action: ClassVar[Action] = Action.LEARNING_TOGGLE
 
     for_device: DeviceAddress | None = field(default=None, kw_only=True)
     """If set, only accept teach-in from this device address during the learning window."""

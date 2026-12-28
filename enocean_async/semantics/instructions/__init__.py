@@ -1,4 +1,4 @@
-from ..instructable import Instructable
+from ..action import Action
 from ..instruction import Instruction
 from .central_command import CentralDim, CentralDimOff, CentralSwitch
 from .cover import (
@@ -36,18 +36,18 @@ _INSTRUCTIONS: list[type[Instruction]] = [
     LearningToggle,
 ]
 
-INSTRUCTION_FOR: dict[Instructable, type[Instruction]] = {
+INSTRUCTION_FOR: dict[Action, type[Instruction]] = {
     cls.action: cls for cls in _INSTRUCTIONS
 }
-"""Maps each ``Instructable`` constant to its ``Instruction`` subclass.
+"""Maps each ``Action`` constant to its ``Instruction`` subclass.
 
-Use this to construct a default (no-arg) instruction from an instructable, or to
+Use this to construct a default (no-arg) instruction from an action, or to
 introspect which instructions the library supports without hardcoding the mapping
 in an integration.
 """
 
 __all__ = [
-    "Instructable",
+    "Action",
     "Instruction",
     "INSTRUCTION_FOR",
     "CoverClose",

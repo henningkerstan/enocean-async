@@ -1,14 +1,14 @@
-"""Stable semantic action constants for commands sent to devices."""
+"""Names of the actions a device can be instructed to carry out."""
 
 from enum import StrEnum
 
 
-class Instructable(StrEnum):
-    """Stable names for actions that can be commanded to devices.
+class Action(StrEnum):
+    """What a device, or the gateway, can be instructed to do.
 
-    These are the canonical identifiers for things you can command a device to do —
-    independent of the EEP spec field IDs. Analogous to Observable but for the
-    send direction.
+    The counterpart of ``Observable`` in the send direction: an entity reports its
+    ``observables`` and offers its ``actions``. An ``Instruction`` asks for one action, with its
+    parameters. The names do not depend on the fields and commands of an EEP.
     """
 
     # Cover control (D2-05, A5-38-08 CMD 0x07)

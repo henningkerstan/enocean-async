@@ -1,9 +1,9 @@
-"""Typed commands for fan speed control (D2-20-02)."""
+"""Typed instructions for fan speed control (D2-20-02)."""
 
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ..instructable import Instructable
+from ..action import Action
 from ..instruction import Instruction
 
 
@@ -11,7 +11,7 @@ from ..instruction import Instruction
 class SetFanSpeed(Instruction):
     """Set the fan speed of a controlled ventilation unit."""
 
-    action: ClassVar[Instructable] = Instructable.SET_FAN_SPEED
+    action: ClassVar[Action] = Action.SET_FAN_SPEED
 
     fan_speed: int
     """FS field: 0–100 = percentage, 253 = Auto, 254 = Default, 255 = No change."""

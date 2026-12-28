@@ -12,7 +12,7 @@ from enocean_async.eep.manufacturer import Manufacturer
 from enocean_async.protocol.erp1.fourbs import FourBSTeachInTelegram
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
-from enocean_async.semantics.instructable import Instructable
+from enocean_async.semantics.action import Action
 from enocean_async.semantics.instructions.central_command import CentralSwitch
 
 SENDER = EURID("01:02:03:04")
@@ -204,7 +204,7 @@ def test_output_value_of_the_generic_dimmer_is_clamped(edim: int, output_value: 
 )
 def test_relay_switching_command(command: CentralSwitch, data: str):
     spec = EEP_SPECIFICATIONS[RELAY]
-    message = spec.encoders[Instructable.CENTRAL_SWITCH](command, {})
+    message = spec.encoders[Action.CENTRAL_SWITCH](command, {})
     message.sender = SENDER
 
     assert EEPHandler(spec).encode(message).telegram_data == bytes.fromhex(data)
@@ -216,8 +216,8 @@ def test_relay_is_a_switch_without_dimmer_settings():
 
     assert set(entities) == {"switch", "learn_telegram"}
     assert entities["switch"].observables == frozenset({Observable.SWITCH_STATE})
-    assert entities["switch"].actions == frozenset({Instructable.CENTRAL_SWITCH})
-    assert set(spec.encoders) == {Instructable.CENTRAL_SWITCH}
+    assert entities["switch"].actions == frozenset({Action.CENTRAL_SWITCH})
+    assert set(spec.encoders) == {Action.CENTRAL_SWITCH}
     assert set(spec.telegrams) == {1}
     assert spec.learn_telegram_payload == bytes.fromhex("E0400D80")
     assert not spec.uses_addressed_sending
@@ -297,8 +297,8 @@ async def test_relay_is_taught_in_switched_and_confirms(gateway, module):
     )
     gateway.add_device(SENDER, DEVICE_TYPES["ELTAKO/FSR61"])
 
-    await gateway.send_command(SENDER, LearnTelegram())
-    await gateway.send_command(SENDER, CentralSwitch(switch_on=True))
+    await gateway.send_instruction(SENDER, LearnTelegram())
+    await gateway.send_instruction(SENDER, CentralSwitch(switch_on=True))
     module.receive(rps(ON))
     await settle()
 

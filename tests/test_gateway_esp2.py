@@ -227,7 +227,7 @@ async def test_learning_with_eurid_sender_config_is_rejected(gateway):
     gateway.config["learning_sender"] = "eurid"
 
     with pytest.raises(ValueError, match="does not report its EURID"):
-        await gateway.gateway_command(LearningToggle())
+        await gateway.send_gateway_instruction(LearningToggle())
 
 
 async def test_eurid_default_sender_config_falls_back_to_base_id(module):
@@ -239,7 +239,7 @@ async def test_eurid_default_sender_config_falls_back_to_base_id(module):
     gateway.add_device(address, DeviceType.generic(EEP("A5-38-08")))
     await gateway.start(auto_reconnect=False)
 
-    result = await gateway.send_command(address, CentralSwitch(switch_on=True))
+    result = await gateway.send_instruction(address, CentralSwitch(switch_on=True))
     await gateway.stop()
 
     sent = ESP2Packet.from_bytes(module.written[-1])
@@ -401,7 +401,7 @@ async def test_command_esp2_cannot_carry_is_not_counted_as_sent(gateway, module)
     written_before = len(module.written)
 
     with pytest.raises(ValueError, match="cannot be sent via ESP2"):
-        await gateway.send_command(switch, SetSwitchOutput(output_value=100))
+        await gateway.send_instruction(switch, SetSwitchOutput(output_value=100))
     await asyncio.sleep(0)  # callbacks are dispatched via the event loop
 
     assert len(module.written) == written_before
@@ -414,7 +414,7 @@ async def test_command_is_counted_once_as_sent(gateway):
     address = EURID("01:23:45:67")
     gateway.add_device(address, DeviceType.generic(EEP("A5-38-08")))
 
-    await gateway.send_command(address, CentralSwitch(switch_on=True))
+    await gateway.send_instruction(address, CentralSwitch(switch_on=True))
     await asyncio.sleep(0)  # callbacks are dispatched via the event loop
 
     assert _sent_counts(observations) == [1]
@@ -563,7 +563,7 @@ def radio_senders(module: FakeESP2Module) -> list[BaseAddress]:
 
 
 async def teach_in(gateway: Gateway, address: EURID) -> None:
-    await gateway.send_command(address, LearnTelegram(entity_id="learn_telegram"))
+    await gateway.send_instruction(address, LearnTelegram(entity_id="learn_telegram"))
 
 
 async def test_each_taught_in_device_gets_its_own_sender_slot(gateway: Gateway):
@@ -592,7 +592,7 @@ async def test_device_not_taught_in_sends_from_the_default_sender(
     """A device taught in by an earlier version learned BaseID+0, so it must keep using it."""
     gateway.add_device(address=SHUTTERS[0], device_type=FSB)
 
-    await gateway.send_command(SHUTTERS[0], CoverStop(entity_id="cover"))
+    await gateway.send_instruction(SHUTTERS[0], CoverStop(entity_id="cover"))
 
     assert radio_senders(module) == [BASE_ID]
     assert registered_device(gateway, SHUTTERS[0]).sender is None
@@ -604,9 +604,9 @@ async def test_command_before_the_teach_in_does_not_fix_the_sender(
 ):
     gateway.add_device(address=SHUTTERS[0], device_type=FSB)
 
-    await gateway.send_command(SHUTTERS[0], CoverStop(entity_id="cover"))
+    await gateway.send_instruction(SHUTTERS[0], CoverStop(entity_id="cover"))
     await teach_in(gateway, SHUTTERS[0])
-    await gateway.send_command(SHUTTERS[0], CoverStop(entity_id="cover"))
+    await gateway.send_instruction(SHUTTERS[0], CoverStop(entity_id="cover"))
 
     assert radio_senders(module) == [BASE_ID, sender_slot(1), sender_slot(1)]
 

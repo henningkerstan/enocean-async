@@ -249,19 +249,19 @@ A field takes precedence over a resolver: the handler skips the resolver of an o
 
 ## 9. Instructions (send path)
 
-If the EEP accepts commands:
+If devices of the EEP can be instructed to do something:
 
-1. Add a constant to `Instructable` (`semantics/instructable.py`) with a comment naming the EEP family.
+1. Add a constant to `Action` (`semantics/action.py`) with a comment naming the EEP family.
 2. Create a typed `Instruction` subclass in `semantics/instructions/<family>.py`:
 
 ```python
 from dataclasses import dataclass
-from ..instructable import Instructable
+from ..action import Action
 from ..instruction import Instruction
 
 @dataclass
 class SetOutput(Instruction):
-    action: ClassVar[Instructable] = Instructable.SET_OUTPUT
+    action: ClassVar[Action] = Action.SET_OUTPUT
     output_value: int = 0
     """0–100 %, or 127 for not applicable."""
 
@@ -276,19 +276,19 @@ The instruction checks its own ranges when it is created (`_check_whole_number`,
 ```python
 from enocean_async.eep.message import EEPMessageType, RawEEPMessage
 
-def _encode_set_output(action: SetOutput, _config: dict) -> RawEEPMessage:
+def _encode_set_output(instruction: SetOutput, _config: dict) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=0x01, description=_COMMANDS[0x1].name),
     )
-    msg.raw["OV"] = action.output_value
+    msg.raw["OV"] = instruction.output_value
     return msg
 ```
 
 4. Register it in the spec's `encoders`:
 
 ```python
-encoders={Instructable.SET_OUTPUT: _encode_set_output}
+encoders={Action.SET_OUTPUT: _encode_set_output}
 ```
 
 Encoder signature is `(instruction: Instruction, config: dict) -> RawEEPMessage`. The `config` dict contains the device's per-device config (see §10). Use `lambda a, _: _encode_foo(a)` when the encoder doesn't need config.
@@ -454,10 +454,10 @@ EEP_A5_20_01 = EEPSpecification(
 )
 ```
 
-`send_command()` then keeps the command instead of sending it, and the gateway sends it,
+`send_instruction()` then keeps the instruction instead of sending it, and the gateway sends it,
 addressed to the device, as the answer to each of the device's telegrams. An ESP2 module does not
 carry the destination: there the answer goes out unaddressed, which an Eltako FKS-SV takes. The
-answer has to be quick (FKS-SV: about 0.5 s). An encoder whose command has another layout than
+answer has to be quick (FKS-SV: about 0.5 s). An encoder whose telegram has another layout than
 the device's status puts it in a telegram of its own (A5-20-01: telegram 1) and sets
 `message_type.id` to it.
 
@@ -493,11 +493,11 @@ Add a learn telegram trigger entity to any sender-addressed Eltako spec so integ
 
 ```python
 from ...semantics.entity import Entity, EntityCategory
-from ...semantics.instructable import Instructable
+from ...semantics.action import Action
 
 _LEARN_TELEGRAM_ENTITY = Entity(
     id="learn_telegram",
-    actions=frozenset({Instructable.LEARN_TELEGRAM}),
+    actions=frozenset({Action.LEARN_TELEGRAM}),
     category=EntityCategory.CONFIG,
 )
 ```
@@ -513,7 +513,7 @@ gateway.add_device(address, DEVICE_TYPES["ELTAKO/FSB61NP"], name="Living room bl
 result = await gateway.teach_in(address)
 ```
 
-`teach_in()` sends `learn_telegram_payload` as a 4BS ERP1 telegram from the device's registered sender slot and waits for the device's answer (see `acknowledges_teach_in` above and `docs/TEACHIN.md`). No encoder registration is needed in the spec — `learn_telegram_payload` is the sole source of truth. `send_command(address, LearnTelegram())` sends the same telegram without waiting: the gateway detects `Instructable.LEARN_TELEGRAM` and bypasses the normal encoder.
+`teach_in()` sends `learn_telegram_payload` as a 4BS ERP1 telegram from the device's registered sender slot and waits for the device's answer (see `acknowledges_teach_in` above and `docs/TEACHIN.md`). No encoder registration is needed in the spec — `learn_telegram_payload` is the sole source of truth. `send_instruction(address, LearnTelegram())` sends the same telegram without waiting: the gateway detects `Action.LEARN_TELEGRAM` and bypasses the normal encoder.
 
 ### Separate Eltako variant specs
 

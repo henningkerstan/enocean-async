@@ -57,8 +57,8 @@ Learn telegram: DB3=0xFF, DB2=0xF8, DB1=0x0D, DB0=0x80
 """
 
 from ...protocol.erp1.rorg import RORG
+from ...semantics.action import Action
 from ...semantics.entity import Entity, EntityCategory, NumberRange
-from ...semantics.instructable import Instructable
 from ...semantics.instructions.cover import CoverClose, CoverOpen, CoverStop
 from ...semantics.observable import Observable
 from ...semantics.observers.pass_through import pass_through_factory
@@ -71,9 +71,7 @@ from ..profile import EEPDataField, EEPTelegram, SimpleProfileSpecification
 _COVER_ENTITY = Entity(
     id="cover",
     observables=frozenset({Observable.COVER_STATE}),
-    actions=frozenset(
-        {Instructable.COVER_STOP, Instructable.COVER_OPEN, Instructable.COVER_CLOSE}
-    ),
+    actions=frozenset({Action.COVER_STOP, Action.COVER_OPEN, Action.COVER_CLOSE}),
 )
 
 _MAX_TRAVEL_TIME = Entity(
@@ -86,7 +84,7 @@ _MAX_TRAVEL_TIME = Entity(
 
 _LEARN_TELEGRAM_ENTITY = Entity(
     id="learn_telegram",
-    actions=frozenset({Instructable.LEARN_TELEGRAM}),
+    actions=frozenset({Action.LEARN_TELEGRAM}),
     category=EntityCategory.CONFIG,
 )
 
@@ -129,7 +127,7 @@ def _resolve_cover_state(
 # --- Encoders ----------------------------------------------------------------
 
 
-def _encode_cover_stop(_action: CoverStop) -> RawEEPMessage:
+def _encode_cover_stop(_instruction: CoverStop) -> RawEEPMessage:
     """Encode a stop command: DIR=0, no runtime."""
     msg = RawEEPMessage(
         sender=None,
@@ -144,7 +142,7 @@ def _encode_cover_stop(_action: CoverStop) -> RawEEPMessage:
     return msg
 
 
-def _encode_cover_open(_action: CoverOpen, config: dict) -> RawEEPMessage:
+def _encode_cover_open(_instruction: CoverOpen, config: dict) -> RawEEPMessage:
     """Encode an 'open' (up) command with runtime from device config."""
     runtime_s = max(1, min(255, int(config.get("max_travel_time", 60))))
     msg = RawEEPMessage(
@@ -160,7 +158,7 @@ def _encode_cover_open(_action: CoverOpen, config: dict) -> RawEEPMessage:
     return msg
 
 
-def _encode_cover_close(_action: CoverClose, config: dict) -> RawEEPMessage:
+def _encode_cover_close(_instruction: CoverClose, config: dict) -> RawEEPMessage:
     """Encode a 'close' (down) command with runtime from device config."""
     runtime_s = max(1, min(255, int(config.get("max_travel_time", 60))))
     msg = RawEEPMessage(
@@ -236,9 +234,9 @@ EEP_A5_3F_7F_ELTAKO_FSB = SimpleProfileSpecification(
     semantic_resolvers={Observable.COVER_STATE: _resolve_cover_state},
     observers=[pass_through_factory(Observable.COVER_STATE, entity_id="cover")],
     encoders={
-        Instructable.COVER_STOP: lambda a, _: _encode_cover_stop(a),
-        Instructable.COVER_OPEN: _encode_cover_open,
-        Instructable.COVER_CLOSE: _encode_cover_close,
+        Action.COVER_STOP: lambda a, _: _encode_cover_stop(a),
+        Action.COVER_OPEN: _encode_cover_open,
+        Action.COVER_CLOSE: _encode_cover_close,
     },
     entities=[_COVER_ENTITY, _MAX_TRAVEL_TIME, _LEARN_TELEGRAM_ENTITY],
     uses_addressed_sending=False,

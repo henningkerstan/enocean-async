@@ -9,8 +9,8 @@ CMD 5 (Set parameters) differ per type:
   Type 0x02 — 1 channel,  Set parameters not supported
 """
 
+from ...semantics.action import Action
 from ...semantics.entity import EntityCategory, EnumOptions
-from ...semantics.instructable import Instructable
 from ...semantics.instructions.cover import (
     CoverClose,
     CoverOpen,
@@ -86,79 +86,85 @@ _CMD_AT_OFFSET36 = EEPDataField(
 # ---------------------------------------------------------------------------
 
 
-def _encode_set_position_and_angle(action: CoverSetPositionAndAngle) -> RawEEPMessage:
+def _encode_set_position_and_angle(
+    instruction: CoverSetPositionAndAngle,
+) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=1, description="Go to position and angle"),
     )
     # 0–100 %, with 0 = up (open) on the wire, the other way round than the instruction;
     # 127 = "do not change"; 101–126 unused.
-    msg.raw["POS"] = 127 if action.position is None else 100 - action.position
-    msg.raw["ANG"] = 127 if action.angle is None else action.angle
-    msg.raw["REPO"] = action.repositioning_mode
-    msg.raw["LOCK"] = action.lock_mode
-    chn_val = channel_from_entity_id(action.entity_id, default=15)
+    msg.raw["POS"] = 127 if instruction.position is None else 100 - instruction.position
+    msg.raw["ANG"] = 127 if instruction.angle is None else instruction.angle
+    msg.raw["REPO"] = instruction.repositioning_mode
+    msg.raw["LOCK"] = instruction.lock_mode
+    chn_val = channel_from_entity_id(instruction.entity_id, default=15)
     msg.raw["CHN"] = chn_val
     return msg
 
 
-def _encode_stop(action: CoverStop) -> RawEEPMessage:
+def _encode_stop(instruction: CoverStop) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=2, description="Stop"),
     )
-    chn_val = channel_from_entity_id(action.entity_id, default=15)
+    chn_val = channel_from_entity_id(instruction.entity_id, default=15)
     msg.raw["CHN"] = chn_val
     return msg
 
 
-def _encode_open(action: CoverOpen) -> RawEEPMessage:
+def _encode_open(instruction: CoverOpen) -> RawEEPMessage:
     """Open fully: encode as go-to-position 100 % (open), keep current angle."""
     return _encode_set_position_and_angle(
-        CoverSetPositionAndAngle(position=100, angle=None, entity_id=action.entity_id)
+        CoverSetPositionAndAngle(
+            position=100, angle=None, entity_id=instruction.entity_id
+        )
     )
 
 
-def _encode_close(action: CoverClose) -> RawEEPMessage:
+def _encode_close(instruction: CoverClose) -> RawEEPMessage:
     """Close fully: encode as go-to-position 0 % (closed), keep current angle."""
     return _encode_set_position_and_angle(
-        CoverSetPositionAndAngle(position=0, angle=None, entity_id=action.entity_id)
+        CoverSetPositionAndAngle(
+            position=0, angle=None, entity_id=instruction.entity_id
+        )
     )
 
 
 def _encode_query_position_and_angle(
-    action: CoverQueryPositionAndAngle,
+    instruction: CoverQueryPositionAndAngle,
 ) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=3, description="Query position and angle"),
     )
-    chn_val = channel_from_entity_id(action.entity_id, default=15)
+    chn_val = channel_from_entity_id(instruction.entity_id, default=15)
     msg.raw["CHN"] = chn_val
     return msg
 
 
-def _encode_set_parameters(action: CoverSetParameters) -> RawEEPMessage:
+def _encode_set_parameters(instruction: CoverSetParameters) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=5, description="Set parameters"),
     )
-    if action.vertical_run_time_ms is None:
+    if instruction.vertical_run_time_ms is None:
         vert_val = 32767
     else:
-        vert_val = round(action.vertical_run_time_ms / 10)
+        vert_val = round(instruction.vertical_run_time_ms / 10)
     msg.raw["VERT"] = vert_val
 
-    if action.rotation_time_ms is None:
+    if instruction.rotation_time_ms is None:
         rot_val = 255
-    elif action.rotation_time_ms == 0:
+    elif instruction.rotation_time_ms == 0:
         rot_val = 0
     else:
-        rot_val = round(action.rotation_time_ms / 10)
+        rot_val = round(instruction.rotation_time_ms / 10)
     msg.raw["ROT"] = rot_val
 
-    msg.raw["AA"] = action.alarm_action
-    chn_val = channel_from_entity_id(action.entity_id, default=15)
+    msg.raw["AA"] = instruction.alarm_action
+    chn_val = channel_from_entity_id(instruction.entity_id, default=15)
     msg.raw["CHN"] = chn_val
     return msg
 
@@ -317,11 +323,11 @@ _TELEGRAM_SET_PARAMETERS = EEPTelegram(
 
 _COVER_ACTIONS = frozenset(
     {
-        Instructable.COVER_SET_POSITION_AND_ANGLE,
-        Instructable.COVER_STOP,
-        Instructable.COVER_OPEN,
-        Instructable.COVER_CLOSE,
-        Instructable.COVER_QUERY_POSITION_AND_ANGLE,
+        Action.COVER_SET_POSITION_AND_ANGLE,
+        Action.COVER_STOP,
+        Action.COVER_OPEN,
+        Action.COVER_CLOSE,
+        Action.COVER_QUERY_POSITION_AND_ANGLE,
     }
 )
 
@@ -366,7 +372,7 @@ _RESOLVERS = {
 
 def _entities(channels: int, *, supports_set_parameters: bool) -> list[Entity]:
     actions = (
-        _COVER_ACTIONS | {Instructable.COVER_SET_PARAMETERS}
+        _COVER_ACTIONS | {Action.COVER_SET_PARAMETERS}
         if supports_set_parameters
         else _COVER_ACTIONS
     )
@@ -385,7 +391,7 @@ def _entities(channels: int, *, supports_set_parameters: bool) -> list[Entity]:
     result.append(
         Entity(
             id="query_position",
-            actions=frozenset({Instructable.COVER_QUERY_POSITION_AND_ANGLE}),
+            actions=frozenset({Action.COVER_QUERY_POSITION_AND_ANGLE}),
         )
     )
     result.append(
@@ -423,21 +429,19 @@ def _spec(
         4: _TELEGRAM_REPLY,
     }
     encoders = {
-        Instructable.COVER_SET_POSITION_AND_ANGLE: lambda a, _: (
+        Action.COVER_SET_POSITION_AND_ANGLE: lambda a, _: (
             _encode_set_position_and_angle(a)
         ),
-        Instructable.COVER_STOP: lambda a, _: _encode_stop(a),
-        Instructable.COVER_OPEN: lambda a, _: _encode_open(a),
-        Instructable.COVER_CLOSE: lambda a, _: _encode_close(a),
-        Instructable.COVER_QUERY_POSITION_AND_ANGLE: lambda a, _: (
+        Action.COVER_STOP: lambda a, _: _encode_stop(a),
+        Action.COVER_OPEN: lambda a, _: _encode_open(a),
+        Action.COVER_CLOSE: lambda a, _: _encode_close(a),
+        Action.COVER_QUERY_POSITION_AND_ANGLE: lambda a, _: (
             _encode_query_position_and_angle(a)
         ),
     }
     if supports_set_parameters:
         telegrams[5] = _TELEGRAM_SET_PARAMETERS
-        encoders[Instructable.COVER_SET_PARAMETERS] = lambda a, _: (
-            _encode_set_parameters(a)
-        )
+        encoders[Action.COVER_SET_PARAMETERS] = lambda a, _: _encode_set_parameters(a)
 
     return EEPSpecification(
         eep=EEP(f"D2-05-{type_id:02X}"),

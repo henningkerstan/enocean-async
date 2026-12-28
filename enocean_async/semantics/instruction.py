@@ -4,14 +4,14 @@ from dataclasses import dataclass, field
 import math
 from typing import ClassVar
 
-from .instructable import Instructable
+from .action import Action
 
 
 @dataclass
 class Instruction:
     """Base class for all typed device instructions.
 
-    Subclasses must set ``action`` to the ``Instructable`` constant they represent,
+    Subclasses must set ``action`` to the ``Action`` constant they represent,
     plus declare typed fields for every parameter the instruction requires.
     The corresponding EEP encoder receives the Instruction instance directly and translates
     its typed fields into raw EEP field values.
@@ -19,11 +19,11 @@ class Instruction:
     A subclass checks the values of its fields against their documented ranges when it is
     created (in ``__post_init__``, with the ``_check_…`` methods), and raises ``ValueError`` for
     a value outside them. What depends on the device, its profile or its config (e.g. a
-    position that a profile cannot keep) is checked by the encoder, when the command is sent.
+    position that a profile cannot keep) is checked by the encoder, when the instruction is sent.
     """
 
-    action: ClassVar[Instructable]
-    """The Instructable constant this instruction represents. Must be set by each subclass."""
+    action: ClassVar[Action]
+    """The Action constant this instruction represents. Must be set by each subclass."""
 
     entity_id: str = field(default="", kw_only=True)
     """Target entity ID. Encoders use this to determine the target channel or sub-unit."""

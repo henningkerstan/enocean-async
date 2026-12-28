@@ -55,7 +55,7 @@ async def test_fsud_is_taught_in_and_confirms(gateway, module):
     )
     gateway.add_device(SENDER, DEVICE_TYPES["ELTAKO/FSUD"])
 
-    await gateway.send_command(SENDER, LearnTelegram())
+    await gateway.send_instruction(SENDER, LearnTelegram())
     # the RPS confirmation the telegram list gives the dimmers, the FSUD among them: 0x70 on
     module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x70]), SENDER))
     await settle()

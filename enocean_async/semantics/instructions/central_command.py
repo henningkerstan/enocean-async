@@ -1,9 +1,9 @@
-"""Typed commands for A5-38-08 central command — lighting control."""
+"""Typed instructions for A5-38-08 central command — lighting control."""
 
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ..instructable import Instructable
+from ..action import Action
 from ..instruction import Instruction
 
 
@@ -11,7 +11,7 @@ from ..instruction import Instruction
 class CentralSwitch(Instruction):
     """Switch a device on or off, with optional timed and lock control."""
 
-    action: ClassVar[Instructable] = Instructable.CENTRAL_SWITCH
+    action: ClassVar[Action] = Action.CENTRAL_SWITCH
 
     switch_on: bool
     """SW field: True = switch on, False = switch off."""
@@ -35,14 +35,14 @@ class CentralSwitch(Instruction):
 class CentralDimOff(Instruction):
     """Switch a dimmer off via a dim-type telegram (SW=0). Device uses its own ramp speed."""
 
-    action: ClassVar[Instructable] = Instructable.CENTRAL_DIM_OFF
+    action: ClassVar[Action] = Action.CENTRAL_DIM_OFF
 
 
 @dataclass
 class CentralDim(Instruction):
     """Dim a light to a specific value."""
 
-    action: ClassVar[Instructable] = Instructable.CENTRAL_DIM
+    action: ClassVar[Action] = Action.CENTRAL_DIM
 
     dim_value: float
     """Dimming value as a percentage: 0 = off, 100 = full brightness."""

@@ -40,12 +40,12 @@ Instructions are sent to devices using typed `Instruction` subclasses:
 ```python
 from enocean_async import CoverSetPositionAndAngle, CoverStop, SetSwitchOutput
 
-await gateway.send_command(destination=device_address, command=CoverSetPositionAndAngle(position=75))
-await gateway.send_command(destination=device_address, command=CoverStop())
-await gateway.send_command(destination=device_address, command=SetSwitchOutput(output_value=100))
+await gateway.send_instruction(destination=device_address, instruction=CoverSetPositionAndAngle(position=75))
+await gateway.send_instruction(destination=device_address, instruction=CoverStop())
+await gateway.send_instruction(destination=device_address, instruction=SetSwitchOutput(output_value=100))
 ```
 
-`send_command()` raises `ConnectionError` if the gateway is not connected to the module, e.g. while it reconnects; nothing is sent then.
+`send_instruction()` raises `ConnectionError` if the gateway is not connected to the module, e.g. while it reconnects; nothing is sent then.
 
 ### Device management
 ```python
@@ -136,11 +136,11 @@ gateway.stop_learning()
 Supported teach-in methods:
 - **UTE**: automatic bidirectional response; sender address auto-allocated from the base ID pool
 - **4BS with profile**: auto-registered when EEP is supported; bidirectional response always sent
-- **Teaching the gateway in at an actuator**: for Eltako-style sender-addressed actuators, put the actuator into learn mode and call `await gateway.teach_in(address)`. It sends the actuator's learn telegram, a fixed 4BS payload, from the device's sender slot, so that the actuator learns it, and waits for the answer of an Eltako relay or dimmer (`GatewayTeachInResult.ACKNOWLEDGED`, `REJECTED`, `NO_ANSWER`, `SENT` for a device without an answer, or `NOT_SENT` if the module refused to send). `send_command(address, LearnTelegram())` sends the same telegram without waiting for the answer.
+- **Teaching the gateway in at an actuator**: for Eltako-style sender-addressed actuators, put the actuator into learn mode and call `await gateway.teach_in(address)`. It sends the actuator's learn telegram, a fixed 4BS payload, from the device's sender slot, so that the actuator learns it, and waits for the answer of an Eltako relay or dimmer (`GatewayTeachInResult.ACKNOWLEDGED`, `REJECTED`, `NO_ANSWER`, `SENT` for a device without an answer, or `NOT_SENT` if the module refused to send). `send_instruction(address, LearnTelegram())` sends the same telegram without waiting for the answer.
 
 1BS teach-in is intentionally not auto-registered (no EEP information available). The `NewDeviceCallback` fires in all cases.
 
-**Focused learning mode:** pass `for_device=device_address` to `start_learning()` (or send `LearningToggle(for_device=device_address)` with `gateway.gateway_command()`) to restrict the learning window to a single device — useful for re-commissioning a specific device from a device config page without accidentally registering nearby devices.
+**Focused learning mode:** pass `for_device=device_address` to `start_learning()` (or send `LearningToggle(for_device=device_address)` with `gateway.send_gateway_instruction()`) to restrict the learning window to a single device — useful for re-commissioning a specific device from a device config page without accidentally registering nearby devices.
 
 See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/TEACHIN.md) for the full teach-in and teach-out behavior.
 
@@ -167,7 +167,7 @@ Every outbound telegram carries a sender address. The gateway selects it as foll
 | Destination-addressed (`uses_addressed_sending=True`, e.g. D2-01, D2-05) | BaseID+0 (the base ID itself) | Device is addressed by EURID in the destination field; the sender is irrelevant to routing |
 | Sender-addressed (`uses_addressed_sending=False`, e.g. A5-38-08, A5-3F-7F Eltako) | Next free BaseID+n slot (1–127) | Device filters incoming telegrams by the sender address it learned at teach-in time |
 
-The slot is allocated at teach-in time (or at `add_device()` time if `sender=None`) and stored in `device.sender`. The `sender_slot` config entity reflects this as `"0"`–`"127"` or `"eurid"` (not available on ESP2 modules). `"auto"` means no sender has been assigned yet — the first `send_command()` (also of `LearnTelegram()`) that needs one will allocate the next free slot from the pool and backfill `device.sender` and `device.config["sender_slot"]`.
+The slot is allocated at teach-in time (or at `add_device()` time if `sender=None`) and stored in `device.sender`. The `sender_slot` config entity reflects this as `"0"`–`"127"` or `"eurid"` (not available on ESP2 modules). `"auto"` means no sender has been assigned yet — the first `send_instruction()` (also of `LearnTelegram()`) that needs one will allocate the next free slot from the pool and backfill `device.sender` and `device.config["sender_slot"]`.
 
 
 ## ESP2 modules
@@ -277,10 +277,10 @@ Application
 
 ```
 Application
-    │ gateway.send_command(destination, command=SetCoverPosition(position=75))
+    │ gateway.send_instruction(destination, instruction=CoverSetPositionAndAngle(position=75))
     ▼
-Instruction subclass  (typed dataclass with ClassVar[Instructable] action)
-    │ spec.encoders[command.action](command, device.config)
+Instruction subclass  (typed dataclass with ClassVar[Action] action)
+    │ spec.encoders[instruction.action](instruction, device.config)
     ▼
 EEPMessage
   .message_type  ← selects which telegram type to encode

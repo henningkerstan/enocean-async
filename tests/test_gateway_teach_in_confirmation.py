@@ -270,7 +270,7 @@ async def test_a_teach_in_that_cannot_be_sent_waits_no_more(
     gateway.add_device(ACTUATOR, DEVICE_TYPES["ELTAKO/FSR61"], sender=SLOT)
     module.unplug()
 
-    # not connected: refused as by send_command(), and again, not as a teach-in still waiting
+    # not connected: refused as by send_instruction(), and again, not as a teach-in still waiting
     for _ in range(2):
         with pytest.raises(ConnectionError):
             await gateway.teach_in(ACTUATOR)

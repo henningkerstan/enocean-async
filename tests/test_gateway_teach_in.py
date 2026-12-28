@@ -665,7 +665,7 @@ async def test_teach_in_response_echoes_a_manufacturer_id_that_is_not_listed(
     assert manufacturer_id_of(module.sent_telegrams[0]) == UNLISTED_MANUFACTURER_ID
 
 
-# --- the learning toggle (gateway_command) and the learning sender options -------------------
+# --- the learning toggle (send_gateway_instruction) and the learning sender options -------------------
 
 
 async def test_learning_toggle_stops_and_starts_learning(
@@ -676,14 +676,14 @@ async def test_learning_toggle_stops_and_starts_learning(
     learning_gateway.add_observation_callback(observations.append)
     learning_gateway.set_gateway_config("learning_timeout", "60")
 
-    await learning_gateway.gateway_command(
+    await learning_gateway.send_gateway_instruction(
         LearningToggle()
     )  # the fixture's session: stop
     module.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
     await settle()
     assert taught_in == []
 
-    await learning_gateway.gateway_command(LearningToggle())  # start
+    await learning_gateway.send_gateway_instruction(LearningToggle())  # start
     module.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
     await settle()
     assert taught_in == [(SENSOR, EEP("A5-02-05"))]
@@ -707,7 +707,7 @@ async def test_learning_toggle_answers_from_the_configured_sender(
 ):
     learning_gateway.stop_learning()
     learning_gateway.set_gateway_config("learning_sender", config)
-    await learning_gateway.gateway_command(LearningToggle())
+    await learning_gateway.send_gateway_instruction(LearningToggle())
 
     module.receive(ute_teach_in_query(EEP("D2-01-12")))
     await settle()
@@ -720,7 +720,7 @@ async def test_learning_toggle_for_one_device_ignores_the_others(
     module, learning_gateway, taught_in
 ):
     learning_gateway.stop_learning()
-    await learning_gateway.gateway_command(
+    await learning_gateway.send_gateway_instruction(
         LearningToggle(for_device=EURID("01:23:45:69"))
     )
 
@@ -734,12 +734,12 @@ async def test_gateway_command_other_than_the_learning_toggle_is_refused(
     learning_gateway,
 ):
     with pytest.raises(ValueError):
-        await learning_gateway.gateway_command(CentralDimOff())
+        await learning_gateway.send_gateway_instruction(CentralDimOff())
 
 
 async def test_learning_toggle_before_start_raises(module):
     with pytest.raises(RuntimeError):
-        await Gateway("/dev/null").gateway_command(LearningToggle())
+        await Gateway("/dev/null").send_gateway_instruction(LearningToggle())
 
 
 def test_learning_sender_options_before_start_offer_auto_only():

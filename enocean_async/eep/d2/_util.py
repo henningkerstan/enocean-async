@@ -2,7 +2,7 @@
 
 
 def channel_from_entity_id(entity_id: str, *, default: int) -> int:
-    """Resolve an action's entity_id of the form ``"ch<N>_<suffix>"`` (1-indexed)
+    """Resolve an instruction's entity_id of the form ``"ch<N>_<suffix>"`` (1-indexed)
     to a 0-indexed channel value.
 
     Returns ``default`` for anything else: a device's shared

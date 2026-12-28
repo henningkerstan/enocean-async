@@ -27,13 +27,13 @@ from enocean_async import (
     EEP,
     EEP_SPECIFICATIONS,
     EURID,
+    Action,
     BaseAddress,
     CentralDim,
     CentralDimOff,
     CentralSwitch,
     Entity,
     Gateway,
-    Instructable,
     LearnTelegram,
     Observable,
     Observation,
@@ -291,7 +291,7 @@ def test_d2_01_01_fields() -> None:
         ("enocean_async", "Entity"),  # __init__.py, sensor.py
         ("enocean_async", "Observable"),  # const.py, all platforms
         ("enocean_async", "Observation"),  # __init__.py, all platforms
-        ("enocean_async", "Instructable"),  # const.py, config_flow.py, switch.py
+        ("enocean_async", "Action"),
         ("enocean_async", "Instruction"),  # entity.py
         ("enocean_async", "LearnTelegram"),  # button.py, config_flow.py
         ("enocean_async", "CentralDim"),  # light.py
@@ -554,24 +554,24 @@ async def test_is_connected(module: FakeESP3Module) -> None:
 
 
 @pytest.mark.parametrize(
-    ("command", "action"),
+    ("instruction", "action"),
     [
-        (CentralDim(dim_value=50, entity_id="light"), Instructable.CENTRAL_DIM),
-        (CentralDimOff(entity_id="light"), Instructable.CENTRAL_DIM_OFF),
+        (CentralDim(dim_value=50, entity_id="light"), Action.CENTRAL_DIM),
+        (CentralDimOff(entity_id="light"), Action.CENTRAL_DIM_OFF),
         (
             CentralSwitch(switch_on=True, entity_id="switch"),
-            Instructable.CENTRAL_SWITCH,
+            Action.CENTRAL_SWITCH,
         ),
         (
             SetSwitchOutput(output_value=100, entity_id="ch1_switch"),
-            Instructable.SET_SWITCH_OUTPUT,
+            Action.SET_SWITCH_OUTPUT,
         ),
-        (LearnTelegram(), Instructable.LEARN_TELEGRAM),
+        (LearnTelegram(), Action.LEARN_TELEGRAM),
     ],
 )
-def test_commands(command, action: Instructable) -> None:
-    """The platforms build commands with these arguments; entity.py logs their action."""
-    assert command.action is action
+def test_instructions(instruction, action: Action) -> None:
+    """The platforms build instructions with these arguments; entity.py logs their action."""
+    assert instruction.action is action
 
 
 @pytest.mark.parametrize(
@@ -590,7 +590,7 @@ async def test_send_command_result(
         DEVICE, DEVICE_TYPES["ELTAKO/FSR61"], sender=BaseAddress(int(BASE_ID) + 5)
     )
 
-    result = await gateway.send_command(DEVICE, LearnTelegram())
+    result = await gateway.send_instruction(DEVICE, LearnTelegram())
 
     assert result.response is not None
     assert (result.response.return_code is ResponseCode.OK) is taken
@@ -601,4 +601,46 @@ async def test_send_command_to_an_unknown_device_raises_value_error(
 ) -> None:
     """entity.py catches ValueError and ConnectionError."""
     with pytest.raises(ValueError):
-        await gateway.send_command(DEVICE, LearnTelegram())
+        await gateway.send_instruction(DEVICE, LearnTelegram())
+
+
+# --- old names, which the branch still uses
+
+
+def test_instructable_is_the_old_name_of_action() -> None:
+    """const.py, config_flow.py and switch.py import it."""
+    with pytest.warns(DeprecationWarning, match="use Action"):
+        assert importlib.import_module("enocean_async").Instructable is Action
+
+
+def test_unknown_name_in_the_package() -> None:
+    """Only the old names are looked up."""
+    with pytest.raises(AttributeError, match="no attribute 'Unknown'"):
+        _ = importlib.import_module("enocean_async").Unknown
+
+
+async def test_send_command_is_the_old_name_of_send_instruction(
+    gateway: Gateway, module: FakeESP3Module
+) -> None:
+    """entity.py calls it with positional arguments, others may name them."""
+    sender = BaseAddress(int(BASE_ID) + 5)
+    gateway.add_device(DEVICE, DEVICE_TYPES["ELTAKO/FSR61"])
+    with pytest.warns(DeprecationWarning, match="use send_instruction"):
+        first = await gateway.send_command(DEVICE, LearnTelegram())
+    with pytest.warns(DeprecationWarning, match="use send_instruction"):
+        second = await gateway.send_command(
+            destination=DEVICE, command=LearnTelegram(), sender=sender
+        )
+    assert first.confirmed
+    assert second.confirmed
+    assert module.sent_telegrams[-1].sender == sender
+
+
+async def test_gateway_command_is_the_old_name_of_send_gateway_instruction(
+    gateway: Gateway,
+) -> None:
+    with (
+        pytest.warns(DeprecationWarning, match="use send_gateway_instruction"),
+        pytest.raises(ValueError, match="not supported"),
+    ):
+        await gateway.gateway_command(LearnTelegram())

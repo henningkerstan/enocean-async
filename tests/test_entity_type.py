@@ -7,21 +7,21 @@ ValueKind on Observable:
 - ENUM members carry ValueKind.ENUM
 
 Entity.entity_type:
-- Instructable.DIM → DIMMER
-- Instructable.SET_FAN_SPEED → FAN
-- Instructable.SET_SWITCH_OUTPUT or CENTRAL_SWITCH → SWITCH
-- Cover instructables → COVER
+- Action.DIM → DIMMER
+- Action.SET_FAN_SPEED → FAN
+- Action.SET_SWITCH_OUTPUT or CENTRAL_SWITCH → SWITCH
+- Cover actions → COVER
 - Observable.BUTTON_EVENT → EVENT
 - Metadata observables only → METADATA
 - Any BINARY-kind observable, no actions → BINARY
 - Scalar/enum observables, no actions → SENSOR
-- Priority: instructables beat observable kind
+- Priority: actions beat observable kind
 """
 
 from enocean_async import EEP
 from enocean_async.eep import EEP_SPECIFICATIONS
+from enocean_async.semantics.action import Action
 from enocean_async.semantics.entity import Entity, EntityType
-from enocean_async.semantics.instructable import Instructable
 from enocean_async.semantics.observable import Observable
 from enocean_async.semantics.value_kind import ValueKind
 
@@ -98,18 +98,18 @@ class TestObservableKind:
 
 
 # ---------------------------------------------------------------------------
-# Entity.entity_type — instructable-driven types
+# Entity.entity_type — action-driven types
 # ---------------------------------------------------------------------------
 
 
 class TestEntityTypeActuators:
-    """Instructable presence determines actuator entity type."""
+    """Action presence determines actuator entity type."""
 
     def test_dim_gives_dimmer(self):
         e = Entity(
             id="light",
             observables=frozenset(),
-            actions=frozenset({Instructable.CENTRAL_DIM}),
+            actions=frozenset({Action.CENTRAL_DIM}),
         )
         assert e.entity_type == EntityType.DIMMER
 
@@ -117,7 +117,7 @@ class TestEntityTypeActuators:
         e = Entity(
             id="fan",
             observables=frozenset(),
-            actions=frozenset({Instructable.SET_FAN_SPEED}),
+            actions=frozenset({Action.SET_FAN_SPEED}),
         )
         assert e.entity_type == EntityType.FAN
 
@@ -125,7 +125,7 @@ class TestEntityTypeActuators:
         e = Entity(
             id="relay",
             observables=frozenset({Observable.SWITCH_STATE}),
-            actions=frozenset({Instructable.SET_SWITCH_OUTPUT}),
+            actions=frozenset({Action.SET_SWITCH_OUTPUT}),
         )
         assert e.entity_type == EntityType.SWITCH
 
@@ -133,7 +133,7 @@ class TestEntityTypeActuators:
         e = Entity(
             id="switch",
             observables=frozenset({Observable.SWITCH_STATE}),
-            actions=frozenset({Instructable.CENTRAL_SWITCH}),
+            actions=frozenset({Action.CENTRAL_SWITCH}),
         )
         assert e.entity_type == EntityType.SWITCH
 
@@ -141,7 +141,7 @@ class TestEntityTypeActuators:
         e = Entity(
             id="light",
             observables=frozenset({Observable.OUTPUT_VALUE}),
-            actions=frozenset({Instructable.CENTRAL_DIM, Instructable.CENTRAL_SWITCH}),
+            actions=frozenset({Action.CENTRAL_DIM, Action.CENTRAL_SWITCH}),
         )
         assert e.entity_type == EntityType.DIMMER
 
@@ -151,7 +151,7 @@ class TestEntityTypeActuators:
         }
         assert entities["switch"].entity_type == EntityType.SWITCH
 
-    def test_cover_instructables_give_cover(self):
+    def test_cover_actions_give_cover(self):
         e = Entity(
             id="cover",
             observables=frozenset(
@@ -159,20 +159,20 @@ class TestEntityTypeActuators:
             ),
             actions=frozenset(
                 {
-                    Instructable.COVER_SET_POSITION_AND_ANGLE,
-                    Instructable.COVER_STOP,
-                    Instructable.COVER_QUERY_POSITION_AND_ANGLE,
+                    Action.COVER_SET_POSITION_AND_ANGLE,
+                    Action.COVER_STOP,
+                    Action.COVER_QUERY_POSITION_AND_ANGLE,
                 }
             ),
         )
         assert e.entity_type == EntityType.COVER
 
     def test_stop_cover_alone_gives_cover(self):
-        # Any cover instructable triggers COVER, not just the full set.
+        # Any cover action triggers COVER, not just the full set.
         e = Entity(
             id="cover",
             observables=frozenset(),
-            actions=frozenset({Instructable.COVER_STOP}),
+            actions=frozenset({Action.COVER_STOP}),
         )
         assert e.entity_type == EntityType.COVER
 
@@ -237,18 +237,18 @@ class TestEntityTypeObservables:
 
 
 # ---------------------------------------------------------------------------
-# Priority: instructable beats observable kind
+# Priority: action beats observable kind
 # ---------------------------------------------------------------------------
 
 
 class TestEntityTypePriority:
-    """Instructable-based classification takes precedence over observable kind."""
+    """Action-based classification takes precedence over observable kind."""
 
     def test_switch_state_with_set_switch_output_gives_switch_not_binary(self):
         e = Entity(
             id="relay",
             observables=frozenset({Observable.SWITCH_STATE}),
-            actions=frozenset({Instructable.SET_SWITCH_OUTPUT}),
+            actions=frozenset({Action.SET_SWITCH_OUTPUT}),
         )
         assert e.entity_type == EntityType.SWITCH
         assert e.entity_type != EntityType.BINARY

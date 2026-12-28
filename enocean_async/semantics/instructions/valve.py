@@ -1,9 +1,9 @@
-"""Typed commands for valve actuators (A5-20-01)."""
+"""Typed instructions for valve actuators (A5-20-01)."""
 
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ..instructable import Instructable
+from ..action import Action
 from ..instruction import Instruction
 
 
@@ -12,10 +12,10 @@ class SetValvePosition(Instruction):
     """Set the position of a valve actuator.
 
     A battery powered actuator listens only right after it has sent a telegram; the gateway
-    therefore keeps the command and sends it as the answer to the actuator's next telegram.
+    therefore keeps the instruction and sends it as the answer to the actuator's next telegram.
     """
 
-    action: ClassVar[Instructable] = Instructable.SET_VALVE_POSITION
+    action: ClassVar[Action] = Action.SET_VALVE_POSITION
 
     position: int
     """Valve position in %: 0 = closed, 100 = fully open."""
@@ -36,12 +36,12 @@ class SetValveSetpoint(Instruction):
     """Give a valve actuator a temperature set point; it then regulates the room itself.
 
     The actuator needs the room temperature with it: it compares the two, and keeps regulating
-    against the last room temperature it got. Send the command again when the room temperature
-    changes. As with ``SetValvePosition``, the gateway sends the command as the answer to the
+    against the last room temperature it got. Send the instruction again when the room temperature
+    changes. As with ``SetValvePosition``, the gateway sends the instruction as the answer to the
     actuator's next telegram.
     """
 
-    action: ClassVar[Instructable] = Instructable.SET_VALVE_SETPOINT
+    action: ClassVar[Action] = Action.SET_VALVE_SETPOINT
 
     setpoint: float
     """Set point in °C, 0 to 40."""
@@ -67,14 +67,14 @@ class SetValveService(Instruction):
     """Put a valve actuator into service mode, and let it do one of its service runs.
 
     In service mode the actuator does not regulate itself; it goes to ``position``, unless a run
-    to the mounting position or to 0 % is asked for. A command without service mode ends it
-    (seen with ``SetValvePosition``). As the other valve commands, it is sent as the answer to
-    each of the actuator's telegrams until another command replaces it, so a run asked for here
+    to the mounting position or to 0 % is asked for. An instruction without service mode ends it
+    (seen with ``SetValvePosition``). As the other valve instructions, it is sent as the answer to
+    each of the actuator's telegrams until another instruction replaces it, so a run asked for here
     is asked for again and again; follow it with ``SetValvePosition`` once it is done. Whether
     the actuator then starts a run again is not known.
     """
 
-    action: ClassVar[Instructable] = Instructable.SET_VALVE_SERVICE
+    action: ClassVar[Action] = Action.SET_VALVE_SERVICE
 
     position: int
     """Valve position in % to go to in service mode; ignored with ``mounting_position`` or

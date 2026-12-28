@@ -10,8 +10,8 @@ import pytest
 
 from enocean_async import EEP, EURID, DeviceType, Gateway
 from enocean_async.eep import EEP_SPECIFICATIONS
+from enocean_async.semantics.action import Action
 from enocean_async.semantics.entity import EntityType
-from enocean_async.semantics.instructable import Instructable
 from enocean_async.semantics.instruction import Instruction
 from enocean_async.semantics.instructions.central_command import (
     CentralDim,
@@ -40,12 +40,12 @@ async def sent(
     gateway: Gateway,
     module: FakeESP3Module,
     eep: str,
-    command: Instruction,
+    instruction: Instruction,
     config: dict | None = None,
 ) -> str:
-    """The data bytes of the telegram the gateway sends for a command, as hex."""
+    """The data bytes of the telegram the gateway sends for a instruction, as hex."""
     gateway.add_device(DEVICE, DeviceType.generic(EEP(eep)), config=config)
-    await gateway.send_command(DEVICE, command)
+    await gateway.send_instruction(DEVICE, instruction)
     return module.sent_telegrams[-1].telegram_data.hex(" ")
 
 
@@ -54,7 +54,7 @@ async def sent(
 
 
 @pytest.mark.parametrize(
-    ("command", "expected"),
+    ("instruction", "expected"),
     [
         (CentralSwitch(switch_on=True), "01 00 00 09"),
         (CentralSwitch(switch_on=False), "01 00 00 08"),
@@ -64,8 +64,8 @@ async def sent(
         ),
     ],
 )
-async def test_a5_38_08_switching(gateway, module, command, expected):
-    assert await sent(gateway, module, "A5-38-08", command) == expected
+async def test_a5_38_08_switching(gateway, module, instruction, expected):
+    assert await sent(gateway, module, "A5-38-08", instruction) == expected
 
 
 # --- A5-38-08 central command: dimming (command 2) -----------------------------------------
@@ -74,7 +74,7 @@ async def test_a5_38_08_switching(gateway, module, command, expected):
 
 
 @pytest.mark.parametrize(
-    ("command", "config", "expected"),
+    ("instruction", "config", "expected"),
     [
         pytest.param(CentralDim(dim_value=50), None, "02 32 00 0d", id="relative"),
         pytest.param(
@@ -106,8 +106,8 @@ async def test_a5_38_08_switching(gateway, module, command, expected):
         ),
     ],
 )
-async def test_a5_38_08_dimming(gateway, module, command, config, expected):
-    assert await sent(gateway, module, "A5-38-08", command, config) == expected
+async def test_a5_38_08_dimming(gateway, module, instruction, config, expected):
+    assert await sent(gateway, module, "A5-38-08", instruction, config) == expected
 
 
 # --- A5-38-08 central command: blinds (command 7) ------------------------------------------
@@ -116,7 +116,7 @@ async def test_a5_38_08_dimming(gateway, module, command, config, expected):
 
 
 @pytest.mark.parametrize(
-    ("command", "expected"),
+    ("instruction", "expected"),
     [
         (CoverStop(), "07 00 00 18"),
         (CoverOpen(), "07 00 00 28"),
@@ -126,9 +126,9 @@ async def test_a5_38_08_dimming(gateway, module, command, config, expected):
         (CoverSetPositionAndAngle(position=60, angle=50), "07 28 16 4a"),
     ],
 )
-async def test_a5_38_08_blinds(gateway, module, command, expected):
+async def test_a5_38_08_blinds(gateway, module, instruction, expected):
     """A command to one actuator asks for its new status (SSF=0), so the position is reported."""
-    assert await sent(gateway, module, "A5-38-08", command) == expected
+    assert await sent(gateway, module, "A5-38-08", instruction) == expected
 
 
 @pytest.mark.parametrize(
@@ -145,18 +145,24 @@ async def test_a5_38_08_blinds(gateway, module, command, expected):
 async def test_a5_38_08_blinds_angle_in_the_configured_range(
     gateway, module, start, end, angle, p2
 ):
-    command = CoverSetPositionAndAngle(position=60, angle=angle)
+    instruction = CoverSetPositionAndAngle(position=60, angle=angle)
     config = {"start_angle": start, "end_angle": end}
 
-    assert await sent(gateway, module, "A5-38-08", command, config) == f"07 28 {p2} 4a"
+    assert (
+        await sent(gateway, module, "A5-38-08", instruction, config) == f"07 28 {p2} 4a"
+    )
 
 
 async def test_a5_38_08_blinds_angle_without_a_scale_is_refused(gateway, module):
-    command = CoverSetPositionAndAngle(position=60, angle=50)
+    instruction = CoverSetPositionAndAngle(position=60, angle=50)
 
     with pytest.raises(ValueError, match="start_angle and end_angle"):
         await sent(
-            gateway, module, "A5-38-08", command, {"start_angle": 30, "end_angle": 30}
+            gateway,
+            module,
+            "A5-38-08",
+            instruction,
+            {"start_angle": 30, "end_angle": 30},
         )
     assert module.sent_telegrams == []
 
@@ -174,7 +180,7 @@ async def test_a5_38_08_blinds_without_a_position_is_refused(gateway, module):
 
 
 @pytest.mark.parametrize(
-    ("command", "config", "expected"),
+    ("instruction", "config", "expected"),
     [
         pytest.param(CentralDim(dim_value=50), None, "02 32 01 09", id="on_50"),
         pytest.param(
@@ -192,12 +198,14 @@ async def test_a5_38_08_blinds_without_a_position_is_refused(gateway, module):
         ),
     ],
 )
-async def test_eltako_dimmer(gateway, module, command, config, expected):
-    assert await sent(gateway, module, "A5-38-08.ELTAKO", command, config) == expected
+async def test_eltako_dimmer(gateway, module, instruction, config, expected):
+    assert (
+        await sent(gateway, module, "A5-38-08.ELTAKO", instruction, config) == expected
+    )
 
 
 @pytest.mark.parametrize(
-    ("eep", "command", "expected"),
+    ("eep", "instruction", "expected"),
     [
         # Eltako FSR switching actuators: central command switching, as A5-38-08 command 1
         ("A5-38-08.ELTAKO.FSR", CentralSwitch(switch_on=True), "01 00 00 09"),
@@ -210,8 +218,8 @@ async def test_eltako_dimmer(gateway, module, command, config, expected):
         ("A5-38-08.ELTAKO.FSUD", CentralSwitch(switch_on=False), "01 00 00 08"),
     ],
 )
-async def test_eltako_switch_and_fsud(gateway, module, eep, command, expected):
-    assert await sent(gateway, module, eep, command) == expected
+async def test_eltako_switch_and_fsud(gateway, module, eep, instruction, expected):
+    assert await sent(gateway, module, eep, instruction) == expected
 
 
 # --- Eltako roller shutters (A5-3F-7F.ELTAKO.FSB) -------------------------------------------
@@ -219,7 +227,7 @@ async def test_eltako_switch_and_fsud(gateway, module, eep, command, expected):
 
 
 @pytest.mark.parametrize(
-    ("command", "config", "expected"),
+    ("instruction", "config", "expected"),
     [
         pytest.param(CoverOpen(), None, "00 3c 01 08", id="open_60s"),
         pytest.param(CoverClose(), None, "00 3c 02 08", id="close_60s"),
@@ -229,9 +237,10 @@ async def test_eltako_switch_and_fsud(gateway, module, eep, command, expected):
         pytest.param(CoverStop(), None, "00 00 00 08", id="stop"),
     ],
 )
-async def test_eltako_fsb(gateway, module, command, config, expected):
+async def test_eltako_fsb(gateway, module, instruction, config, expected):
     assert (
-        await sent(gateway, module, "A5-3F-7F.ELTAKO.FSB", command, config) == expected
+        await sent(gateway, module, "A5-3F-7F.ELTAKO.FSB", instruction, config)
+        == expected
     )
 
 
@@ -240,7 +249,7 @@ async def test_eltako_fsb(gateway, module, command, config, expected):
 
 
 @pytest.mark.parametrize(
-    ("command", "expected"),
+    ("instruction", "expected"),
     [
         (CoverOpen(), "00 7f 00 f1"),
         (CoverClose(), "64 7f 00 f1"),
@@ -255,8 +264,8 @@ async def test_eltako_fsb(gateway, module, command, config, expected):
         ),
     ],
 )
-async def test_d2_05(gateway, module, command, expected):
-    assert await sent(gateway, module, "D2-05-00", command) == expected
+async def test_d2_05(gateway, module, instruction, expected):
+    assert await sent(gateway, module, "D2-05-00", instruction) == expected
 
 
 # --- D2-01 switching and dimming actuators -----------------------------------------------------
@@ -265,7 +274,7 @@ async def test_d2_05(gateway, module, command, expected):
 
 
 @pytest.mark.parametrize(
-    ("command", "expected"),
+    ("instruction", "expected"),
     [
         (SetSwitchOutput(output_value=100), "01 1e 64"),
         (SetSwitchOutput(output_value=0), "01 1e 00"),
@@ -275,20 +284,20 @@ async def test_d2_05(gateway, module, command, expected):
         (QueryActuatorStatus(), "03 1e"),
     ],
 )
-async def test_d2_01(gateway, module, command, expected):
-    assert await sent(gateway, module, "D2-01-12", command) == expected
+async def test_d2_01(gateway, module, instruction, expected):
+    assert await sent(gateway, module, "D2-01-12", instruction) == expected
 
 
 @pytest.mark.parametrize(
-    ("command", "expected"),
+    ("instruction", "expected"),
     [
         (QueryActuatorMeasurement(), "06 1e"),
         (QueryActuatorMeasurement(query_power=True), "06 3e"),
     ],
 )
-async def test_d2_01_measurement_query(gateway, module, command, expected):
+async def test_d2_01_measurement_query(gateway, module, instruction, expected):
     # D2-01-0B: one channel, with metering
-    assert await sent(gateway, module, "D2-01-0B", command) == expected
+    assert await sent(gateway, module, "D2-01-0B", instruction) == expected
 
 
 async def test_command_to_a_channel_of_the_device_is_sent(gateway, module):
@@ -317,7 +326,7 @@ async def test_command_to_an_entity_the_product_does_not_have_is_refused(
     )
 
     with pytest.raises(ValueError, match="has no entity 'ch2_switch'"):
-        await gateway.send_command(
+        await gateway.send_instruction(
             DEVICE, SetSwitchOutput(output_value=100, entity_id="ch2_switch")
         )
 
@@ -325,7 +334,7 @@ async def test_command_to_an_entity_the_product_does_not_have_is_refused(
 
 
 @pytest.mark.parametrize(
-    ("eep", "command", "message"),
+    ("eep", "instruction", "message"),
     [
         pytest.param(
             "D2-01-12",
@@ -360,12 +369,12 @@ async def test_command_to_an_entity_the_product_does_not_have_is_refused(
     ],
 )
 async def test_command_to_no_entity_that_takes_it_is_refused(
-    gateway, module, eep, command, message
+    gateway, module, eep, instruction, message
 ):
     gateway.add_device(DEVICE, DeviceType.generic(EEP(eep)))
 
     with pytest.raises(ValueError, match=message):
-        await gateway.send_command(DEVICE, command)
+        await gateway.send_instruction(DEVICE, instruction)
 
     assert module.sent_telegrams == []
 
@@ -411,15 +420,15 @@ async def test_d2_01_is_sent_to_the_device(gateway, module):
 
 
 @pytest.mark.parametrize(
-    ("command", "expected"),
+    ("instruction", "expected"),
     [
         # room size and its reference: 3 and 15 = no change
         (SetFanSpeed(fan_speed=50), "00 3f 00 32"),
         (SetFanSpeed(fan_speed=253, room_size_reference=0, room_size=2), "00 02 00 fd"),
     ],
 )
-async def test_d2_20_02(gateway, module, command, expected):
-    assert await sent(gateway, module, "D2-20-02", command) == expected
+async def test_d2_20_02(gateway, module, instruction, expected):
+    assert await sent(gateway, module, "D2-20-02", instruction) == expected
 
 
 async def test_d2_01_dimmer_is_dimmed_through_its_light(gateway, module):
@@ -447,4 +456,4 @@ def test_d2_01_output_is_a_light_or_a_switch(eep, entity, entity_type):
     entities = {e.id: e for e in EEP_SPECIFICATIONS[EEP(eep)].entities}
 
     assert entities[entity].entity_type is entity_type
-    assert Instructable.SET_SWITCH_OUTPUT in entities[entity].actions
+    assert Action.SET_SWITCH_OUTPUT in entities[entity].actions

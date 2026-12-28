@@ -15,7 +15,7 @@ The same valve took answers sent up to about 0.5 s after its telegram, not those
 in service mode it went to the position in DB3, unless VO (mounting position) or VC (0 %) was set.
 """
 
-from ...semantics.instructable import Instructable
+from ...semantics.action import Action
 from ...semantics.instructions.valve import (
     SetValvePosition,
     SetValveService,
@@ -159,36 +159,40 @@ _COMMAND_FIELDS = [
 
 # the instructions check their values (position 0–100 %, temperatures 0–40 °C, the flags)
 def _encode_set_valve_position(
-    action: SetValvePosition, _config: dict
+    instruction: SetValvePosition, _config: dict
 ) -> RawEEPMessage:
     # set point selection 0: the value in DB3 is a valve position
-    return _command(action.position, room=0, bits={"SPS": 0, **_options(action)})
-
-
-def _encode_set_valve_setpoint(
-    action: SetValveSetpoint, _config: dict
-) -> RawEEPMessage:
-    # set point selection 1: DB3 is a set point; DB2 the room temperature, inverted
     return _command(
-        round(action.setpoint / _MAX_TEMPERATURE * 255),
-        room=255 - round(action.room_temperature / _MAX_TEMPERATURE * 255),
-        bits={"SPS": 1, **_options(action)},
+        instruction.position, room=0, bits={"SPS": 0, **_options(instruction)}
     )
 
 
-def _encode_set_valve_service(action: SetValveService, _config: dict) -> RawEEPMessage:
+def _encode_set_valve_setpoint(
+    instruction: SetValveSetpoint, _config: dict
+) -> RawEEPMessage:
+    # set point selection 1: DB3 is a set point; DB2 the room temperature, inverted
+    return _command(
+        round(instruction.setpoint / _MAX_TEMPERATURE * 255),
+        room=255 - round(instruction.room_temperature / _MAX_TEMPERATURE * 255),
+        bits={"SPS": 1, **_options(instruction)},
+    )
+
+
+def _encode_set_valve_service(
+    instruction: SetValveService, _config: dict
+) -> RawEEPMessage:
     bits = {
         "RCU": 1,
-        "VO": int(action.mounting_position),
-        "VC": int(action.close),
-        "RIN": int(action.run_init),
+        "VO": int(instruction.mounting_position),
+        "VC": int(instruction.close),
+        "RIN": int(instruction.run_init),
     }
     # in service mode the actuator goes to the position in DB3, unless VO or VC is set
-    return _command(action.position, room=0, bits=bits)
+    return _command(instruction.position, room=0, bits=bits)
 
 
-def _options(action: SetValvePosition | SetValveSetpoint) -> dict[str, int]:
-    return {"SB": int(action.summer_mode), "SPN": int(action.inverted)}
+def _options(instruction: SetValvePosition | SetValveSetpoint) -> dict[str, int]:
+    return {"SB": int(instruction.summer_mode), "SPN": int(instruction.inverted)}
 
 
 def _command(sp: int, room: int, bits: dict[str, int]) -> RawEEPMessage:
@@ -215,22 +219,22 @@ EEP_A5_20_01 = EEPSpecification(
         pass_through_factory(Observable.TEMPERATURE),
     ],
     encoders={
-        Instructable.SET_VALVE_POSITION: _encode_set_valve_position,
-        Instructable.SET_VALVE_SETPOINT: _encode_set_valve_setpoint,
-        Instructable.SET_VALVE_SERVICE: _encode_set_valve_service,
+        Action.SET_VALVE_POSITION: _encode_set_valve_position,
+        Action.SET_VALVE_SETPOINT: _encode_set_valve_setpoint,
+        Action.SET_VALVE_SERVICE: _encode_set_valve_service,
     },
     entities=[
         Entity(
             id="valve",
             observables=frozenset({Observable.VALVE_POSITION}),
-            actions=frozenset({Instructable.SET_VALVE_POSITION}),
+            actions=frozenset({Action.SET_VALVE_POSITION}),
         ),
         Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
         # the actuator regulates the room itself against the room temperature it is sent;
         # "temperature" is the actuator's own sensor, near the radiator
-        Entity(id="climate", actions=frozenset({Instructable.SET_VALVE_SETPOINT})),
+        Entity(id="climate", actions=frozenset({Action.SET_VALVE_SETPOINT})),
         # service runs: mounting position, close, initialisation
-        Entity(id="valve_service", actions=frozenset({Instructable.SET_VALVE_SERVICE})),
+        Entity(id="valve_service", actions=frozenset({Action.SET_VALVE_SERVICE})),
     ],
     uses_addressed_sending=False,
     listens_only_after_sending=True,

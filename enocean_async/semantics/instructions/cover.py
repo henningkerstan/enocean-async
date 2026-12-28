@@ -1,9 +1,9 @@
-"""Typed commands for cover / blind / shutter control."""
+"""Typed instructions for cover / blind / shutter control."""
 
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ..instructable import Instructable
+from ..action import Action
 from ..instruction import Instruction
 
 
@@ -15,13 +15,13 @@ class CoverSetPositionAndAngle(Instruction):
     ``Observable.ANGLE`` report them. Pass ``None`` to leave the current value unchanged.
     """
 
-    action: ClassVar[Instructable] = Instructable.COVER_SET_POSITION_AND_ANGLE
+    action: ClassVar[Action] = Action.COVER_SET_POSITION_AND_ANGLE
 
     position: int | None = None
     """Vertical position in percent, 0 = closed, 100 = fully open (as Home Assistant counts),
     or None to keep the current position.
 
-    A5-38-08 cannot keep the position: a command without one raises ValueError."""
+    A5-38-08 cannot keep the position: an instruction without one raises ValueError."""
 
     angle: int | None = None
     """Rotation angle in percent (0–100), as the device counts it, or None to keep the current angle.
@@ -45,28 +45,28 @@ class CoverSetPositionAndAngle(Instruction):
 class CoverStop(Instruction):
     """Stop cover movement immediately."""
 
-    action: ClassVar[Instructable] = Instructable.COVER_STOP
+    action: ClassVar[Action] = Action.COVER_STOP
 
 
 @dataclass
 class CoverQueryPositionAndAngle(Instruction):
     """Request the current position and angle from a cover actuator."""
 
-    action: ClassVar[Instructable] = Instructable.COVER_QUERY_POSITION_AND_ANGLE
+    action: ClassVar[Action] = Action.COVER_QUERY_POSITION_AND_ANGLE
 
 
 @dataclass
 class CoverOpen(Instruction):
     """Open the cover/shutter fully."""
 
-    action: ClassVar[Instructable] = Instructable.COVER_OPEN
+    action: ClassVar[Action] = Action.COVER_OPEN
 
 
 @dataclass
 class CoverClose(Instruction):
     """Close the cover/shutter fully."""
 
-    action: ClassVar[Instructable] = Instructable.COVER_CLOSE
+    action: ClassVar[Action] = Action.COVER_CLOSE
 
 
 @dataclass
@@ -76,7 +76,7 @@ class CoverSetParameters(Instruction):
     Only supported by D2-05 types 0x00 and 0x01.
     """
 
-    action: ClassVar[Instructable] = Instructable.COVER_SET_PARAMETERS
+    action: ClassVar[Action] = Action.COVER_SET_PARAMETERS
 
     vertical_run_time_ms: int | None = None
     """Measured duration of a full vertical run, in ms (5000–300000). None = do not change."""

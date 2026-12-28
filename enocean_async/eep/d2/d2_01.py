@@ -9,7 +9,7 @@ telegram by CMD only, and they need a second command ID (ECID); see the roadmap.
 
 from dataclasses import dataclass
 
-from ...semantics.instructable import Instructable
+from ...semantics.action import Action
 from ...semantics.instructions.switch import (
     QueryActuatorMeasurement,
     QueryActuatorStatus,
@@ -541,43 +541,43 @@ EEP_D2_01_TELEGRAMS: dict[int, EEPTelegram] = {
 # ---------------------------------------------------------------------------
 
 
-def _encode_set_output(action: SetSwitchOutput) -> RawEEPMessage:
+def _encode_set_output(instruction: SetSwitchOutput) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=0x01, description=_EEP_D2_01_Commands[0x1].name),
     )
-    msg.raw["DV"] = action.dim_value
-    io_val = channel_from_entity_id(action.entity_id, default=0x1E)
+    msg.raw["DV"] = instruction.dim_value
+    io_val = channel_from_entity_id(instruction.entity_id, default=0x1E)
     msg.raw["I/O"] = io_val
-    msg.raw["OV"] = action.output_value
+    msg.raw["OV"] = instruction.output_value
     return msg
 
 
-def _encode_query_status(action: QueryActuatorStatus) -> RawEEPMessage:
+def _encode_query_status(instruction: QueryActuatorStatus) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=0x03, description=_EEP_D2_01_Commands[0x3].name),
     )
-    io_val = channel_from_entity_id(action.entity_id, default=0x1E)
+    io_val = channel_from_entity_id(instruction.entity_id, default=0x1E)
     msg.raw["I/O"] = io_val
     return msg
 
 
-def _encode_query_measurement(action: QueryActuatorMeasurement) -> RawEEPMessage:
+def _encode_query_measurement(instruction: QueryActuatorMeasurement) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=0x06, description=_EEP_D2_01_Commands[0x6].name),
     )
-    io_val = channel_from_entity_id(action.entity_id, default=0x1E)
+    io_val = channel_from_entity_id(instruction.entity_id, default=0x1E)
     msg.raw["I/O"] = io_val
-    msg.raw["qu"] = int(action.query_power)
+    msg.raw["qu"] = int(instruction.query_power)
     return msg
 
 
 _COMMAND_ENCODERS = {
-    Instructable.SET_SWITCH_OUTPUT: lambda a, _: _encode_set_output(a),
-    Instructable.QUERY_ACTUATOR_STATUS: lambda a, _: _encode_query_status(a),
-    Instructable.QUERY_ACTUATOR_MEASUREMENT: lambda a, _: _encode_query_measurement(a),
+    Action.SET_SWITCH_OUTPUT: lambda a, _: _encode_set_output(a),
+    Action.QUERY_ACTUATOR_STATUS: lambda a, _: _encode_query_status(a),
+    Action.QUERY_ACTUATOR_MEASUREMENT: lambda a, _: _encode_query_measurement(a),
 }
 
 
@@ -649,7 +649,7 @@ _DIMMER_RESOLVERS: dict[Observable, SemanticResolver] = {
 # Static entity / observer helpers
 # ---------------------------------------------------------------------------
 
-_BASE_CH_ACT = frozenset({Instructable.SET_SWITCH_OUTPUT})
+_BASE_CH_ACT = frozenset({Action.SET_SWITCH_OUTPUT})
 
 
 def _channel_entities(n: int, *, dimming: bool, metering: bool) -> list[Entity]:
@@ -704,14 +704,14 @@ def _entities(
     result.append(
         Entity(
             id="query_status",
-            actions=frozenset({Instructable.QUERY_ACTUATOR_STATUS}),
+            actions=frozenset({Action.QUERY_ACTUATOR_STATUS}),
         )
     )
     if metering:
         result.append(
             Entity(
                 id="query_measurement",
-                actions=frozenset({Instructable.QUERY_ACTUATOR_MEASUREMENT}),
+                actions=frozenset({Action.QUERY_ACTUATOR_MEASUREMENT}),
             )
         )
     return result

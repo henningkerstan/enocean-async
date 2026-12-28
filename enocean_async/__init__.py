@@ -2,6 +2,9 @@
 An async implementation of the EnOcean Serial Protocol Version 3.
 """
 
+from typing import TYPE_CHECKING
+import warnings
+
 __version__ = "0.23.1-dev0"
 __date__ = "2026-12-27"
 
@@ -14,6 +17,7 @@ from .gateway import DeviceEntityAddedCallback, DeviceTaughtInCallback, Gateway
 from .protocol.detection import detect_serial_protocol
 from .protocol.erp1.gateway_teach_in import GatewayTeachInResult
 from .protocol.serial_protocol import SerialProtocol
+from .semantics.action import Action
 from .semantics.device_spec import DeviceSpec
 from .semantics.entity import (
     BoolOption,
@@ -23,7 +27,6 @@ from .semantics.entity import (
     EnumOptions,
     NumberRange,
 )
-from .semantics.instructable import Instructable
 from .semantics.instruction import Instruction
 from .semantics.instructions import INSTRUCTION_FOR
 from .semantics.instructions.central_command import (
@@ -91,7 +94,7 @@ __all__ = [
     "ObservationSource",
     "ValueKind",
     # Send side
-    "Instructable",
+    "Action",
     "Instruction",
     "CoverClose",
     "CoverOpen",
@@ -113,3 +116,19 @@ __all__ = [
     "LearningToggle",
     "INSTRUCTION_FOR",
 ]
+
+if TYPE_CHECKING:
+    # Written out for type checkers: with __getattr__, they would take any name as exported
+    Instructable = Action
+else:
+
+    def __getattr__(name: str) -> object:
+        """Give the old name of ``Action``, with a warning."""
+        if name == "Instructable":
+            warnings.warn(
+                "Instructable is deprecated and will be removed in 1.0; use Action instead",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            return Action
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
