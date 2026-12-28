@@ -988,7 +988,20 @@ class Gateway:
                 "device's next telegram."
             )
             return SendResult(response=None, duration_ms=None)
-        return await self.send_esp3_packet(erp1.to_esp3())
+
+        # The observers get the command first: the device may answer before the module confirms
+        # the telegram.
+        observers = list(device.observers)
+        for observer in observers:
+            observer.notify_command(command)
+        sent = False
+        try:
+            result = await self.send_esp3_packet(erp1.to_esp3())
+            sent = result.duration_ms is not None and not result.refused
+        finally:
+            for observer in observers:
+                observer.notify_command_result(command, sent)
+        return result
 
     @staticmethod
     def __check_target(

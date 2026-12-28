@@ -8,6 +8,7 @@ Covers:
 - Watchdog timer fires "stopped" when the next position of a moving cover
   (opening/closing) is overdue, at the pace the cover sends its positions
 - Watchdog is cancelled when a new message arrives
+- Commands sent to the cover tell what its next positions mean
 - Messages from a different sender are ignored (inherited from Capability)
 - message_type.id must be 4; other IDs are silently ignored
 """
@@ -18,9 +19,18 @@ import pytest
 
 from enocean_async.address import EURID
 from enocean_async.eep.message import EEPMessage, EEPMessageType, ValueWithContext
+from enocean_async.semantics.instruction import Instruction
+from enocean_async.semantics.instructions.cover import (
+    CoverClose,
+    CoverOpen,
+    CoverQueryPositionAndAngle,
+    CoverSetPositionAndAngle,
+    CoverStop,
+)
 from enocean_async.semantics.observable import Observable
 from enocean_async.semantics.observation import ObservationSource
 from enocean_async.semantics.observers.cover import (
+    COVER_ANSWER_TIME,
     COVER_WATCHDOG_MIN_TIMEOUT,
     COVER_WATCHDOG_TIMEOUT,
     CoverObserver,
@@ -433,3 +443,252 @@ class TestCoverCapabilityStop:
         await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == []
         assert _values_for(received, Observable.POSITION) == [20, 60]
+
+
+# ---------------------------------------------------------------------------
+# Commands sent to the cover
+# ---------------------------------------------------------------------------
+
+
+def _send(cap: CoverObserver, command: Instruction, sent: bool = True) -> None:
+    """Send a command, as the gateway tells the observer."""
+    cap.notify_command(command)
+    cap.notify_command_result(command, sent)
+
+
+class TestCoverCommands:
+    """The commands tell what the next positions of the cover mean."""
+
+    @pytest.fixture
+    def received(self) -> list:
+        return []
+
+    @pytest.fixture
+    def cap(self, device_address, received) -> CoverObserver:
+        return _make_cap(device_address, received)
+
+    @pytest.fixture
+    def report(self, device_address, clock, cap, received):
+        """Let time pass and the cover send a position; gives the state reported for it."""
+
+        async def _report(position: int, after: float = 0.0) -> str | None:
+            await clock.advance(after)
+            received.clear()
+            cap.decode(_make_msg(device_address, position=position))
+            await asyncio.sleep(0)
+            return received[-1].values.get(Observable.COVER_STATE)
+
+        return _report
+
+    @pytest.mark.parametrize(
+        ("position", "command", "state"),
+        [
+            (50, CoverOpen(), "opening"),
+            (50, CoverClose(), "closing"),
+            (0, CoverOpen(), "opening"),
+            (100, CoverClose(), "closing"),
+            (100, CoverOpen(), "open"),
+            (0, CoverClose(), "closed"),
+            (50, CoverSetPositionAndAngle(position=70), "opening"),
+            (50, CoverSetPositionAndAngle(position=20), "closing"),
+            (50, CoverSetPositionAndAngle(position=50), "stopped"),
+            (50, CoverSetPositionAndAngle(angle=20), "stopped"),
+            # The cover moves to an end position first, or is locked
+            (
+                50,
+                CoverSetPositionAndAngle(position=70, repositioning_mode=2),
+                "stopped",
+            ),
+            (50, CoverSetPositionAndAngle(position=70, lock_mode=1), "stopped"),
+            (50, CoverQueryPositionAndAngle(), "stopped"),
+            (50, CoverOpen(entity_id="cover"), "opening"),
+            (50, CoverOpen(entity_id="ch2_cover"), "stopped"),
+        ],
+    )
+    async def test_answer_to_a_command(self, cap, report, position, command, state):
+        await report(position)
+        _send(cap, command)
+        assert await report(position, after=0.08) == state
+
+    async def test_first_position_ever_answers_a_command(self, cap, report):
+        _send(cap, CoverOpen())
+        assert await report(50, after=0.08) == "opening"
+
+    async def test_answer_before_the_command_is_confirmed(self, cap, report):
+        await report(50)
+        command = CoverOpen()
+        cap.notify_command(command)
+        assert await report(50, after=0.02) == "opening"
+        cap.notify_command_result(command, True)
+        assert await report(60, after=3) == "opening"
+
+    async def test_nothing_is_reported_without_an_answer(
+        self, cap, report, received, clock
+    ):
+        """An observation tells what the cover reported, not what it was told."""
+        await report(50)
+        received.clear()
+        _send(cap, CoverOpen())
+        await clock.advance(60)
+        assert received == []
+
+    @pytest.mark.parametrize(
+        ("position", "command", "state"),
+        [
+            (50, CoverOpen(), "stopped"),
+            (0, CoverOpen(), "closed"),
+            (100, CoverClose(), "open"),
+        ],
+    )
+    async def test_cover_that_does_not_move(
+        self, cap, report, received, clock, position, command, state
+    ):
+        await report(position)
+        _send(cap, command)
+        await report(position, after=0.08)
+        received.clear()
+        await clock.advance(COVER_WATCHDOG_TIMEOUT - 0.1)
+        assert received == []
+        await clock.advance(0.2)
+        assert _values_for(received, Observable.COVER_STATE) == [state]
+
+    async def test_answer_does_not_count_for_the_pace(
+        self, cap, report, received, clock
+    ):
+        """From 71 % the first position comes 0.3 s after the answer, the next 3 s later."""
+        await report(71)
+        _send(cap, CoverClose())
+        assert await report(71, after=0.08) == "closing"
+        assert await report(70, after=0.3) == "closing"
+        for position in (60, 50, 40):
+            assert await report(position, after=3) == "closing"
+            assert len(received) == 1
+        received.clear()
+        await clock.advance(4.6)
+        assert _values_for(received, Observable.COVER_STATE) == ["stopped"]
+
+    async def test_movement_ends_at_the_target(self, cap, report, received, clock):
+        await report(20)
+        _send(cap, CoverSetPositionAndAngle(position=45))
+        for after, position in ((0.08, 20), (3, 30), (3, 40)):
+            assert await report(position, after=after) == "opening"
+        assert await report(45, after=1.5) == "stopped"
+        received.clear()
+        await clock.advance(60)
+        assert received == []
+        # Then moved by a wall switch, also through the old target
+        assert await report(40) == "closing"
+        assert await report(45, after=3) == "opening"
+
+    async def test_moved_the_other_way_by_a_wall_switch(self, cap, report):
+        """The target of the command does not hold any more."""
+        await report(20)
+        _send(cap, CoverSetPositionAndAngle(position=30))
+        assert await report(20, after=0.08) == "opening"
+        assert await report(10, after=3) == "closing"
+        assert await report(20, after=3) == "opening"
+        assert await report(30, after=3) == "opening"
+
+    async def test_turned_around_on_the_way(self, cap, report):
+        """The answer has another position than the last one, but the new direction."""
+        await report(80)
+        assert await report(70, after=3) == "closing"
+        _send(cap, CoverOpen())
+        assert await report(66, after=0.08) == "opening"
+        assert await report(70, after=2.5) == "opening"
+
+    async def test_stop_before_the_first_position_on_the_way(
+        self, cap, report, received, clock
+    ):
+        """The answer has a changed position, but the cover stands still."""
+        await report(74)
+        _send(cap, CoverClose())
+        assert await report(74, after=0.06) == "closing"
+        await clock.advance(1.2)
+        _send(cap, CoverStop())
+        assert await report(71, after=0.07) == "stopped"
+        received.clear()
+        await clock.advance(60)
+        assert received == []
+
+    async def test_stop_at_an_end_position(self, cap, report):
+        await report(3)
+        _send(cap, CoverStop())
+        assert await report(0, after=0.07) == "closed"
+
+    async def test_stop_without_an_answer(self, cap, report, received, clock):
+        await report(50)
+        await report(60, after=3)
+        received.clear()
+        _send(cap, CoverStop())
+        await clock.advance(COVER_ANSWER_TIME - 0.1)
+        assert received == []
+        await clock.advance(0.2)
+        assert _values_for(received, Observable.COVER_STATE) == ["stopped"]
+        assert received[0].source is ObservationSource.TIMER
+        await clock.advance(60)
+        assert len(received) == 1
+
+    async def test_stop_of_a_cover_at_rest(self, cap, report, received, clock):
+        await report(50)
+        received.clear()
+        _send(cap, CoverStop())
+        await clock.advance(60)
+        assert received == []
+
+    async def test_movement_right_after_a_stop(self, cap, report, received, clock):
+        await report(50)
+        await report(60, after=3)
+        _send(cap, CoverStop())
+        await clock.advance(0.5)
+        _send(cap, CoverOpen())
+        assert await report(62, after=0.08) == "opening"
+        received.clear()
+        await clock.advance(COVER_ANSWER_TIME + 0.1)
+        assert received == []
+
+    async def test_movement_some_time_after_a_stop(self, cap, report):
+        """Moved by a wall switch: no answer to the stop any more."""
+        await report(50)
+        _send(cap, CoverStop())
+        assert await report(50, after=0.07) == "stopped"
+        assert await report(60, after=COVER_ANSWER_TIME + 0.1) == "opening"
+
+    async def test_command_that_is_not_sent(self, cap, report):
+        await report(50)
+        _send(cap, CoverOpen(), sent=False)
+        assert await report(50, after=0.08) == "stopped"
+
+    async def test_stop_that_is_not_sent(self, cap, report, received, clock):
+        """The cover still moves, to the target it had."""
+        await report(20)
+        _send(cap, CoverSetPositionAndAngle(position=40))
+        await report(20, after=0.08)
+        await report(30, after=3)
+        _send(cap, CoverStop(), sent=False)
+        received.clear()
+        await clock.advance(COVER_ANSWER_TIME + 0.1)
+        assert received == []
+        assert await report(40, after=0.9) == "stopped"
+
+    async def test_result_of_a_replaced_command(self, cap, report):
+        """Two commands at once: the later one counts, whatever becomes of the first."""
+        await report(50)
+        first, second = CoverClose(), CoverOpen()
+        cap.notify_command(first)
+        cap.notify_command(second)
+        cap.notify_command_result(first, False)
+        cap.notify_command_result(second, True)
+        assert await report(50, after=0.08) == "opening"
+
+    async def test_observer_stopped_while_sending(self, cap, report, received, clock):
+        """The device was removed: no timer may start any more."""
+        await report(50)
+        await report(60, after=3)
+        command = CoverStop()
+        cap.notify_command(command)
+        cap.stop()
+        received.clear()
+        cap.notify_command_result(command, True)
+        await clock.advance(60)
+        assert received == []

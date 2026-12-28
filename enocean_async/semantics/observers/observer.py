@@ -9,6 +9,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from ...address import DeviceAddress
+from ..instruction import Instruction
 from ..observation import Observation, ObservationCallback
 
 _logger = logging.getLogger(__name__)
@@ -39,6 +40,25 @@ class Observer(ABC):
     @abstractmethod
     def _decode_impl(self, message: EEPMessage) -> None:
         """Implementation of decode logic, for a message of the bound device."""
+
+    def notify_command(self, command: Instruction) -> None:
+        """Take note of a command that is about to be sent to the device.
+
+        A device may answer before the gateway knows that the command was sent, so an observer
+        that needs the command to understand the answer has to know it before. An observation
+        tells what the device reported: an observer must not emit one just because of a command.
+
+        Called by the gateway for each command it sends, whichever entity it is for. Not called
+        for a command that is kept as the answer to the device's next telegram
+        (``EEPSpecification.listens_only_after_sending``). The default implementation is a no-op.
+        """
+
+    def notify_command_result(self, command: Instruction, sent: bool) -> None:
+        """Take note of whether the command given to ``notify_command()`` was sent.
+
+        ``sent`` is False if sending failed or the module refused the telegram: the device then
+        did not get the command. The default implementation is a no-op.
+        """
 
     def apply_config(self, config: dict[str, Any]) -> None:
         """Take over the config values of the device that this observer depends on.
