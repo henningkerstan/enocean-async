@@ -99,7 +99,7 @@ def _encode_set_position_and_angle(
     msg.raw["ANG"] = 127 if instruction.angle is None else instruction.angle
     msg.raw["REPO"] = instruction.repositioning_mode
     msg.raw["LOCK"] = instruction.lock_mode
-    chn_val = channel_from_entity_id(instruction.entity_id, default=15)
+    chn_val = channel_from_entity_id(instruction.entity, default=15)
     msg.raw["CHN"] = chn_val
     return msg
 
@@ -109,7 +109,7 @@ def _encode_stop(instruction: CoverStop) -> RawEEPMessage:
         sender=None,
         message_type=EEPMessageType(id=2, description="Stop"),
     )
-    chn_val = channel_from_entity_id(instruction.entity_id, default=15)
+    chn_val = channel_from_entity_id(instruction.entity, default=15)
     msg.raw["CHN"] = chn_val
     return msg
 
@@ -117,18 +117,14 @@ def _encode_stop(instruction: CoverStop) -> RawEEPMessage:
 def _encode_open(instruction: CoverOpen) -> RawEEPMessage:
     """Open fully: encode as go-to-position 100 % (open), keep current angle."""
     return _encode_set_position_and_angle(
-        CoverSetPositionAndAngle(
-            position=100, angle=None, entity_id=instruction.entity_id
-        )
+        CoverSetPositionAndAngle(position=100, angle=None, entity=instruction.entity)
     )
 
 
 def _encode_close(instruction: CoverClose) -> RawEEPMessage:
     """Close fully: encode as go-to-position 0 % (closed), keep current angle."""
     return _encode_set_position_and_angle(
-        CoverSetPositionAndAngle(
-            position=0, angle=None, entity_id=instruction.entity_id
-        )
+        CoverSetPositionAndAngle(position=0, angle=None, entity=instruction.entity)
     )
 
 
@@ -139,7 +135,7 @@ def _encode_query_position_and_angle(
         sender=None,
         message_type=EEPMessageType(id=3, description="Query position and angle"),
     )
-    chn_val = channel_from_entity_id(instruction.entity_id, default=15)
+    chn_val = channel_from_entity_id(instruction.entity, default=15)
     msg.raw["CHN"] = chn_val
     return msg
 
@@ -164,7 +160,7 @@ def _encode_set_parameters(instruction: CoverSetParameters) -> RawEEPMessage:
     msg.raw["ROT"] = rot_val
 
     msg.raw["AA"] = instruction.alarm_action
-    chn_val = channel_from_entity_id(instruction.entity_id, default=15)
+    chn_val = channel_from_entity_id(instruction.entity, default=15)
     msg.raw["CHN"] = chn_val
     return msg
 

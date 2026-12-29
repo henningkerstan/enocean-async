@@ -513,8 +513,8 @@ class TestCoverCommands:
             ),
             (50, CoverSetPositionAndAngle(position=70, lock_mode=1), "stopped"),
             (50, CoverQueryPositionAndAngle(), "stopped"),
-            (50, CoverOpen(entity_id="cover"), "opening"),
-            (50, CoverOpen(entity_id="ch2_cover"), "stopped"),
+            (50, CoverOpen(entity="cover"), "opening"),
+            (50, CoverOpen(entity="ch2_cover"), "stopped"),
         ],
     )
     async def test_answer_to_a_command(

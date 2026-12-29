@@ -222,7 +222,7 @@ async def test_an_answer_before_the_module_responds_is_not_missed(
 ):
     """The device may answer before the module has responded to the learn telegram."""
     gateway.add_device(ACTUATOR, DEVICE_TYPES["ELTAKO/FSR61"], sender=SLOT)
-    gateway.add_esp3_send_callback(
+    gateway.add_esp3_sent_callback(
         lambda packet: module.receive(from_actuator(RORG.RORG_4BS, ACKNOWLEDGEMENT))
     )
 

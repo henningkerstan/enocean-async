@@ -4,7 +4,6 @@ from dataclasses import dataclass, replace
 import logging
 import time
 from typing import Any, Callable, cast
-from warnings import deprecated
 
 import serialx
 
@@ -337,7 +336,7 @@ class Gateway:
         self.__new_device_callbacks: list[NewDeviceCallback] = []
         self.__device_taught_in_callbacks: list[DeviceTaughtInCallback] = []
         self.__device_entity_added_callbacks: list[DeviceEntityAddedCallback] = []
-        self.__esp3_send_callbacks: list[ESP3Callback] = []
+        self.__esp3_sent_callbacks: list[ESP3Callback] = []
 
         # send handling
         self.__send_lock: asyncio.Lock = asyncio.Lock()
@@ -380,11 +379,11 @@ class Gateway:
         This is a low-level callback that will be called for every ESP3 packet as they are received from the serial port, before any parsing or processing. This can be useful for debugging or for implementing custom processing of ESP3 packets that is not covered by the built-in functionality of the Gateway class."""
         self.__esp3_receive_callbacks.append(cb)
 
-    def add_esp3_send_callback(self, cb: ESP3Callback) -> None:
-        """Add a callback that will be called for every ESP3 packet that is sent to the EnOcean module.
+    def add_esp3_sent_callback(self, cb: ESP3Callback) -> None:
+        """Add a callback that will be called for every ESP3 packet that was sent to the EnOcean module.
 
         This can be useful for debugging or for implementing custom logging of sent packets."""
-        self.__esp3_send_callbacks.append(cb)
+        self.__esp3_sent_callbacks.append(cb)
 
     def add_device_taught_in_callback(self, cb: DeviceTaughtInCallback) -> None:
         """Add a callback fired after a device is successfully taught in and auto-registered.
@@ -660,7 +659,7 @@ class Gateway:
 
         Useful for building a sender-address selection UI: present each address with
         an indication of whether it is already in use and, if so, by which device.
-        Pass the chosen ``BaseAddress`` as ``sender_id`` to `start_learning`
+        Pass the chosen ``BaseAddress`` as ``sender`` to `start_learning`
         to override automatic allocation (the gateway EURID is a technically valid
         but poor choice as a learning sender).
 
@@ -688,7 +687,7 @@ class Gateway:
         self,
         timeout: int = 30,
         allow_teach_out: bool = False,
-        sender_id: SenderAddress | None = None,
+        sender: SenderAddress | None = None,
         for_device: DeviceAddress | None = None,
     ) -> None:
         """Start learning mode for pairing new EnOcean devices.
@@ -701,7 +700,7 @@ class Gateway:
             timeout: Duration in seconds before learning mode automatically stops. Defaults to 30.
             allow_teach_out: If True, teach-out requests are honored during this session.
                 Defaults to False.
-            sender_id: Sender address used in UTE responses. Defaults to the gateway's base ID.
+            sender: Sender address used in UTE responses. Defaults to the gateway's base ID.
             for_device: If set, only accept teach-in telegrams from this specific EURID.
                 All other teach-in telegrams are ignored during the learning window.
         """
@@ -712,22 +711,22 @@ class Gateway:
                 "Cannot start learning mode: gateway's base ID is not set. Ensure the gateway is properly connected and configured."
             )
 
-        if sender_id is not None and not self.is_valid_sender(sender_id):
+        if sender is not None and not self.is_valid_sender(sender):
             raise ValueError(
-                f"Invalid sender_id {sender_id} for learning mode. Must be a valid sender address for this gateway."
+                f"Invalid sender {sender} for learning mode. Must be a valid sender address for this gateway."
             )
 
         if self.__learning_session is not None:
             self.__learning_session.cancel_timers()
         session = LearningSession(
-            sender=sender_id if sender_id is not None else base_id,
+            sender=sender if sender is not None else base_id,
             allow_teach_out=allow_teach_out,
             focus_device=for_device,
             deadline=time.monotonic() + timeout,
         )
         self.__learning_session = session
 
-        if sender_id is not None:
+        if sender is not None:
             sender_info = f"Manually selected sender {session.sender}"
         else:
             next_sender = self.__next_free_sender()
@@ -823,7 +822,7 @@ class Gateway:
                     self.__emit_gateway_observation(
                         "telegrams_sent", Observable.TELEGRAMS_SENT, self.__erp1_sent
                     )
-                self.__emit(self.__esp3_send_callbacks, packet)
+                self.__emit(self.__esp3_sent_callbacks, packet)
 
                 try:
                     response: ResponseTelegram | None = await asyncio.wait_for(
@@ -871,13 +870,13 @@ class Gateway:
             a restart of the gateway it has to be sent again. A sender given here stays with the
             kept instruction, also if the device is taught another sender later.
 
-        The instruction's ``entity_id`` is either ``""``, for the device as a whole (e.g. all channels
+        The instruction's ``entity`` is either ``""``, for the device as a whole (e.g. all channels
         of a D2-01 actuator), or the ID of one of the device's entities in ``device_spec()`` that
         takes the instruction's action (e.g. ``"ch2_switch"`` for ``SetSwitchOutput``).
 
         Raises:
             ValueError: If the device is unknown, no entity of the device takes the instruction's
-                action, the ``entity_id`` is not one of the device's entities or that entity does
+                action, the ``entity`` is not one of the device's entities or that entity does
                 not take the action, or the instruction is not valid for the device (e.g. a position
                 that its profile cannot keep). Nothing is sent then.
             ConnectionError: If not connected to the EnOcean module, e.g. while reconnecting.
@@ -1006,23 +1005,11 @@ class Gateway:
                 observer.notify_instruction_result(instruction, sent)
         return result
 
-    @deprecated(
-        "send_command() is deprecated and will be removed in 1.0; use send_instruction() instead"
-    )
-    async def send_command(
-        self,
-        destination: DeviceAddress,
-        command: Instruction,
-        sender: SenderAddress | None = None,
-    ) -> SendResult:
-        """Old name of ``send_instruction()``."""
-        return await self.send_instruction(destination, command, sender)
-
     @staticmethod
     def __check_target(
         device: Device, spec: EEPSpecification, instruction: Instruction
     ) -> None:
-        """Refuse an instruction that no entity of the device takes, or whose ``entity_id`` names no
+        """Refuse an instruction that no entity of the device takes, or whose ``entity`` names no
         entity of the device that takes it.
 
         The device's entities are those of its EEP, without those its product does not have, and
@@ -1043,16 +1030,16 @@ class Gateway:
             raise ValueError(
                 f"No entity of device {device.address} ({device.eep}) takes {instruction.action}"
             )
-        if not instruction.entity_id:
+        if not instruction.entity:
             return
-        entity = next((e for e in entities if e.id == instruction.entity_id), None)
+        entity = next((e for e in entities if e.id == instruction.entity), None)
         if entity is None:
             raise ValueError(
-                f"Device {device.address} has no entity {instruction.entity_id!r}"
+                f"Device {device.address} has no entity {instruction.entity!r}"
             )
         if instruction.action not in entity.actions:
             raise ValueError(
-                f"Entity {instruction.entity_id!r} of device {device.address} does not take "
+                f"Entity {instruction.entity!r} of device {device.address} does not take "
                 f"{instruction.action}"
             )
 
@@ -1608,11 +1595,11 @@ class Gateway:
             ),
         ]
 
-    def set_gateway_config(self, key: str, value: str) -> None:
+    def set_gateway_config(self, entity_id: str, value: str) -> None:
         """Update a gateway config value.
 
         Args:
-            key: One of the config entities of ``gateway_entities`` (``"learning_timeout"``,
+            entity_id: One of the config entities of ``gateway_entities`` (``"learning_timeout"``,
                 ``"learning_sender"``, ``"default_sender"``).
             value: One of the entity's options.
 
@@ -1625,19 +1612,19 @@ class Gateway:
             (
                 e
                 for e in self.gateway_entities
-                if e.id == key and e.config_spec is not None
+                if e.id == entity_id and e.config_spec is not None
             ),
             None,
         )
         if entity is None:
-            raise ValueError(f"The gateway has no config entity {key!r}")
-        if key in _SENDER_CONFIG_KEYS and isinstance(value, str):
+            raise ValueError(f"The gateway has no config entity {entity_id!r}")
+        if entity_id in _SENDER_CONFIG_KEYS and isinstance(value, str):
             # for its clearer message, e.g. why an ESP2 module has no "eurid"
-            self.__check_sender_slot_value(key, value)
+            self.__check_sender_slot_value(entity_id, value)
         error = _config_value_error(entity, value)
         if error is not None:
             raise ValueError(f"Gateway: {error}")
-        self.config[key] = value
+        self.config[entity_id] = value
 
     async def send_gateway_instruction(self, instruction: Instruction) -> None:
         """Send an instruction to the gateway itself (not to a registered device).
@@ -1677,20 +1664,12 @@ class Gateway:
                     sender = self.__resolve_sender_slot(sender_cfg)
                 focus = instruction.for_device
                 await self.start_learning(
-                    timeout=timeout, sender_id=sender, for_device=focus
+                    timeout=timeout, sender=sender, for_device=focus
                 )
         else:
             raise ValueError(
                 f"Gateway instruction '{instruction.action}' is not supported."
             )
-
-    @deprecated(
-        "gateway_command() is deprecated and will be removed in 1.0; "
-        "use send_gateway_instruction() instead"
-    )
-    async def gateway_command(self, command: Instruction) -> None:
-        """Old name of ``send_gateway_instruction()``."""
-        await self.send_gateway_instruction(command)
 
     def learning_sender_options(
         self, for_device: DeviceAddress | None = None

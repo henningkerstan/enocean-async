@@ -6,8 +6,8 @@
 
 `enocean-async` is an asyncio-based Python library for communicating with EnOcean devices over an EnOcean USB gateway. The library has two symmetric pipelines:
 
-- **Observable pipeline** (receive): raw radio telegrams → typed `Observation` objects carrying entity state updates like `entity_id="temperature", values={TEMPERATURE: 21.3}`.
-- **Instruction pipeline** (send): typed `Instruction` subclasses carrying `entity_id` and action-specific parameters → encoded `ERP1Telegram` → radio signal, e.g. `CoverSetPositionAndAngle(entity_id="cover", position=64)` or `CoverStop(entity_id="cover")`.
+- **Observable pipeline** (receive): raw radio telegrams → typed `Observation` objects carrying entity state updates like `entity="temperature", values={TEMPERATURE: 21.3}`.
+- **Instruction pipeline** (send): typed `Instruction` subclasses carrying `entity` and action-specific parameters → encoded `ERP1Telegram` → radio signal, e.g. `CoverSetPositionAndAngle(entity="cover", position=64)` or `CoverStop(entity="cover")`.
 
 Each pipeline layers protocol detail away from the application. The gateway orchestrates both.
 
@@ -210,7 +210,7 @@ An `Instruction` asks a device to carry out one action, with none, one or severa
 ```python
 @dataclass
 class Instruction:
-    entity_id: str   # which entity within the device to target
+    entity: str   # which entity within the device to target
     action: ClassVar[Action]  # declared on each subclass
 
 @dataclass
@@ -238,14 +238,14 @@ class CentralDim(Instruction):
     store: bool | None = None          # None → use device config "store"
 ```
 
-Instruction parameters are action-specific and typed — there is no generic values dict, because instruction parameters are not "things being observed." The `entity_id` targets the physical sub-unit; the typed fields provide action-specific inputs. `send_instruction()` refuses an instruction that no entity of the device takes, and one whose `entity_id` is not an entity of the device in `device_spec()` that takes its action; `entity_id=""` targets the device as a whole (e.g. all channels of a D2-01 actuator).
+Instruction parameters are action-specific and typed — there is no generic values dict, because instruction parameters are not "things being observed." The `entity` targets the physical sub-unit; the typed fields provide action-specific inputs. `send_instruction()` refuses an instruction that no entity of the device takes, and one whose `entity_id` is not an entity of the device in `device_spec()` that takes its action; `entity_id=""` targets the device as a whole (e.g. all channels of a D2-01 actuator).
 
 The gateway send method:
 
 ```python
 await gateway.send_instruction(
     destination=device_address,
-    instruction=CoverSetPositionAndAngle(entity_id="cover", position=64, angle=0),
+    instruction=CoverSetPositionAndAngle(entity="cover", position=64, angle=0),
 )
 ```
 
@@ -337,9 +337,9 @@ Note: `EEPMessage.decoded` holds per-field `ValueWithContext` objects (decoded v
 
 ```
 Application
-    │ gateway.send_instruction(destination, CoverSetPositionAndAngle(entity_id="cover", position=64))
+    │ gateway.send_instruction(destination, CoverSetPositionAndAngle(entity="cover", position=64))
     ▼
-Instruction subclass instance (typed, with entity_id and validated fields)
+Instruction subclass instance (typed, with entity and validated fields)
     │ spec.encoders[instruction.action](instruction, device.config)
     ▼
 RawEEPMessage

@@ -145,7 +145,7 @@ class CoverObserver(Observer):
 
     def notify_instruction(self, instruction: Instruction) -> None:
         """Remember where the instruction sends the cover, to understand its next positions."""
-        if instruction.entity_id not in ("", self._entity_id):
+        if instruction.entity not in ("", self._entity_id):
             return
         target: int | None = None
         match instruction:

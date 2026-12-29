@@ -2,11 +2,16 @@
 
 ## [Unreleased]
 
-### Deprecations
-- **One word for each thing in the send direction**: an entity offers `actions`, and an `Instruction` asks for one of them, as it reports `observables` in an `Observation`. "Command" is now used only for what the protocols call a command. The old names still work, with a `DeprecationWarning`, and will be removed in 1.0:
-  - `Instructable` is now `Action`. Its members and their values are unchanged, and so are `Entity.actions` and `Instruction.action`. The module is `semantics/action.py`; the old name can be imported from `enocean_async` only.
+### Breaking changes
+- **One word for each thing in the send direction**: an entity offers `actions`, and an `Instruction` asks for one of them, as it reports `observables` in an `Observation`. "Command" is now used only for what the protocols call a command. The old names are gone; what they do is unchanged:
+  - `Instructable` is now `Action`, and the module `semantics/instructable.py` is `semantics/action.py`. Its members and their values are unchanged, and so are `Entity.actions` and `Instruction.action`.
   - `Gateway.send_command(destination, command, sender)` is now `send_instruction(destination, instruction, sender)`.
   - `Gateway.gateway_command(command)` is now `send_gateway_instruction(instruction)`.
+  - `Instruction.entity_id` is now `Instruction.entity`, as in `Observation`: `CoverOpen(entity="cover")` is answered with an observation whose `entity` is `"cover"`. The parameter `entity_id` of `set_device_config()` and `pass_through_factory()` stays.
+- **Three names in `Gateway` fit the others**:
+  - `start_learning(sender_id=...)` is now `start_learning(sender=...)`, as the parameter is called everywhere else.
+  - `set_gateway_config(key=..., value=...)` is now `set_gateway_config(entity_id=..., value=...)`, as in `set_device_config()`. Calls without parameter names need no change.
+  - `add_esp3_send_callback()` is now `add_esp3_sent_callback()`: it reports the packets that were sent, as `add_esp3_received_callback()` those received.
 
 ### New features
 - **A cover is `opening` or `closing` as soon as it answers an instruction**: `cover_state` followed only from changes of the position, so it told a movement only with the first position on the way, for the NodOn SIN-2-RS-01 up to 3 seconds after the instruction. This cover answers each instruction at once with its current position, which was even reported as `stopped`. The observer of a cover now knows the instructions sent to it: a position within 2 seconds after `CoverOpen`, `CoverClose` or `CoverSetPositionAndAngle` gives the direction to the target. If the cover then does not move, its state at rest (`stopped`, `open` or `closed`) follows after 10 seconds. A cover that does not answer is not reported to move. The movement now also ends with the position the cover was sent to, instead of when the next one is overdue. With a `repositioning_mode` or `lock_mode`, the state follows from the positions only, as before.

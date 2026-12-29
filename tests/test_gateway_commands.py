@@ -280,7 +280,7 @@ async def test_d2_05(gateway, module, instruction, expected):
         (SetSwitchOutput(output_value=0), "01 1e 00"),
         (SetSwitchOutput(output_value=40, dim_value=2), "01 5e 28"),
         # the entity of the second channel: I/O 1
-        (SetSwitchOutput(output_value=100, entity_id="ch2_switch"), "01 01 64"),
+        (SetSwitchOutput(output_value=100, entity="ch2_switch"), "01 01 64"),
         (QueryActuatorStatus(), "03 1e"),
     ],
 )
@@ -306,7 +306,7 @@ async def test_command_to_a_channel_of_the_device_is_sent(gateway, module):
         gateway,
         module,
         "D2-05-01",
-        CoverSetPositionAndAngle(position=100, entity_id="ch3_cover"),
+        CoverSetPositionAndAngle(position=100, entity="ch3_cover"),
     )
 
     assert int(sent_data.split()[-1], 16) >> 4 == 2
@@ -327,7 +327,7 @@ async def test_command_to_an_entity_the_product_does_not_have_is_refused(
 
     with pytest.raises(ValueError, match="has no entity 'ch2_switch'"):
         await gateway.send_instruction(
-            DEVICE, SetSwitchOutput(output_value=100, entity_id="ch2_switch")
+            DEVICE, SetSwitchOutput(output_value=100, entity="ch2_switch")
         )
 
     assert module.sent_telegrams == []
@@ -344,25 +344,25 @@ async def test_command_to_an_entity_the_product_does_not_have_is_refused(
         ),
         pytest.param(
             "D2-01-00",
-            SetSwitchOutput(output_value=100, entity_id="ch2_switch"),
+            SetSwitchOutput(output_value=100, entity="ch2_switch"),
             "has no entity 'ch2_switch'",
             id="channel_the_device_does_not_have",
         ),
         pytest.param(
             "D2-01-12",
-            SetSwitchOutput(output_value=100, entity_id="light"),
+            SetSwitchOutput(output_value=100, entity="light"),
             "has no entity 'light'",
             id="unknown_entity",
         ),
         pytest.param(
             "D2-01-12",
-            SetSwitchOutput(output_value=100, entity_id="ch1_error_level"),
+            SetSwitchOutput(output_value=100, entity="ch1_error_level"),
             "'ch1_error_level' of device .* does not take set_switch_output",
             id="entity_without_the_action",
         ),
         pytest.param(
             "A5-38-08",
-            CentralDim(dim_value=50, entity_id="cover"),
+            CentralDim(dim_value=50, entity="cover"),
             "'cover' of device .* does not take central_dim",
             id="other_entity_of_the_profile",
         ),
@@ -438,7 +438,7 @@ async def test_d2_01_dimmer_is_dimmed_through_its_light(gateway, module):
             gateway,
             module,
             "D2-01-16",
-            SetSwitchOutput(output_value=40, dim_value=1, entity_id="ch2_light"),
+            SetSwitchOutput(output_value=40, dim_value=1, entity="ch2_light"),
         )
         == "01 21 28"
     )

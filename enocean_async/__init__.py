@@ -2,9 +2,6 @@
 An async implementation of the EnOcean Serial Protocol Version 3.
 """
 
-from typing import TYPE_CHECKING
-import warnings
-
 __version__ = "0.24.0-dev0"
 __date__ = "2026-12-29"
 
@@ -116,19 +113,3 @@ __all__ = [
     "LearningToggle",
     "INSTRUCTION_FOR",
 ]
-
-if TYPE_CHECKING:
-    # Written out for type checkers: with __getattr__, they would take any name as exported
-    Instructable = Action
-else:
-
-    def __getattr__(name: str) -> object:
-        """Give the old name of ``Action``, with a warning."""
-        if name == "Instructable":
-            warnings.warn(
-                "Instructable is deprecated and will be removed in 1.0; use Action instead",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            return Action
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

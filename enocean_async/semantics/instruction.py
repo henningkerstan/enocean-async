@@ -25,8 +25,10 @@ class Instruction:
     action: ClassVar[Action]
     """The Action constant this instruction represents. Must be set by each subclass."""
 
-    entity_id: str = field(default="", kw_only=True)
-    """Target entity ID. Encoders use this to determine the target channel or sub-unit."""
+    entity: str = field(default="", kw_only=True)
+    """The entity of the device that is to take the instruction (e.g. ``"cover"``, ``"ch2_switch"``),
+    by its ID as in ``Observation.entity``; ``""`` for the device as a whole. Encoders use this to
+    determine the target channel or sub-unit."""
 
     def _check_whole_number(
         self, name: str, *allowed: range | int, optional: bool = False

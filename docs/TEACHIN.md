@@ -27,7 +27,7 @@ gateway.add_device_taught_in_callback(lambda address, eep: ...)
 await gateway.start_learning(
     timeout=30,           # session ends automatically after this many seconds
     allow_teach_out=False,# if True, teach-out requests are honored during this session
-    sender_id=None,       # sender for UTE responses; defaults to gateway base ID
+    sender=None,          # sender for UTE responses; defaults to gateway base ID
     for_device=None,      # if set, only teach-in telegrams from this device address are accepted
 )
 

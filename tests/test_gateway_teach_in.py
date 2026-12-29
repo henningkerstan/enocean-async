@@ -470,12 +470,12 @@ async def test_learning_needs_the_base_id():
 
 async def test_learning_refuses_a_sender_of_another_base_id(learning_gateway):
     with pytest.raises(ValueError):
-        await learning_gateway.start_learning(sender_id=BaseAddress(int(BASE_ID) + 128))
+        await learning_gateway.start_learning(sender=BaseAddress(int(BASE_ID) + 128))
 
 
 async def test_learning_answers_with_the_chosen_sender(module, learning_gateway):
     chosen = BaseAddress(int(BASE_ID) + 5)
-    await learning_gateway.start_learning(timeout=5, sender_id=chosen)
+    await learning_gateway.start_learning(timeout=5, sender=chosen)
 
     module.receive(ute_teach_in_query(EEP("D2-01-12")))
     await settle()
@@ -730,7 +730,7 @@ async def test_learning_toggle_for_one_device_ignores_the_others(
     assert taught_in == []
 
 
-async def test_gateway_command_other_than_the_learning_toggle_is_refused(
+async def test_gateway_instruction_other_than_the_learning_toggle_is_refused(
     learning_gateway,
 ):
     with pytest.raises(ValueError):

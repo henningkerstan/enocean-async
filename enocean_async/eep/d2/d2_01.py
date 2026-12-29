@@ -547,7 +547,7 @@ def _encode_set_output(instruction: SetSwitchOutput) -> RawEEPMessage:
         message_type=EEPMessageType(id=0x01, description=_EEP_D2_01_Commands[0x1].name),
     )
     msg.raw["DV"] = instruction.dim_value
-    io_val = channel_from_entity_id(instruction.entity_id, default=0x1E)
+    io_val = channel_from_entity_id(instruction.entity, default=0x1E)
     msg.raw["I/O"] = io_val
     msg.raw["OV"] = instruction.output_value
     return msg
@@ -558,7 +558,7 @@ def _encode_query_status(instruction: QueryActuatorStatus) -> RawEEPMessage:
         sender=None,
         message_type=EEPMessageType(id=0x03, description=_EEP_D2_01_Commands[0x3].name),
     )
-    io_val = channel_from_entity_id(instruction.entity_id, default=0x1E)
+    io_val = channel_from_entity_id(instruction.entity, default=0x1E)
     msg.raw["I/O"] = io_val
     return msg
 
@@ -568,7 +568,7 @@ def _encode_query_measurement(instruction: QueryActuatorMeasurement) -> RawEEPMe
         sender=None,
         message_type=EEPMessageType(id=0x06, description=_EEP_D2_01_Commands[0x6].name),
     )
-    io_val = channel_from_entity_id(instruction.entity_id, default=0x1E)
+    io_val = channel_from_entity_id(instruction.entity, default=0x1E)
     msg.raw["I/O"] = io_val
     msg.raw["qu"] = int(instruction.query_power)
     return msg

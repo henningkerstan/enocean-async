@@ -563,7 +563,7 @@ def radio_senders(module: FakeESP2Module) -> list[BaseAddress]:
 
 
 async def teach_in(gateway: Gateway, address: EURID) -> None:
-    await gateway.send_instruction(address, LearnTelegram(entity_id="learn_telegram"))
+    await gateway.send_instruction(address, LearnTelegram(entity="learn_telegram"))
 
 
 async def test_each_taught_in_device_gets_its_own_sender_slot(gateway: Gateway):
@@ -592,7 +592,7 @@ async def test_device_not_taught_in_sends_from_the_default_sender(
     """A device taught in by an earlier version learned BaseID+0, so it must keep using it."""
     gateway.add_device(address=SHUTTERS[0], device_type=FSB)
 
-    await gateway.send_instruction(SHUTTERS[0], CoverStop(entity_id="cover"))
+    await gateway.send_instruction(SHUTTERS[0], CoverStop(entity="cover"))
 
     assert radio_senders(module) == [BASE_ID]
     assert registered_device(gateway, SHUTTERS[0]).sender is None
@@ -604,9 +604,9 @@ async def test_command_before_the_teach_in_does_not_fix_the_sender(
 ):
     gateway.add_device(address=SHUTTERS[0], device_type=FSB)
 
-    await gateway.send_instruction(SHUTTERS[0], CoverStop(entity_id="cover"))
+    await gateway.send_instruction(SHUTTERS[0], CoverStop(entity="cover"))
     await teach_in(gateway, SHUTTERS[0])
-    await gateway.send_instruction(SHUTTERS[0], CoverStop(entity_id="cover"))
+    await gateway.send_instruction(SHUTTERS[0], CoverStop(entity="cover"))
 
     assert radio_senders(module) == [BASE_ID, sender_slot(1), sender_slot(1)]
 

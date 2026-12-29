@@ -35,7 +35,7 @@ async def main(port: str):
     gateway.add_parsing_failed_callback(
         lambda msg: print(f"╰─ {CROSSMARK} Further parsing failed: {msg}")
     )
-    gateway.add_esp3_send_callback(lambda pkt: print(f"Sending {pkt}"))
+    gateway.add_esp3_sent_callback(lambda pkt: print(f"Sending {pkt}"))
 
     print("Starting gateway...")
     await gateway.start()
