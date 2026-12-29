@@ -164,7 +164,7 @@ EEP_D2_20_02 = EEPSpecification(
         ),
     },
     encoders={
-        Action.SET_FAN_SPEED: lambda a, _: _encode_set_fan_speed(a),
+        Action.SET_FAN_SPEED: lambda i, _: _encode_set_fan_speed(i),
     },
     semantic_resolvers={Observable.FAN_SPEED: _fan_speed_resolver},
     observers=[pass_through_factory(Observable.FAN_SPEED, entity_id="fan")],

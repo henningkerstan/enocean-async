@@ -791,11 +791,11 @@ EEP_A5_38_08 = EEPSpecification(
         Observable.ANGLE: _resolve_cover_angle,
     },
     encoders={
-        Action.CENTRAL_SWITCH: lambda a, _: _encode_central_switch(a),
+        Action.CENTRAL_SWITCH: lambda i, _: _encode_central_switch(i),
         Action.CENTRAL_DIM: _encode_central_dim,
-        Action.COVER_STOP: lambda a, _: _encode_cover_stop(a),
-        Action.COVER_OPEN: lambda a, _: _encode_cover_open(a),
-        Action.COVER_CLOSE: lambda a, _: _encode_cover_close(a),
+        Action.COVER_STOP: lambda i, _: _encode_cover_stop(i),
+        Action.COVER_OPEN: lambda i, _: _encode_cover_open(i),
+        Action.COVER_CLOSE: lambda i, _: _encode_cover_close(i),
         Action.COVER_SET_POSITION_AND_ANGLE: _encode_set_cover_position,
     },
     uses_addressed_sending=False,
@@ -855,7 +855,7 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
     encoders={
         Action.CENTRAL_SWITCH: EEP_A5_38_08.encoders[Action.CENTRAL_SWITCH],
         Action.CENTRAL_DIM: _encode_eltako_central_dim,
-        Action.CENTRAL_DIM_OFF: lambda a, _: _encode_eltako_dim_off(a),
+        Action.CENTRAL_DIM_OFF: lambda i, _: _encode_eltako_dim_off(i),
     },
     uses_addressed_sending=False,
     learn_telegram_payload=bytes([0xE0, 0x40, 0x0D, 0x80]),
@@ -892,7 +892,7 @@ EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
     entities=[_ELTAKO_SWITCH, _LEARN_TELEGRAM_ENTITY],
     observers=[pass_through_factory(Observable.SWITCH_STATE, entity_id="switch")],
     encoders={
-        Action.CENTRAL_SWITCH: lambda a, _: _encode_central_switch(a),
+        Action.CENTRAL_SWITCH: lambda i, _: _encode_central_switch(i),
     },
     uses_addressed_sending=False,
     learn_telegram_payload=bytes([0xE0, 0x40, 0x0D, 0x80]),

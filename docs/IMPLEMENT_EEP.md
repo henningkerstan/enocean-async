@@ -291,7 +291,7 @@ def _encode_set_output(instruction: SetOutput, _config: dict) -> RawEEPMessage:
 encoders={Action.SET_OUTPUT: _encode_set_output}
 ```
 
-Encoder signature is `(instruction: Instruction, config: dict) -> RawEEPMessage`. The `config` dict contains the device's per-device config (see §10). Use `lambda a, _: _encode_foo(a)` when the encoder doesn't need config.
+Encoder signature is `(instruction: Instruction, config: dict) -> RawEEPMessage`. The `config` dict contains the device's per-device config (see §10). Use `lambda i, _: _encode_foo(i)` when the encoder doesn't need config.
 
 ---
 

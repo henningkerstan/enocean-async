@@ -14,7 +14,6 @@ from enocean_async.address import EURID, BaseAddress
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 from enocean_async.protocol.esp3.packet import SYNC_BYTE, crc8
-from enocean_async.semantics.observation import Observation
 
 # ---------------------------------------------------------------------------
 # A gateway on a fake ESP3 module
@@ -58,22 +57,6 @@ def device_address() -> EURID:
 def base_address() -> BaseAddress:
     """A typical gateway BaseAddress (in the range FF:80:00:00 – FF:FF:FF:80)."""
     return BaseAddress("FF:80:00:01")
-
-
-# ---------------------------------------------------------------------------
-# State-change capture
-# ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def state_changes() -> tuple[list[Observation], callable]:
-    """Returns (received_list, callback).
-
-    Pass *callback* as ``on_state_change`` to any Capability; all emitted
-    StateChange objects accumulate in *received_list*.
-    """
-    received: list[Observation] = []
-    return received, received.append
 
 
 # ---------------------------------------------------------------------------

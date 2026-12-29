@@ -429,19 +429,19 @@ def _spec(
         4: _TELEGRAM_REPLY,
     }
     encoders = {
-        Action.COVER_SET_POSITION_AND_ANGLE: lambda a, _: (
-            _encode_set_position_and_angle(a)
+        Action.COVER_SET_POSITION_AND_ANGLE: lambda i, _: (
+            _encode_set_position_and_angle(i)
         ),
-        Action.COVER_STOP: lambda a, _: _encode_stop(a),
-        Action.COVER_OPEN: lambda a, _: _encode_open(a),
-        Action.COVER_CLOSE: lambda a, _: _encode_close(a),
-        Action.COVER_QUERY_POSITION_AND_ANGLE: lambda a, _: (
-            _encode_query_position_and_angle(a)
+        Action.COVER_STOP: lambda i, _: _encode_stop(i),
+        Action.COVER_OPEN: lambda i, _: _encode_open(i),
+        Action.COVER_CLOSE: lambda i, _: _encode_close(i),
+        Action.COVER_QUERY_POSITION_AND_ANGLE: lambda i, _: (
+            _encode_query_position_and_angle(i)
         ),
     }
     if supports_set_parameters:
         telegrams[5] = _TELEGRAM_SET_PARAMETERS
-        encoders[Action.COVER_SET_PARAMETERS] = lambda a, _: _encode_set_parameters(a)
+        encoders[Action.COVER_SET_PARAMETERS] = lambda i, _: _encode_set_parameters(i)
 
     return EEPSpecification(
         eep=EEP(f"D2-05-{type_id:02X}"),

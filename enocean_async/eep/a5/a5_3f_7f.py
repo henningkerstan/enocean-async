@@ -234,7 +234,7 @@ EEP_A5_3F_7F_ELTAKO_FSB = SimpleProfileSpecification(
     semantic_resolvers={Observable.COVER_STATE: _resolve_cover_state},
     observers=[pass_through_factory(Observable.COVER_STATE, entity_id="cover")],
     encoders={
-        Action.COVER_STOP: lambda a, _: _encode_cover_stop(a),
+        Action.COVER_STOP: lambda i, _: _encode_cover_stop(i),
         Action.COVER_OPEN: _encode_cover_open,
         Action.COVER_CLOSE: _encode_cover_close,
     },

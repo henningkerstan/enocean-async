@@ -575,9 +575,9 @@ def _encode_query_measurement(instruction: QueryActuatorMeasurement) -> RawEEPMe
 
 
 _COMMAND_ENCODERS = {
-    Action.SET_SWITCH_OUTPUT: lambda a, _: _encode_set_output(a),
-    Action.QUERY_ACTUATOR_STATUS: lambda a, _: _encode_query_status(a),
-    Action.QUERY_ACTUATOR_MEASUREMENT: lambda a, _: _encode_query_measurement(a),
+    Action.SET_SWITCH_OUTPUT: lambda i, _: _encode_set_output(i),
+    Action.QUERY_ACTUATOR_STATUS: lambda i, _: _encode_query_status(i),
+    Action.QUERY_ACTUATOR_MEASUREMENT: lambda i, _: _encode_query_measurement(i),
 }
 
 

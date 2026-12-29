@@ -576,22 +576,22 @@ def _without_observable(field: EEPDataField) -> EEPDataField:
 
 
 # ---------------------------------------------------------------------------
-# Capability factory helpers
+# Observer factories
 # ---------------------------------------------------------------------------
 
-_CAP_TMP = pass_through_factory(Observable.TEMPERATURE)
-_CAP_HUM = pass_through_factory(Observable.HUMIDITY)
-_CAP_SP = pass_through_factory(Observable.SETPOINT)
-_CAP_BATT = pass_through_factory(Observable.BATTERY_LOW)
-_CAP_TMPSP = pass_through_factory(Observable.TEMPERATURE_SETPOINT)
-_CAP_FAN = pass_through_factory(Observable.FAN_STAGE)
+_OBS_TMP = pass_through_factory(Observable.TEMPERATURE)
+_OBS_HUM = pass_through_factory(Observable.HUMIDITY)
+_OBS_SP = pass_through_factory(Observable.SETPOINT)
+_OBS_BATT = pass_through_factory(Observable.BATTERY_LOW)
+_OBS_TMPSP = pass_through_factory(Observable.TEMPERATURE_SETPOINT)
+_OBS_FAN = pass_through_factory(Observable.FAN_STAGE)
 # a press is reported in the telegram it triggers
-_CAP_OCC = pass_through_factory(Observable.BUTTON_EVENT, entity_id="occupancy_button")
-_CAP_OCCUPANCY = pass_through_factory(Observable.OCCUPANCY)
-_CAP_SLSW = pass_through_factory(Observable.DAY_NIGHT)
-_CAP_CTST = pass_through_factory(Observable.CONTACT_STATE)
-_CAP_ILL = pass_through_factory(Observable.ILLUMINATION)
-_CAP_VOLT = pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage")
+_OBS_OCC = pass_through_factory(Observable.BUTTON_EVENT, entity_id="occupancy_button")
+_OBS_OCCUPANCY = pass_through_factory(Observable.OCCUPANCY)
+_OBS_SLSW = pass_through_factory(Observable.DAY_NIGHT)
+_OBS_CTST = pass_through_factory(Observable.CONTACT_STATE)
+_OBS_ILL = pass_through_factory(Observable.ILLUMINATION)
+_OBS_VOLT = pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage")
 
 # ---------------------------------------------------------------------------
 # Entity helpers — ids use Observable.value to match PassThroughObserver output
@@ -688,7 +688,7 @@ EEP_A5_10_01 = _spec(
     0x01,
     "Room operating panel – temperature sensor, set point, fan speed and occupancy control",
     [_fan8(), _sp8(8), _tmp_inv(), _lrnb(), _occ()],
-    [_CAP_FAN, _CAP_SP, _CAP_TMP, _CAP_OCC],
+    [_OBS_FAN, _OBS_SP, _OBS_TMP, _OBS_OCC],
     [_E_FAN, _E_SP, _E_TMP, _E_OCC],
 )
 
@@ -696,7 +696,7 @@ EEP_A5_10_02 = _spec(
     0x02,
     "Room operating panel – temperature sensor, set point, fan speed and day/night control",
     [_fan8(), _sp8(8), _tmp_inv(), _lrnb(), _slsw()],
-    [_CAP_FAN, _CAP_SP, _CAP_TMP, _CAP_SLSW],
+    [_OBS_FAN, _OBS_SP, _OBS_TMP, _OBS_SLSW],
     [_E_FAN, _E_SP, _E_TMP, _E_SLSW],
 )
 
@@ -704,7 +704,7 @@ EEP_A5_10_03 = _spec(
     0x03,
     "Room operating panel – temperature sensor and set point control",
     [_sp8(8), _tmp_inv(), _lrnb()],
-    [_CAP_SP, _CAP_TMP],
+    [_OBS_SP, _OBS_TMP],
     [_E_SP, _E_TMP],
 )
 
@@ -712,7 +712,7 @@ EEP_A5_10_04 = _spec(
     0x04,
     "Room operating panel – temperature sensor, set point and fan speed control",
     [_fan8(), _sp8(8), _tmp_inv(), _lrnb()],
-    [_CAP_FAN, _CAP_SP, _CAP_TMP],
+    [_OBS_FAN, _OBS_SP, _OBS_TMP],
     [_E_FAN, _E_SP, _E_TMP],
 )
 
@@ -720,7 +720,7 @@ EEP_A5_10_05 = _spec(
     0x05,
     "Room operating panel – temperature sensor, set point and occupancy control",
     [_sp8(8), _tmp_inv(), _lrnb(), _occ()],
-    [_CAP_SP, _CAP_TMP, _CAP_OCC],
+    [_OBS_SP, _OBS_TMP, _OBS_OCC],
     [_E_SP, _E_TMP, _E_OCC],
 )
 
@@ -728,7 +728,7 @@ EEP_A5_10_06 = _spec(
     0x06,
     "Room operating panel – temperature sensor, set point and day/night control",
     [_sp8(8), _tmp_inv(), _lrnb(), _slsw()],
-    [_CAP_SP, _CAP_TMP, _CAP_SLSW],
+    [_OBS_SP, _OBS_TMP, _OBS_SLSW],
     [_E_SP, _E_TMP, _E_SLSW],
 )
 
@@ -743,7 +743,7 @@ EEP_A5_10_06_ELTAKO = SimpleProfileSpecification(
     eep=EEP("A5-10-06", Manufacturer.ELTAKO),
     name="Room operating panel – temperature sensor and temperature set point (Eltako FTR)",
     datafields=[_eltako_tmpsp(), _tmp_inv(), _lrnb()],
-    observers=[_CAP_TMPSP, _CAP_TMP],
+    observers=[_OBS_TMPSP, _OBS_TMP],
     entities=[_E_TMPSP, _E_TMP],
 )
 
@@ -797,8 +797,8 @@ EEP_A5_10_06_ELTAKO_FTAF = SimpleProfileSpecification(
         _lrnb(),
     ],
     observers=[
-        _CAP_TMPSP,
-        _CAP_TMP,
+        _OBS_TMPSP,
+        _OBS_TMP,
         pass_through_factory(Observable.NIGHT_SETBACK),
         pass_through_factory(Observable.SWITCH_STATE, entity_id="heating"),
     ],
@@ -834,7 +834,7 @@ EEP_A5_10_07 = _spec(
     0x07,
     "Room operating panel – temperature sensor and fan speed control",
     [_fan8(), _tmp_inv(), _lrnb()],
-    [_CAP_FAN, _CAP_TMP],
+    [_OBS_FAN, _OBS_TMP],
     [_E_FAN, _E_TMP],
 )
 
@@ -842,7 +842,7 @@ EEP_A5_10_08 = _spec(
     0x08,
     "Room operating panel – temperature sensor, fan speed and occupancy control",
     [_fan8(), _tmp_inv(), _lrnb(), _occ()],
-    [_CAP_FAN, _CAP_TMP, _CAP_OCC],
+    [_OBS_FAN, _OBS_TMP, _OBS_OCC],
     [_E_FAN, _E_TMP, _E_OCC],
 )
 
@@ -850,7 +850,7 @@ EEP_A5_10_09 = _spec(
     0x09,
     "Room operating panel – temperature sensor, fan speed and day/night control",
     [_fan8(), _tmp_inv(), _lrnb(), _slsw()],
-    [_CAP_FAN, _CAP_TMP, _CAP_SLSW],
+    [_OBS_FAN, _OBS_TMP, _OBS_SLSW],
     [_E_FAN, _E_TMP, _E_SLSW],
 )
 
@@ -858,7 +858,7 @@ EEP_A5_10_0A = _spec(
     0x0A,
     "Room operating panel – temperature sensor, set point adjust and single input contact",
     [_sp8(8), _tmp_inv(), _lrnb(), _ctst()],
-    [_CAP_SP, _CAP_TMP, _CAP_CTST],
+    [_OBS_SP, _OBS_TMP, _OBS_CTST],
     [_E_SP, _E_TMP, _E_CTST],
 )
 
@@ -866,7 +866,7 @@ EEP_A5_10_0B = _spec(
     0x0B,
     "Room operating panel – temperature sensor and single input contact",
     [_tmp_inv(), _lrnb(), _ctst()],
-    [_CAP_TMP, _CAP_CTST],
+    [_OBS_TMP, _OBS_CTST],
     [_E_TMP, _E_CTST],
 )
 
@@ -874,7 +874,7 @@ EEP_A5_10_0C = _spec(
     0x0C,
     "Room operating panel – temperature sensor and occupancy control",
     [_tmp_inv(), _lrnb(), _occ()],
-    [_CAP_TMP, _CAP_OCC],
+    [_OBS_TMP, _OBS_OCC],
     [_E_TMP, _E_OCC],
 )
 
@@ -882,7 +882,7 @@ EEP_A5_10_0D = _spec(
     0x0D,
     "Room operating panel – temperature sensor and day/night control",
     [_tmp_inv(), _lrnb(), _slsw()],
-    [_CAP_TMP, _CAP_SLSW],
+    [_OBS_TMP, _OBS_SLSW],
     [_E_TMP, _E_SLSW],
 )
 
@@ -894,7 +894,7 @@ EEP_A5_10_10 = _spec(
     0x10,
     "Room operating panel – temperature and humidity sensor, set point and occupancy control",
     [_sp8(0), _hum(), _tmp_fwd(), _lrnb(), _occ()],
-    [_CAP_SP, _CAP_HUM, _CAP_TMP, _CAP_OCC],
+    [_OBS_SP, _OBS_HUM, _OBS_TMP, _OBS_OCC],
     [_E_SP, _E_HUM, _E_TMP, _E_OCC],
 )
 
@@ -902,7 +902,7 @@ EEP_A5_10_11 = _spec(
     0x11,
     "Room operating panel – temperature and humidity sensor, set point and day/night control",
     [_sp8(0), _hum(), _tmp_fwd(), _lrnb(), _slsw()],
-    [_CAP_SP, _CAP_HUM, _CAP_TMP, _CAP_SLSW],
+    [_OBS_SP, _OBS_HUM, _OBS_TMP, _OBS_SLSW],
     [_E_SP, _E_HUM, _E_TMP, _E_SLSW],
 )
 
@@ -910,7 +910,7 @@ EEP_A5_10_12 = _spec(
     0x12,
     "Room operating panel – temperature and humidity sensor and set point",
     [_sp8(0), _hum(), _tmp_fwd(), _lrnb()],
-    [_CAP_SP, _CAP_HUM, _CAP_TMP],
+    [_OBS_SP, _OBS_HUM, _OBS_TMP],
     [_E_SP, _E_HUM, _E_TMP],
 )
 
@@ -918,7 +918,7 @@ EEP_A5_10_13 = _spec(
     0x13,
     "Room operating panel – temperature and humidity sensor, occupancy control",
     [_hum(), _tmp_fwd(), _lrnb(), _occ()],
-    [_CAP_HUM, _CAP_TMP, _CAP_OCC],
+    [_OBS_HUM, _OBS_TMP, _OBS_OCC],
     [_E_HUM, _E_TMP, _E_OCC],
 )
 
@@ -926,7 +926,7 @@ EEP_A5_10_14 = _spec(
     0x14,
     "Room operating panel – temperature and humidity sensor, day/night control",
     [_hum(), _tmp_fwd(), _lrnb(), _slsw()],
-    [_CAP_HUM, _CAP_TMP, _CAP_SLSW],
+    [_OBS_HUM, _OBS_TMP, _OBS_SLSW],
     [_E_HUM, _E_TMP, _E_SLSW],
 )
 
@@ -938,7 +938,7 @@ EEP_A5_10_15 = _spec(
     0x15,
     "Room operating panel – 10-bit temperature sensor and 6-bit set point",
     [_sp6(8), _tmp10_inv(), _lrnb()],
-    [_CAP_SP, _CAP_TMP],
+    [_OBS_SP, _OBS_TMP],
     [_E_SP, _E_TMP],
 )
 
@@ -946,7 +946,7 @@ EEP_A5_10_16 = _spec(
     0x16,
     "Room operating panel – 10-bit temperature sensor, 6-bit set point and occupancy control",
     [_sp6(8), _tmp10_inv(), _lrnb(), _occ()],
-    [_CAP_SP, _CAP_TMP, _CAP_OCC],
+    [_OBS_SP, _OBS_TMP, _OBS_OCC],
     [_E_SP, _E_TMP, _E_OCC],
 )
 
@@ -954,7 +954,7 @@ EEP_A5_10_17 = _spec(
     0x17,
     "Room operating panel – 10-bit temperature sensor and occupancy control",
     [_tmp10_inv(), _lrnb(), _occ()],
-    [_CAP_TMP, _CAP_OCC],
+    [_OBS_TMP, _OBS_OCC],
     [_E_TMP, _E_OCC],
 )
 
@@ -966,7 +966,7 @@ EEP_A5_10_18 = _spec(
     0x18,
     "Room operating panel – illumination, temperature set point, temperature, fan speed, occupancy",
     [_ill(), _tmpsp_inv250(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
-    [_CAP_ILL, _CAP_TMPSP, _CAP_TMP, _CAP_FAN, _CAP_OCC],
+    [_OBS_ILL, _OBS_TMPSP, _OBS_TMP, _OBS_FAN, _OBS_OCC],
     [_E_ILL, _E_TMPSP, _E_TMP, _E_FAN, _E_OCC],
     _OB_RESOLVER,
 )
@@ -975,7 +975,7 @@ EEP_A5_10_19 = _spec(
     0x19,
     "Room operating panel – humidity, temperature set point, temperature, fan speed, occupancy",
     [_hum_db3(), _tmpsp_inv250(), _tmp_inv250(), _fan3(25), _lrnb(), _ob(30), _oed(31)],
-    [_CAP_HUM, _CAP_TMPSP, _CAP_TMP, _CAP_FAN, _CAP_OCC],
+    [_OBS_HUM, _OBS_TMPSP, _OBS_TMP, _OBS_FAN, _OBS_OCC],
     [_E_HUM, _E_TMPSP, _E_TMP, _E_FAN, _E_OCC],
     _OB_RESOLVER,
 )
@@ -984,7 +984,7 @@ EEP_A5_10_1A = _spec(
     0x1A,
     "Room operating panel – supply voltage, temperature set point, temperature, fan speed, occupancy",
     [_sv(), _tmpsp_inv250(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
-    [_CAP_VOLT, _CAP_TMPSP, _CAP_TMP, _CAP_FAN, _CAP_OCC],
+    [_OBS_VOLT, _OBS_TMPSP, _OBS_TMP, _OBS_FAN, _OBS_OCC],
     [_E_VOLT, _E_TMPSP, _E_TMP, _E_FAN, _E_OCC],
     _SV_RESOLVER | _OB_RESOLVER,
 )
@@ -993,7 +993,7 @@ EEP_A5_10_1B = _spec(
     0x1B,
     "Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy",
     [_sv(), _ill(offset=8), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
-    [_CAP_VOLT, _CAP_ILL, _CAP_TMP, _CAP_FAN, _CAP_OCC],
+    [_OBS_VOLT, _OBS_ILL, _OBS_TMP, _OBS_FAN, _OBS_OCC],
     [_E_VOLT, _E_ILL, _E_TMP, _E_FAN, _E_OCC],
     _SV_RESOLVER | _OB_RESOLVER,
 )
@@ -1002,7 +1002,7 @@ EEP_A5_10_1C = _spec(
     0x1C,
     "Room operating panel – illumination, illumination set point, temperature, fan speed, occupancy",
     [_ill(), _illsp(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
-    [_CAP_ILL, _CAP_TMP, _CAP_FAN, _CAP_OCC],
+    [_OBS_ILL, _OBS_TMP, _OBS_FAN, _OBS_OCC],
     [_E_ILL, _E_TMP, _E_FAN, _E_OCC],
     _OB_RESOLVER,
 )
@@ -1011,7 +1011,7 @@ EEP_A5_10_1D = _spec(
     0x1D,
     "Room operating panel – humidity, humidity set point, temperature, fan speed, occupancy",
     [_hum_db3(), _humsp(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
-    [_CAP_HUM, _CAP_TMP, _CAP_FAN, _CAP_OCC],
+    [_OBS_HUM, _OBS_TMP, _OBS_FAN, _OBS_OCC],
     [_E_HUM, _E_TMP, _E_FAN, _E_OCC],
     _OB_RESOLVER,
 )
@@ -1020,7 +1020,7 @@ EEP_A5_10_1E = _spec(
     0x1E,
     "Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy (alias for 1B)",
     [_sv(), _ill(offset=8), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
-    [_CAP_VOLT, _CAP_ILL, _CAP_TMP, _CAP_FAN, _CAP_OCC],
+    [_OBS_VOLT, _OBS_ILL, _OBS_TMP, _OBS_FAN, _OBS_OCC],
     [_E_VOLT, _E_ILL, _E_TMP, _E_FAN, _E_OCC],
     _SV_RESOLVER | _OB_RESOLVER,
 )
@@ -1045,9 +1045,9 @@ EEP_A5_10_1F = _spec(
         _occ(),
     ],
     [
-        _CAP_FAN,
-        _CAP_SP,
-        _CAP_TMP,
+        _OBS_FAN,
+        _OBS_SP,
+        _OBS_TMP,
         # two buttons of the same observable: each from its own field
         pass_through_factory(
             Observable.BUTTON_EVENT, entity_id="occupancy_button", field_id="OCC"
@@ -1077,7 +1077,7 @@ EEP_A5_10_20 = _spec(
     0x20,
     "Room operating panel – set point, temperature, set point mode, battery, user activity",
     [_without_observable(_sp8(0)), _tmp_fwd(), _spm(), _batt(), _lrnb(), _act()],
-    [_CAP_SP, _CAP_TMP, _CAP_BATT],
+    [_OBS_SP, _OBS_TMP, _OBS_BATT],
     [_E_SP, _E_TMP, _E_BATT],
     _SP_IN_USE,
 )
@@ -1094,7 +1094,7 @@ EEP_A5_10_21 = _spec(
         _lrnb(),
         _act(),
     ],
-    [_CAP_SP, _CAP_HUM, _CAP_TMP, _CAP_BATT],
+    [_OBS_SP, _OBS_HUM, _OBS_TMP, _OBS_BATT],
     [_E_SP, _E_HUM, _E_TMP, _E_BATT],
     _SP_IN_USE,
 )
@@ -1107,7 +1107,7 @@ EEP_A5_10_22 = _spec(
     0x22,
     "Room operating panel – temperature, set point, humidity, fan speed",
     [_sp8(0), _hum(), _tmp_fwd(), _fan3_2223(24), _lrnb()],
-    [_CAP_SP, _CAP_HUM, _CAP_TMP, _CAP_FAN],
+    [_OBS_SP, _OBS_HUM, _OBS_TMP, _OBS_FAN],
     [_E_SP, _E_HUM, _E_TMP, _E_FAN],
 )
 
@@ -1115,7 +1115,7 @@ EEP_A5_10_23 = _spec(
     0x23,
     "Room operating panel – temperature, set point, humidity, fan speed, occupancy",
     [_sp8(0), _hum(), _tmp_fwd(), _fan3_2223(24), _lrnb(), _occ23()],
-    [_CAP_SP, _CAP_HUM, _CAP_TMP, _CAP_FAN, _CAP_OCCUPANCY],
+    [_OBS_SP, _OBS_HUM, _OBS_TMP, _OBS_FAN, _OBS_OCCUPANCY],
     [_E_SP, _E_HUM, _E_TMP, _E_FAN, _E_OCCUPANCY],
 )
 

@@ -37,7 +37,7 @@ An **entity** is a physical real-world thing within a device — a push button, 
 
 Entities are declared statically in the EEP specification, since the EEP fully defines what physical sub-units a device has. Each entity has:
 
-- A stable string **id** within the device (e.g. `"a0"` for a rocker button, `"cover"` for a cover motor, `"0"` for relay channel 0, `"temperature"` for a temperature sensor).
+- A stable string **id** within the device (e.g. `"a0"` for a rocker button, `"cover"` for a cover motor, `"ch1_switch"` for the first relay channel, `"temperature"` for a temperature sensor).
 - A set of **observables** — the quantities this entity reports.
 - A set of **actions** — what this entity can be instructed to do.
 
@@ -82,12 +82,13 @@ Entity(
     actions=frozenset({COVER_SET_POSITION_AND_ANGLE, COVER_STOP, COVER_QUERY_POSITION_AND_ANGLE, COVER_OPEN, COVER_CLOSE}),
 )
 
-# D2-01-07: one relay channel with metering — one entity per observable
-Entity(id="ch1_switch",       observables=frozenset({SWITCH_STATE}),
-       actions=frozenset({SET_SWITCH_OUTPUT, QUERY_ACTUATOR_STATUS, QUERY_ACTUATOR_MEASUREMENT}))
+# D2-01-07: one relay channel with metering — one entity per observable, and one per query
+Entity(id="ch1_switch",       observables=frozenset({SWITCH_STATE}), actions=frozenset({SET_SWITCH_OUTPUT}))
 Entity(id="ch1_error_level",  observables=frozenset({ERROR_LEVEL}))
 Entity(id="ch1_energy",       observables=frozenset({ENERGY}))
 Entity(id="ch1_power",        observables=frozenset({POWER}))
+Entity(id="query_status",      actions=frozenset({QUERY_ACTUATOR_STATUS}))
+Entity(id="query_measurement", actions=frozenset({QUERY_ACTUATOR_MEASUREMENT}))
 
 # D2-01-16: two dimmed channels — the output of each is a light (a dimmer): whether it is on, and
 # its output value, reported together, as Home Assistant's light needs both (is_on, brightness)

@@ -57,7 +57,7 @@ class PassThroughObserver(Observer):
     """If set, emit the value of this field (``message.field_values``) instead of ``message.values[observable]``; for a telegram with several fields of the same observable."""
 
     def _resolve_entity_id(self, message: EEPMessage) -> str:
-        """Determine the entity_id for this state change."""
+        """Determine the entity_id of the observation."""
         if self.entity_id_field is not None:
             raw = message.raw.get(self.entity_id_field)
             if raw is not None and raw != self.entity_id_not_applicable:
