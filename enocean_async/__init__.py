@@ -5,8 +5,8 @@ An async implementation of the EnOcean Serial Protocol Version 3.
 from typing import TYPE_CHECKING
 import warnings
 
-__version__ = "0.23.1-dev0"
-__date__ = "2026-12-27"
+__version__ = "0.24.0-dev0"
+__date__ = "2026-12-29"
 
 from .address import EURID, BaseAddress, BroadcastAddress, DeviceAddress, SenderAddress
 from .device import Device
