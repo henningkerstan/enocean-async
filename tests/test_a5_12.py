@@ -13,7 +13,10 @@ from enocean_async.eep.manufacturer import Manufacturer
 from enocean_async.protocol.erp1.fourbs import FourBSTeachInTelegram
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
-from enocean_async.semantics.observers.pass_through import pass_through_factory
+from enocean_async.semantics.observers.pass_through import (
+    EntityByField,
+    pass_through_factory,
+)
 
 SENDER = EURID("01:02:03:04")
 
@@ -189,35 +192,29 @@ async def test_current_value_of_a_tariff_is_the_one_entity():
 
 
 @pytest.mark.parametrize(
-    ("data", "entity"),
+    ("data", "entities"),
     [
-        pytest.param("00006409", "energy", id="not_applicable_keeps_its_entity"),
-        pytest.param("00006419", "delivered_energy", id="named"),
-        pytest.param("00006429", "tariff3_energy", id="numbered"),
+        pytest.param("00006409", ["energy"], id="first"),
+        pytest.param("00006419", ["delivered_energy"], id="second"),
+        pytest.param("00006429", [], id="not_listed"),
     ],
 )
-async def test_named_values_of_the_entity_field_take_precedence_over_numbering(
-    data: str, entity: str
+async def test_raw_value_of_a_field_determines_the_entity(
+    data: str, entities: list[str]
 ):
-    """A name for the not-applicable value does not apply: that value keeps the entity."""
     message = EEPHandler(EEP_SPECIFICATIONS[EEP("A5-12-01")]).decode(
         ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
     )
     observations: list[Observation] = []
     observer = pass_through_factory(
         Observable.ENERGY,
-        entity_field="TI",
-        entity_field_not_applicable=0,
-        entity_prefix="tariff",
-        entity_offset=1,
-        entity_suffix="_energy",
-        entity_names={0: "ignored", 1: "delivered_energy"},
+        entity=EntityByField("TI", {0: "energy", 1: "delivered_energy"}),
     )(SENDER, observations.append)
 
     observer.decode(message)
     await asyncio.sleep(0)  # observers emit on the event loop
 
-    assert [o.entity for o in observations] == [entity]
+    assert [o.entity for o in observations] == entities
 
 
 def test_optional_entities_are_channels_or_tariffs_1_to_15():

@@ -125,7 +125,9 @@ def test_a5_13_01_keeps_the_sun_intensity_of_each_direction():
         pytest.param("T3", None, id="unknown_field"),
     ],
 )
-async def test_scalar_observer_reads_its_field(field_id: str, value: float | None):
+async def test_pass_through_observer_reads_its_field(
+    field_id: str, value: float | None
+):
     observations: list[Observation] = []
 
     pass_through_factory(Observable.TEMPERATURE, entity="t", value_field=field_id)(

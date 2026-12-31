@@ -17,7 +17,7 @@ from ...semantics.instructions.switch import (
 )
 from ...semantics.observable import Observable
 from ...semantics.observer_factory import ObserverFactory
-from ...semantics.observers.pass_through import pass_through_factory
+from ...semantics.observers.pass_through import EntityByField, pass_through_factory
 from ...semantics.types import SemanticResolver
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
@@ -718,30 +718,28 @@ def _entities(
 
 
 def _ch_factory(
-    observable: Observable, *more: Observable, entity: str | None = None
+    observable: Observable, *more_observables: Observable, suffix: str | None = None
 ) -> ObserverFactory:
-    """Channel-scoped factory: maps I/O raw=0 → 'ch1_<entity>', raw=1 → 'ch2_<entity>', etc.,
-    with *entity* the observable's name unless given, and further observables of the entity in
-    *more*. Falls back to channel 1 when I/O=0x1E (not applicable / single-channel device)."""
-    suffix = f"_{entity or observable.value}"
+    """The factory for the entity ``ch<n>_<suffix>`` of each channel: I/O=0 is ``ch1_<suffix>``,
+    I/O=1 ``ch2_<suffix>`` etc., with *suffix* the observable's name unless given. I/O=0x1E (not
+    applicable / single-channel device) is channel 1; the input channel 0x1F is none of them."""
+    suffix = suffix or observable.value
     return pass_through_factory(
         observable,
-        *more,
-        entity=f"ch1{suffix}",
-        entity_field="I/O",
-        entity_field_not_applicable=0x1E,
-        entity_prefix="ch",
-        entity_offset=1,
-        entity_suffix=suffix,
+        *more_observables,
+        entity=EntityByField(
+            "I/O",
+            {n: f"ch{n + 1}_{suffix}" for n in range(0x1E)} | {0x1E: f"ch1_{suffix}"},
+        ),
     )
 
 
 def _factories(*, dimming: bool, metering: bool, pilot_wire: bool) -> list:
     # CMD 0x4 carries an I/O channel field; 0x1E = "not applicable" (single-channel).
     output = (
-        _ch_factory(Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity="light")
+        _ch_factory(Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, suffix="light")
         if dimming
-        else _ch_factory(Observable.SWITCH_STATE, entity="switch")
+        else _ch_factory(Observable.SWITCH_STATE, suffix="switch")
     )
     base = [output, _ch_factory(Observable.ERROR_LEVEL)]
     if metering:

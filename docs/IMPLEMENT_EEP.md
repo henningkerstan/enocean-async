@@ -301,7 +301,7 @@ Observers consume decoded `EEPMessage` data and emit `Observation` objects. They
 
 Available built-in factories (from `semantics/observers/`):
 
-- **`pass_through_factory(observable, entity=...)`** — covers every observable whose decoded value is passed on unchanged, of any kind (temperature, motion, window state, output value, …). With `value_field=...` it reads one of several fields of the same observable (see §7). With `entity_field=...` it takes the entity from a field of the telegram, numbered (a channel or tariff, see below) or, with `entity_names`, by name: the Eltako FASWZ gives the direction in the tariff field, and `entity_names={1: "delivered_energy"}` reports tariff 1 on its entity `delivered_energy` (`A5-12-01.ELTAKO.FASWZ`).
+- **`pass_through_factory(observable, entity=...)`** — covers every observable whose decoded value is passed on unchanged, of any kind (temperature, motion, window state, output value, …). Without `entity`, the entity is named after the observable. Further observables after the first are reported in the same observation, e.g. `pass_through_factory(Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity="light")`. With `value_field=...` it reads one of several fields of the same observable (see §7). With `entity=EntityByField(...)` a field of the telegram, such as a channel or tariff, determines the entity, by a table of its raw values: `EntityByField("TI", {0: "energy", 1: "delivered_energy"})` for the Eltako FASWZ, which gives the direction in the tariff field (`A5-12-01.ELTAKO.FASWZ`). A value that is not listed gives no observation.
 - **`cover_factory(message_type_id=4)`** — stateful; infers cover state from successive position deltas.
 - **`f6_button_factory()`** — stateful; decodes rocker-switch bit patterns (F6-02-01/02).
 - **`f6_01_01_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.
@@ -321,7 +321,7 @@ observers=[
 
 `MetaDataObserver` (RSSI, last_seen, telegram_count) is always prepended automatically by the gateway — do not add it yourself.
 
-An entity whose existence the profile leaves open, e.g. a further channel of a meter (A5-12: up to 16, but the profile does not say how many a device has), goes into `optional_entities` instead of `entities`: a device gets it when the first observation of it arrives, and the gateway tells the application through `add_device_entity_added_callback()`. The observer names it from a field with `entity_field` (see `a5_12_00_03.py`). Declare entities a device always has in `entities`, even if it reports them rarely.
+An entity whose existence the profile leaves open, e.g. a further channel of a meter (A5-12: up to 16, but the profile does not say how many a device has), goes into `optional_entities` instead of `entities`: a device gets it when the first observation of it arrives, and the gateway tells the application through `add_device_entity_added_callback()`. The observer determines it from a field with `EntityByField` (see `a5_12_00_03.py`). Declare entities a device always has in `entities`, even if it reports them rarely.
 
 ---
 

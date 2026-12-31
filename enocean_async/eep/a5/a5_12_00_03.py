@@ -34,7 +34,7 @@ tariff but 0 and 1.
 
 from ...semantics.observable import Observable
 from ...semantics.observer_factory import ObserverFactory
-from ...semantics.observers.pass_through import pass_through_factory
+from ...semantics.observers.pass_through import EntityByField, pass_through_factory
 from ...semantics.types import SemanticResolver
 from ..id import EEP
 from ..message import ValueWithContext
@@ -157,8 +157,13 @@ def _current_resolver(unit: str | None) -> SemanticResolver:
     return resolver
 
 
+def _numbered_id(prefix: str, number: int, observable: Observable) -> str:
+    """The entity ID of a further channel or tariff, e.g. ``tariff2_energy``."""
+    return f"{prefix}{number}_{observable.value}"
+
+
 def _numbered_observer(
-    observable: Observable, number_id: str, prefix: str
+    observable: Observable, field: str, prefix: str
 ) -> ObserverFactory:
     """An observer that reports the value on the entity of the channel or tariff it belongs to.
 
@@ -167,17 +172,17 @@ def _numbered_observer(
     """
     return pass_through_factory(
         observable,
-        entity_field=number_id,
-        entity_field_not_applicable=0,
-        entity_prefix=prefix,
-        entity_offset=1,
-        entity_suffix=f"_{observable.value}",
+        entity=EntityByField(
+            field,
+            {0: observable.value}
+            | {n - 1: _numbered_id(prefix, n, observable) for n in _FURTHER_NUMBERS},
+        ),
     )
 
 
 def _numbered_entity(prefix: str, number: int, observable: Observable) -> Entity:
     """The entity of a further channel or tariff, e.g. ``tariff2_energy``."""
-    return Entity(f"{prefix}{number}_{observable.value}", frozenset({observable}))
+    return Entity(_numbered_id(prefix, number, observable), frozenset({observable}))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -362,9 +367,7 @@ EEP_A5_12_01_ELTAKO_FASWZ = SimpleProfileSpecification(
     observers=[
         pass_through_factory(
             Observable.ENERGY,
-            entity_field="TI",
-            entity_field_not_applicable=0,
-            entity_names={1: "delivered_energy"},
+            entity=EntityByField("TI", {0: "energy", 1: "delivered_energy"}),
         ),
         pass_through_factory(Observable.POWER),
     ],

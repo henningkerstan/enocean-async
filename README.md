@@ -263,7 +263,7 @@ EEPMessage
     ├── PassThroughObserver(observable=TEMPERATURE)  → reads values[TEMPERATURE]
     ├── PassThroughObserver(observable=ILLUMINATION) → reads values[ILLUMINATION]
     ├── CoverObserver  → reads values[POSITION] + values[ANGLE], infers COVER_STATE
-    ├── ButtonObserver → reads raw["R1"], raw["EB"], … (stateful, hold timer)
+    ├── ButtonObserver → reads decoded["R1"], decoded["EB"], … (stateful, hold timer)
     └── MetaDataObserver → emits rssi, last_seen, telegram_count
     │ _emit()
     ▼
