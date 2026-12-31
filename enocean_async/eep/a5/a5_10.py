@@ -16,7 +16,7 @@ from ..profile import (
     SemanticResolver,
     SimpleProfileSpecification,
 )
-from ._supply_voltage import SUPPLY_VOLTAGE_MAX, supply_voltage_resolver
+from ._supply_voltage import SUPPLY_VOLTAGE_MAX
 
 # ---------------------------------------------------------------------------
 # Shared enumerations
@@ -346,7 +346,7 @@ def _illsp() -> EEPDataField:
 
 
 def _sv() -> EEPDataField:
-    """Supply voltage in DB3 (offset 0) for types 1A, 1B, 1E; reported through _SV_RESOLVER."""
+    """Supply voltage in DB3 (offset 0) for types 1A, 1B, 1E; 251–255 are reserved for error codes."""
     return EEPDataField(
         id="SV",
         name="Supply voltage",
@@ -357,11 +357,8 @@ def _sv() -> EEPDataField:
         scale_min_fn=lambda _: 0.0,
         scale_max_fn=lambda _: 5.0,
         unit_fn=lambda _: "V",
+        observable=Observable.VOLTAGE,
     )
-
-
-# 251–255 are reserved for error codes and give no voltage
-_SV_RESOLVER = {Observable.VOLTAGE: supply_voltage_resolver("SV")}
 
 
 def _lrnb() -> EEPDataField:
@@ -939,7 +936,7 @@ EEP_A5_10_1A = _spec(
     "Room operating panel – supply voltage, temperature set point, temperature, fan speed, occupancy",
     [_sv(), _tmpsp_inv250(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_E_VOLT, _E_TMPSP, _E_TMP, _E_FAN, _E_OCC],
-    _SV_RESOLVER | _OB_RESOLVER,
+    _OB_RESOLVER,
 )
 
 EEP_A5_10_1B = _spec(
@@ -947,7 +944,7 @@ EEP_A5_10_1B = _spec(
     "Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy",
     [_sv(), _ill(offset=8), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_E_VOLT, _E_ILL, _E_TMP, _E_FAN, _E_OCC],
-    _SV_RESOLVER | _OB_RESOLVER,
+    _OB_RESOLVER,
 )
 
 EEP_A5_10_1C = _spec(
@@ -971,7 +968,7 @@ EEP_A5_10_1E = _spec(
     "Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy (alias for 1B)",
     [_sv(), _ill(offset=8), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_E_VOLT, _E_ILL, _E_TMP, _E_FAN, _E_OCC],
-    _SV_RESOLVER | _OB_RESOLVER,
+    _OB_RESOLVER,
 )
 
 # ---------------------------------------------------------------------------

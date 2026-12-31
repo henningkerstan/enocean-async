@@ -39,8 +39,8 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 from ...semantics.observable import Observable
 from ..id import EEP
 from ..message import ValueWithContext
-from ..profile import EEPDataField, Entity, SimpleProfileSpecification
-from ._supply_voltage import SUPPLY_VOLTAGE_MAX, supply_voltage_resolver
+from ..profile import EEPDataField, Entity, SemanticResolver, SimpleProfileSpecification
+from ._supply_voltage import SUPPLY_VOLTAGE_MAX
 
 _WINDOW_STATES = {0: "closed", 1: "tilted", 3: "open"}
 
@@ -66,6 +66,7 @@ _SUPPLY_VOLTAGE = EEPDataField(
     scale_min_fn=lambda _: 0.0,
     scale_max_fn=lambda _: 5.0,
     unit_fn=lambda _: "V",
+    observable=Observable.VOLTAGE,
 )
 _LRN_BIT = EEPDataField(
     id="LRNB",
@@ -99,9 +100,8 @@ _DATAFIELDS = [
         range_enum={0: "Closed", 1: "Tilt", 2: "Reserved", 3: "Open"},
     ),
 ]
-_RESOLVERS = {
-    Observable.VOLTAGE: supply_voltage_resolver("SVC"),
-    Observable.WINDOW_STATE: _resolve_window_state,
+_RESOLVERS: dict[Observable, SemanticResolver] = {
+    Observable.WINDOW_STATE: _resolve_window_state
 }
 _SUPPLY_VOLTAGE_ENTITY = Entity(
     id="supply_voltage", observables=frozenset({Observable.VOLTAGE})
@@ -166,7 +166,6 @@ def _multi_func(
         eep=EEP(f"A5-14-{type_}"),
         name=name,
         datafields=datafields,
-        semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
         entities=entities,
     )
 
@@ -198,7 +197,6 @@ EEP_A5_14_05 = SimpleProfileSpecification(
     eep=EEP("A5-14-05"),
     name="Vibration/tilt sensor, supply voltage monitor",
     datafields=[_SUPPLY_VOLTAGE, _LRN_BIT, _vibration(offset=30)],
-    semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
     entities=[_SUPPLY_VOLTAGE_ENTITY, _VIBRATION_ENTITY],
 )
 
@@ -241,7 +239,6 @@ EEP_A5_14_07 = SimpleProfileSpecification(
     eep=EEP("A5-14-07"),
     name="Dual door contact with states open/closed and locked/unlocked, supply voltage monitor",
     datafields=_DOOR_DATAFIELDS,
-    semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
     entities=_DOOR_ENTITIES,
 )
 
@@ -249,7 +246,6 @@ EEP_A5_14_08 = SimpleProfileSpecification(
     eep=EEP("A5-14-08"),
     name="Dual door contact with states open/closed and locked/unlocked, supply voltage monitor and vibration detection",
     datafields=[*_DOOR_DATAFIELDS, _vibration(offset=31)],
-    semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
     entities=[*_DOOR_ENTITIES, _VIBRATION_ENTITY],
 )
 

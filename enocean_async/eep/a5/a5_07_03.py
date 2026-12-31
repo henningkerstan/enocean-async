@@ -3,7 +3,7 @@
 from ...semantics.observable import Observable
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
-from ._supply_voltage import SUPPLY_VOLTAGE_MAX, supply_voltage_resolver
+from ._supply_voltage import SUPPLY_VOLTAGE_MAX
 
 EEP_A5_07_03 = SimpleProfileSpecification(
     eep=EEP("A5-07-03"),
@@ -19,6 +19,7 @@ EEP_A5_07_03 = SimpleProfileSpecification(
             scale_min_fn=lambda _: 0.0,
             scale_max_fn=lambda _: 5.0,
             unit_fn=lambda _: "V",
+            observable=Observable.VOLTAGE,
         ),
         EEPDataField(
             id="ILL",
@@ -45,7 +46,6 @@ EEP_A5_07_03 = SimpleProfileSpecification(
             true_values=frozenset({1}),
         ),
     ],
-    semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
     entities=[
         Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
         Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION})),

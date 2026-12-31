@@ -219,7 +219,14 @@ An entity that reports an `ENUM` observable only in part declares the values it 
 
 ## 8. Semantic resolvers
 
-Use `semantic_resolvers` when an `Observable` value cannot be derived from a single field in isolation — for example when a range selector field governs the interpretation of a sensor field, or when post-processing (inverse scaling, unit conversion) is needed after decoding.
+Use `semantic_resolvers` only for an observable that a field cannot carry by itself:
+
+- its value needs several fields, e.g. a range selector that says which of two illumination fields counts (A5-06), or a value and its unit (D2-01);
+- its value depends on the device's config, e.g. the slat angle range (A5-38-08);
+- one field gives several observables, e.g. the output value of D2-01: on or off, and the percentage;
+- its value is another one than the field's, and none of the field's options (`scale_min_fn` / `scale_max_fn`, `true_values`, `observable_values`) can express it, e.g. an inverted position.
+
+A field whose reserved values must give no value needs no resolver: declare its valid range (see §7).
 
 A resolver is a callable with signature:
 

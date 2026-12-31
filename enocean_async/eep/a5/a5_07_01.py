@@ -21,19 +21,18 @@ from ...semantics.observable import Observable
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
-from ._supply_voltage import SUPPLY_VOLTAGE_MAX, supply_voltage_resolver
+from ._supply_voltage import SUPPLY_VOLTAGE_MAX
 
 _PIR_ON = frozenset(range(128, 256))
-_supply_voltage_in_range = supply_voltage_resolver("SVC")
 
 
 def _resolve_supply_voltage(
-    raw: dict, scaled: dict, _config: dict
+    raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
 ) -> ValueWithContext | None:
     """Give the supply voltage only if the device supports it and reports no error code."""
-    if raw.get("SVA") != 1:
+    if raw["SVA"] != 1 or raw["SVC"] > SUPPLY_VOLTAGE_MAX:
         return None
-    return _supply_voltage_in_range(raw, scaled, _config)
+    return scaled["SVC"]
 
 
 EEP_A5_07_01 = SimpleProfileSpecification(
