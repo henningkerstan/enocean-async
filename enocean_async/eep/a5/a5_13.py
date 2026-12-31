@@ -126,10 +126,10 @@ def _spec(eep: EEP, name: str, dawn_max: float, daylight: bool) -> EEPSpecificat
         ],
         entities=[
             *(
-                Entity(id=e, observables=frozenset({Observable.ILLUMINATION}))
+                Entity.for_observable(Observable.ILLUMINATION, id=e)
                 for e in illumination.values()
             ),
-            *(Entity(id=o.value, observables=frozenset({o})) for o in scalars),
+            *(Entity.for_observable(o) for o in scalars),
         ],
     )
 
@@ -215,10 +215,10 @@ EEP_A5_13_07 = SimpleProfileSpecification(
         pass_through_factory(Observable.BATTERY_LOW),
     ],
     entities=[
-        Entity(id="wind_speed", observables=frozenset({Observable.WIND_SPEED})),
-        Entity(id="wind_speed_maximum", observables=frozenset({Observable.WIND_SPEED})),
-        Entity(id="wind_direction", observables=frozenset({Observable.WIND_DIRECTION})),
-        Entity(id="battery_low", observables=frozenset({Observable.BATTERY_LOW})),
+        Entity.for_observable(Observable.WIND_SPEED),
+        Entity.for_observable(Observable.WIND_SPEED, id="wind_speed_maximum"),
+        Entity.for_observable(Observable.WIND_DIRECTION),
+        Entity.for_observable(Observable.BATTERY_LOW),
     ],
 )
 
@@ -288,7 +288,7 @@ EEP_A5_13_08 = SimpleProfileSpecification(
     ],
     semantic_resolvers={Observable.PRECIPITATION: _resolve_precipitation},
     entities=[
-        Entity(id="precipitation", observables=frozenset({Observable.PRECIPITATION})),
-        Entity(id="battery_low", observables=frozenset({Observable.BATTERY_LOW})),
+        Entity.for_observable(Observable.PRECIPITATION),
+        Entity.for_observable(Observable.BATTERY_LOW),
     ],
 )

@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
+from typing import Self
 
 from .action import Action
 from .observable import Observable
@@ -188,6 +189,27 @@ class Entity:
     ``{Observable.BUTTON_EVENT: frozenset({"pressed"})}`` for an occupancy button. An ENUM
     observable of the entity that is not listed can take all of its values. Read-only; to read
     the values of an observable, use ``possible_values()``."""
+
+    @classmethod
+    def for_observable(
+        cls,
+        observable: Observable,
+        *,
+        id: str | None = None,
+        category: EntityCategory = EntityCategory.DEFAULT,
+    ) -> Self:
+        """A read-only entity that reports a single observable, e.g. a sensor.
+
+        Its ID is the observable's name unless ``id`` gives another one::
+
+            Entity.for_observable(Observable.TEMPERATURE)  # "temperature"
+            Entity.for_observable(Observable.VOLTAGE, id="supply_voltage")
+        """
+        return cls(
+            id=observable.value if id is None else id,
+            observables=frozenset({observable}),
+            category=category,
+        )
 
     def possible_values(self, observable: Observable) -> list[str]:
         """The values this entity can report for an observable of kind ``ENUM``.

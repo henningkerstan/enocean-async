@@ -674,17 +674,11 @@ def _channel_entities(n: int, *, dimming: bool, metering: bool) -> list[Entity]:
     )
     result = [
         output,
-        Entity(
-            id=f"ch{n}_error_level", observables=frozenset({Observable.ERROR_LEVEL})
-        ),
+        Entity.for_observable(Observable.ERROR_LEVEL, id=f"ch{n}_error_level"),
     ]
     if metering:
-        result.append(
-            Entity(id=f"ch{n}_energy", observables=frozenset({Observable.ENERGY}))
-        )
-        result.append(
-            Entity(id=f"ch{n}_power", observables=frozenset({Observable.POWER}))
-        )
+        result.append(Entity.for_observable(Observable.ENERGY, id=f"ch{n}_energy"))
+        result.append(Entity.for_observable(Observable.POWER, id=f"ch{n}_power"))
     return result
 
 
@@ -695,12 +689,7 @@ def _entities(
     for i in range(channels):
         result.extend(_channel_entities(i + 1, dimming=dimming, metering=metering))
     if pilot_wire:
-        result.append(
-            Entity(
-                id="pilot_wire_mode",
-                observables=frozenset({Observable.PILOT_WIRE_MODE}),
-            )
-        )
+        result.append(Entity.for_observable(Observable.PILOT_WIRE_MODE))
     result.append(
         Entity(
             id="query_status",

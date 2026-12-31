@@ -109,9 +109,9 @@ EEP_A5_09_04 = SimpleProfileSpecification(
         Observable.TEMPERATURE: _resolve_temperature,
     },
     entities=[
-        Entity(id="co2", observables=frozenset({Observable.CO2})),
-        Entity(id="humidity", observables=frozenset({Observable.HUMIDITY})),
-        Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
+        Entity.for_observable(Observable.CO2),
+        Entity.for_observable(Observable.HUMIDITY),
+        Entity.for_observable(Observable.TEMPERATURE),
     ],
 )
 
@@ -257,8 +257,8 @@ EEP_A5_09_05 = SimpleProfileSpecification(
         Observable.VOC_INDEX: _voc_resolver(_VOC_INDEX, _PPB, "VOC index", None),
     },
     entities=[
-        Entity(id="tvoc", observables=frozenset({Observable.TVOC})),
-        Entity(id="voc_index", observables=frozenset({Observable.VOC_INDEX})),
+        Entity.for_observable(Observable.TVOC),
+        Entity.for_observable(Observable.VOC_INDEX),
     ],
 )
 
@@ -273,8 +273,8 @@ EEP_A5_09_0C = SimpleProfileSpecification(
         ),
     },
     entities=[
-        Entity(id="tvoc", observables=frozenset({Observable.TVOC})),
-        Entity(id="tvoc_mass", observables=frozenset({Observable.TVOC_MASS})),
+        Entity.for_observable(Observable.TVOC),
+        Entity.for_observable(Observable.TVOC_MASS),
     ],
 )
 
@@ -297,7 +297,7 @@ EEP_A5_09_08 = SimpleProfileSpecification(
     eep=EEP("A5-09-08"),
     name="Pure CO2 sensor",
     datafields=[_PURE_CO2],
-    entities=[Entity(id="co2", observables=frozenset({Observable.CO2}))],
+    entities=[Entity.for_observable(Observable.CO2)],
 )
 
 # The power failure detection has no observable: it tells that the device was cut from its
@@ -315,7 +315,7 @@ EEP_A5_09_09 = SimpleProfileSpecification(
             range_enum={0: "Power failure not detected", 1: "Power failure detected"},
         ),
     ],
-    entities=[Entity(id="co2", observables=frozenset({Observable.CO2}))],
+    entities=[Entity.for_observable(Observable.CO2)],
 )
 
 

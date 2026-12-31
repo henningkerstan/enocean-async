@@ -34,11 +34,9 @@ def _a5_06_eltako_illumination_resolver(
     return ill2 or ill1
 
 
-_ILL_ENTITY = [
-    Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION}))
-]
+_ILL_ENTITY = [Entity.for_observable(Observable.ILLUMINATION)]
 _SVC_ILL_ENTITY = [
-    Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
+    Entity.for_observable(Observable.VOLTAGE, id="supply_voltage"),
     *_ILL_ENTITY,
 ]
 
@@ -195,8 +193,8 @@ EEP_A5_06_04 = SimpleProfileSpecification(
         ),
     ],
     entities=[
-        Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION})),
-        Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
+        Entity.for_observable(Observable.ILLUMINATION),
+        Entity.for_observable(Observable.TEMPERATURE),
     ],
 )
 

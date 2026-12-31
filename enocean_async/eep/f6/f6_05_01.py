@@ -39,12 +39,7 @@ def _spec(eep: EEP, name: str, nu_enum: dict[int, str]) -> EEPSpecification:
                 ],
             )
         },
-        entities=[
-            Entity(
-                id=Observable.WATER_DETECTED.value,
-                observables=frozenset({Observable.WATER_DETECTED}),
-            )
-        ],
+        entities=[Entity.for_observable(Observable.WATER_DETECTED)],
     )
 
 

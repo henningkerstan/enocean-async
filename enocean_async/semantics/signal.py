@@ -15,11 +15,7 @@ _HARVESTER_ENERGY = {0: "very_good", 1: "good", 2: "average", 3: "bad", 4: "very
 
 
 def _signal_entity(observable: Observable) -> Entity:
-    return Entity(
-        id=observable.value,
-        observables=frozenset({observable}),
-        category=EntityCategory.DIAGNOSTIC,
-    )
+    return Entity.for_observable(observable, category=EntityCategory.DIAGNOSTIC)
 
 
 SIGNAL_ENTITIES: dict[str, Entity] = {

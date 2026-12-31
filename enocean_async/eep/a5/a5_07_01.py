@@ -77,8 +77,8 @@ EEP_A5_07_01 = SimpleProfileSpecification(
     ],
     semantic_resolvers={Observable.VOLTAGE: _resolve_supply_voltage},
     entities=[
-        Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
-        Entity(id="motion", observables=frozenset({Observable.MOTION})),
+        Entity.for_observable(Observable.VOLTAGE, id="supply_voltage"),
+        Entity.for_observable(Observable.MOTION),
     ],
 )
 

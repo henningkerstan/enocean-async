@@ -44,7 +44,7 @@ from enocean_async.eep.id import EEP
 from enocean_async.semantics.observable import Observable
 
 _ENTITIES = [
-    Entity(id="some_observable", observables=frozenset({Observable.SOME_OBSERVABLE}))
+    Entity.for_observable(Observable.SOME_OBSERVABLE)
 ]
 
 EEP_XX_YY_ZZ = SimpleProfileSpecification(
@@ -310,8 +310,8 @@ Observers consume decoded `EEPMessage` data and emit `Observation` objects. They
 
 ```python
 entities=[
-    Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
-    Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
+    Entity.for_observable(Observable.TEMPERATURE),  # its ID is "temperature"
+    Entity.for_observable(Observable.VOLTAGE, id="supply_voltage"),
 ]
 ```
 

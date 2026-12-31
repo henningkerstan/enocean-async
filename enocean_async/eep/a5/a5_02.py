@@ -4,7 +4,7 @@ from ...semantics.observable import Observable
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
-_ENTITIES = [Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE}))]
+_ENTITIES = [Entity.for_observable(Observable.TEMPERATURE)]
 
 
 class _EEP_A5_02(SimpleProfileSpecification):

@@ -5,8 +5,8 @@ from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
 _TEMP_HUM_ENTITIES = [
-    Entity(id="humidity", observables=frozenset({Observable.HUMIDITY})),
-    Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
+    Entity.for_observable(Observable.HUMIDITY),
+    Entity.for_observable(Observable.TEMPERATURE),
 ]
 
 

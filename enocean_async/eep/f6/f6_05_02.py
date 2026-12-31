@@ -55,13 +55,7 @@ EEP_F6_05_02 = SimpleProfileSpecification(
         Observable.BATTERY_LOW: _resolve_battery_low,
     },
     entities=[
-        Entity(
-            id=Observable.SMOKE_DETECTED.value,
-            observables=frozenset({Observable.SMOKE_DETECTED}),
-        ),
-        Entity(
-            id=Observable.BATTERY_LOW.value,
-            observables=frozenset({Observable.BATTERY_LOW}),
-        ),
+        Entity.for_observable(Observable.SMOKE_DETECTED),
+        Entity.for_observable(Observable.BATTERY_LOW),
     ],
 )

@@ -351,10 +351,8 @@ _ELTAKO_DIMMER_ENTITY = Entity(
     ),
 )
 
-_ELTAKO_DIMMER_OUTPUT = Entity(
-    id="dimmer_output",
-    observables=frozenset({Observable.DIMMER_OUTPUT}),
-    category=EntityCategory.DIAGNOSTIC,
+_ELTAKO_DIMMER_OUTPUT = Entity.for_observable(
+    Observable.DIMMER_OUTPUT, category=EntityCategory.DIAGNOSTIC
 )
 
 _DIM_RANGE_SELECT = Entity(
@@ -920,6 +918,6 @@ EEP_A5_38_08_ELTAKO_TF = EEPSpecification(
             ],
         )
     },
-    entities=[Entity(id="daylight", observables=frozenset({Observable.DAYLIGHT}))],
+    entities=[Entity.for_observable(Observable.DAYLIGHT)],
     semantic_resolvers={Observable.DAYLIGHT: _resolve_twilight_daylight},
 )

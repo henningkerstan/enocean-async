@@ -577,49 +577,28 @@ def _without_observable(field: EEPDataField) -> EEPDataField:
 # Entity helpers
 # ---------------------------------------------------------------------------
 
-_E_TMP = Entity(
-    id=Observable.TEMPERATURE.value, observables=frozenset({Observable.TEMPERATURE})
-)
-_E_HUM = Entity(
-    id=Observable.HUMIDITY.value, observables=frozenset({Observable.HUMIDITY})
-)
-_E_SP = Entity(
-    id=Observable.SETPOINT.value, observables=frozenset({Observable.SETPOINT})
-)
-_E_TMPSP = Entity(
-    id=Observable.TEMPERATURE_SETPOINT.value,
-    observables=frozenset({Observable.TEMPERATURE_SETPOINT}),
-)
-_E_FAN = Entity(
-    id=Observable.FAN_STAGE.value, observables=frozenset({Observable.FAN_STAGE})
-)
+_E_TMP = Entity.for_observable(Observable.TEMPERATURE)
+_E_HUM = Entity.for_observable(Observable.HUMIDITY)
+_E_SP = Entity.for_observable(Observable.SETPOINT)
+_E_TMPSP = Entity.for_observable(Observable.TEMPERATURE_SETPOINT)
+_E_FAN = Entity.for_observable(Observable.FAN_STAGE)
 # a press is reported in the telegram it triggers
 _E_OCC = Entity(
     id="occupancy_button",
     observables=frozenset({Observable.BUTTON_EVENT}),
     possible_enum_values=_ONLY_PRESSED,
 )
-_E_OCCUPANCY = Entity(
-    id=Observable.OCCUPANCY.value, observables=frozenset({Observable.OCCUPANCY})
-)
+_E_OCCUPANCY = Entity.for_observable(Observable.OCCUPANCY)
 _E_UNOCC = Entity(
     id="unoccupancy_button",
     observables=frozenset({Observable.BUTTON_EVENT}),
     possible_enum_values=_ONLY_PRESSED,
 )
-_E_SLSW = Entity(
-    id=Observable.DAY_NIGHT.value, observables=frozenset({Observable.DAY_NIGHT})
-)
-_E_CTST = Entity(
-    id=Observable.CONTACT_STATE.value, observables=frozenset({Observable.CONTACT_STATE})
-)
-_E_ILL = Entity(
-    id=Observable.ILLUMINATION.value, observables=frozenset({Observable.ILLUMINATION})
-)
-_E_VOLT = Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE}))
-_E_BATT = Entity(
-    id=Observable.BATTERY_LOW.value, observables=frozenset({Observable.BATTERY_LOW})
-)
+_E_SLSW = Entity.for_observable(Observable.DAY_NIGHT)
+_E_CTST = Entity.for_observable(Observable.CONTACT_STATE)
+_E_ILL = Entity.for_observable(Observable.ILLUMINATION)
+_E_VOLT = Entity.for_observable(Observable.VOLTAGE, id="supply_voltage")
+_E_BATT = Entity.for_observable(Observable.BATTERY_LOW)
 
 # ---------------------------------------------------------------------------
 # Profile builder
@@ -773,11 +752,8 @@ EEP_A5_10_06_ELTAKO_FTAF = SimpleProfileSpecification(
     entities=[
         _E_TMPSP,
         _E_TMP,
-        Entity(
-            id=Observable.NIGHT_SETBACK.value,
-            observables=frozenset({Observable.NIGHT_SETBACK}),
-        ),
-        Entity(id="heating", observables=frozenset({Observable.SWITCH_STATE})),
+        Entity.for_observable(Observable.NIGHT_SETBACK),
+        Entity.for_observable(Observable.SWITCH_STATE, id="heating"),
     ],
     semantic_resolvers={Observable.NIGHT_SETBACK: _resolve_night_setback},
     other_rorg_telegrams={

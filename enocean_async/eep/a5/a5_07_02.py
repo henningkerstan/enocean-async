@@ -39,8 +39,8 @@ EEP_A5_07_02 = SimpleProfileSpecification(
         ),
     ],
     entities=[
-        Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
-        Entity(id="motion", observables=frozenset({Observable.MOTION})),
+        Entity.for_observable(Observable.VOLTAGE, id="supply_voltage"),
+        Entity.for_observable(Observable.MOTION),
     ],
 )
 

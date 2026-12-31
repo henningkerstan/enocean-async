@@ -22,9 +22,6 @@ EEP_F6_04_01 = SimpleProfileSpecification(
         ),
     ],
     entities=[
-        Entity(
-            id=Observable.KEY_CARD_INSERTED.value,
-            observables=frozenset({Observable.KEY_CARD_INSERTED}),
-        ),
+        Entity.for_observable(Observable.KEY_CARD_INSERTED),
     ],
 )

@@ -17,10 +17,7 @@ _CONTACT = EEPDataField(
     true_values=frozenset({0}),  # open
 )
 
-_CONTACT_ENTITY = Entity(
-    id=Observable.CONTACT_STATE.value,
-    observables=frozenset({Observable.CONTACT_STATE}),
-)
+_CONTACT_ENTITY = Entity.for_observable(Observable.CONTACT_STATE)
 
 EEP_D5_00_01 = SimpleProfileSpecification(
     eep=EEP("D5-00-01"),
@@ -62,10 +59,8 @@ EEP_D5_00_01_ELTAKO = SimpleProfileSpecification(
     ],
     entities=[
         _CONTACT_ENTITY,
-        Entity(id="battery_voltage", observables=frozenset({Observable.VOLTAGE})),
-        Entity(
-            id="energy_storage_voltage", observables=frozenset({Observable.VOLTAGE})
-        ),
+        Entity.for_observable(Observable.VOLTAGE, id="battery_voltage"),
+        Entity.for_observable(Observable.VOLTAGE, id="energy_storage_voltage"),
     ],
     other_rorg_telegrams={
         RORG.RORG_4BS: EEPTelegram(

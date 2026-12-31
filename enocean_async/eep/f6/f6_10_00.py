@@ -4,9 +4,7 @@ from ...semantics.observable import Observable
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
-_WIN_ENTITIES = [
-    Entity(id="window_state", observables=frozenset({Observable.WINDOW_STATE}))
-]
+_WIN_ENTITIES = [Entity.for_observable(Observable.WINDOW_STATE)]
 
 EEP_F6_10_00 = SimpleProfileSpecification(
     eep=EEP("F6-10-00"),

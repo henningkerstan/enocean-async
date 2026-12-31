@@ -63,20 +63,10 @@ _RECONNECT_MAX_DELAY = 300.0
 """The longest wait between two attempts to reconnect, in seconds."""
 
 _METADATA_ENTITIES = [
-    Entity(
-        id="rssi",
-        observables=frozenset({Observable.RSSI}),
-        category=EntityCategory.DIAGNOSTIC,
-    ),
-    Entity(
-        id="last_seen",
-        observables=frozenset({Observable.LAST_SEEN}),
-        category=EntityCategory.DIAGNOSTIC,
-    ),
-    Entity(
-        id="telegram_count",
-        observables=frozenset({Observable.TELEGRAM_COUNT}),
-        category=EntityCategory.DIAGNOSTIC,
+    Entity.for_observable(Observable.RSSI, category=EntityCategory.DIAGNOSTIC),
+    Entity.for_observable(Observable.LAST_SEEN, category=EntityCategory.DIAGNOSTIC),
+    Entity.for_observable(
+        Observable.TELEGRAM_COUNT, category=EntityCategory.DIAGNOSTIC
     ),
 ]
 
@@ -95,30 +85,20 @@ _SENDER_CONFIG_KEYS = frozenset({"learning_sender", "default_sender"})
 
 
 _GATEWAY_BASE_ENTITIES: list[Entity] = [
-    Entity(
-        id="connection_status",
-        observables=frozenset({Observable.CONNECTION_STATUS}),
-        category=EntityCategory.DIAGNOSTIC,
+    Entity.for_observable(
+        Observable.CONNECTION_STATUS, category=EntityCategory.DIAGNOSTIC
     ),
-    Entity(
-        id="telegrams_received",
-        observables=frozenset({Observable.TELEGRAMS_RECEIVED}),
-        category=EntityCategory.DIAGNOSTIC,
+    Entity.for_observable(
+        Observable.TELEGRAMS_RECEIVED, category=EntityCategory.DIAGNOSTIC
     ),
-    Entity(
-        id="telegrams_sent",
-        observables=frozenset({Observable.TELEGRAMS_SENT}),
-        category=EntityCategory.DIAGNOSTIC,
+    Entity.for_observable(
+        Observable.TELEGRAMS_SENT, category=EntityCategory.DIAGNOSTIC
     ),
-    Entity(
-        id="learning_active",
-        observables=frozenset({Observable.LEARNING_ACTIVE}),
-        category=EntityCategory.DIAGNOSTIC,
+    Entity.for_observable(
+        Observable.LEARNING_ACTIVE, category=EntityCategory.DIAGNOSTIC
     ),
-    Entity(
-        id="learning_remaining",
-        observables=frozenset({Observable.LEARNING_REMAINING}),
-        category=EntityCategory.DIAGNOSTIC,
+    Entity.for_observable(
+        Observable.LEARNING_REMAINING, category=EntityCategory.DIAGNOSTIC
     ),
     Entity(
         id="learning_toggle",

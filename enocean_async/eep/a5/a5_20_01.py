@@ -224,7 +224,7 @@ EEP_A5_20_01 = EEPSpecification(
             observables=frozenset({Observable.VALVE_POSITION}),
             actions=frozenset({Action.SET_VALVE_POSITION}),
         ),
-        Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
+        Entity.for_observable(Observable.TEMPERATURE),
         # the actuator regulates the room itself against the room temperature it is sent;
         # "temperature" is the actuator's own sensor, near the radiator
         Entity(id="climate", actions=frozenset({Action.SET_VALVE_SETPOINT})),

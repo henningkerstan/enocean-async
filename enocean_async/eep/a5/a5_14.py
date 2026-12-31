@@ -103,15 +103,11 @@ _DATAFIELDS = [
 _RESOLVERS: dict[Observable, SemanticResolver] = {
     Observable.WINDOW_STATE: _resolve_window_state
 }
-_SUPPLY_VOLTAGE_ENTITY = Entity(
-    id="supply_voltage", observables=frozenset({Observable.VOLTAGE})
-)
-_VIBRATION_ENTITY = Entity(
-    id="vibration", observables=frozenset({Observable.VIBRATION})
-)
+_SUPPLY_VOLTAGE_ENTITY = Entity.for_observable(Observable.VOLTAGE, id="supply_voltage")
+_VIBRATION_ENTITY = Entity.for_observable(Observable.VIBRATION)
 _ENTITIES = [
     _SUPPLY_VOLTAGE_ENTITY,
-    Entity(id="window_state", observables=frozenset({Observable.WINDOW_STATE})),
+    Entity.for_observable(Observable.WINDOW_STATE),
 ]
 
 _ILLUMINATION = EEPDataField(
@@ -134,12 +130,8 @@ _SINGLE_CONTACT = EEPDataField(
     observable=Observable.CONTACT_STATE,
     true_values=frozenset({1}),
 )
-_ILLUMINATION_ENTITY = Entity(
-    id="illumination", observables=frozenset({Observable.ILLUMINATION})
-)
-_CONTACT_ENTITY = Entity(
-    id="contact_state", observables=frozenset({Observable.CONTACT_STATE})
-)
+_ILLUMINATION_ENTITY = Entity.for_observable(Observable.ILLUMINATION)
+_CONTACT_ENTITY = Entity.for_observable(Observable.CONTACT_STATE)
 
 
 def _multi_func(
@@ -231,8 +223,8 @@ _DOOR_DATAFIELDS = [
 ]
 _DOOR_ENTITIES = [
     _SUPPLY_VOLTAGE_ENTITY,
-    Entity(id="contact_state", observables=frozenset({Observable.CONTACT_STATE})),
-    Entity(id="unlocked", observables=frozenset({Observable.UNLOCKED})),
+    Entity.for_observable(Observable.CONTACT_STATE),
+    Entity.for_observable(Observable.UNLOCKED),
 ]
 
 EEP_A5_14_07 = SimpleProfileSpecification(

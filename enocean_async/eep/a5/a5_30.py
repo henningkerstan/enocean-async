@@ -26,13 +26,8 @@ _IPS_ENUM = {
     **{i: "Contact open" for i in _CONTACT_OPEN},
 }
 
-_BATTERY_ENTITY = Entity(
-    id=Observable.BATTERY_LOW.value, observables=frozenset({Observable.BATTERY_LOW})
-)
-_WATER_ENTITY = Entity(
-    id=Observable.WATER_DETECTED.value,
-    observables=frozenset({Observable.WATER_DETECTED}),
-)
+_BATTERY_ENTITY = Entity.for_observable(Observable.BATTERY_LOW)
+_WATER_ENTITY = Entity.for_observable(Observable.WATER_DETECTED)
 
 
 def _digital_input(shortcut: str, name: str, offset: int) -> EEPDataField:
@@ -62,10 +57,7 @@ EEP_A5_30_01 = SimpleProfileSpecification(
     ],
     entities=[
         _BATTERY_ENTITY,
-        Entity(
-            id=Observable.CONTACT_STATE.value,
-            observables=frozenset({Observable.CONTACT_STATE}),
-        ),
+        Entity.for_observable(Observable.CONTACT_STATE),
     ],
 )
 
@@ -84,10 +76,7 @@ EEP_A5_30_02 = SimpleProfileSpecification(
         ),
     ],
     entities=[
-        Entity(
-            id=Observable.CONTACT_STATE.value,
-            observables=frozenset({Observable.CONTACT_STATE}),
-        ),
+        Entity.for_observable(Observable.CONTACT_STATE),
     ],
 )
 
@@ -115,9 +104,7 @@ EEP_A5_30_03 = SimpleProfileSpecification(
         _digital_input("DI1", "Digital input 1", 22),
         _digital_input("DI0", "Digital input 0", 23),
     ],
-    entities=[
-        Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE}))
-    ],
+    entities=[Entity.for_observable(Observable.TEMPERATURE)],
 )
 
 # Eltako FSM60B: a transmitter module for the conductive water probe FWS60. A jumper selects
@@ -224,7 +211,7 @@ EEP_A5_30_05 = SimpleProfileSpecification(
             scale_max_fn=lambda _: 127.0,
         ),
     ],
-    entities=[Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE}))],
+    entities=[Entity.for_observable(Observable.VOLTAGE, id="supply_voltage")],
 )
 
 # The profile gives no shortcuts; IPS follows A5-30-01/02.
@@ -270,9 +257,6 @@ EEP_A5_30_06 = SimpleProfileSpecification(
         ),
     ],
     entities=[
-        Entity(
-            id=Observable.CONTACT_STATE.value,
-            observables=frozenset({Observable.CONTACT_STATE}),
-        ),
+        Entity.for_observable(Observable.CONTACT_STATE),
     ],
 )

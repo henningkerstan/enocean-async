@@ -58,9 +58,6 @@ EEP_D2_03_0A = SimpleProfileSpecification(
                 Observable.BUTTON_EVENT: frozenset(_GESTURES.values())
             },
         ),
-        Entity(
-            id=Observable.BATTERY_LEVEL.value,
-            observables=frozenset({Observable.BATTERY_LEVEL}),
-        ),
+        Entity.for_observable(Observable.BATTERY_LEVEL),
     ],
 )

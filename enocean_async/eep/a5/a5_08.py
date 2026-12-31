@@ -6,10 +6,10 @@ from ..manufacturer import Manufacturer
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
 _FULL_ENTITIES = [
-    Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
-    Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION})),
-    Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
-    Entity(id="motion", observables=frozenset({Observable.MOTION})),
+    Entity.for_observable(Observable.VOLTAGE, id="supply_voltage"),
+    Entity.for_observable(Observable.ILLUMINATION),
+    Entity.for_observable(Observable.TEMPERATURE),
+    Entity.for_observable(Observable.MOTION),
     Entity(
         id="occupancy_button",
         observables=frozenset({Observable.BUTTON_EVENT}),
@@ -18,9 +18,9 @@ _FULL_ENTITIES = [
 ]
 
 _ELTAKO_ENTITIES = [
-    Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
-    Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION})),
-    Entity(id="motion", observables=frozenset({Observable.MOTION})),
+    Entity.for_observable(Observable.VOLTAGE, id="supply_voltage"),
+    Entity.for_observable(Observable.ILLUMINATION),
+    Entity.for_observable(Observable.MOTION),
 ]
 
 
@@ -190,9 +190,9 @@ EEP_A5_08_01_ELTAKO_FBHT55ESB = SimpleProfileSpecification(
         ),
     ],
     entities=[
-        Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
-        Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION})),
-        Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
-        Entity(id="motion", observables=frozenset({Observable.MOTION})),
+        Entity.for_observable(Observable.VOLTAGE, id="supply_voltage"),
+        Entity.for_observable(Observable.ILLUMINATION),
+        Entity.for_observable(Observable.TEMPERATURE),
+        Entity.for_observable(Observable.MOTION),
     ],
 )

@@ -167,12 +167,9 @@ def _spec(
             ),
         ],
         entities=[
+            *(Entity.for_observable(observable) for observable in observables),
             *(
-                Entity(id=observable.value, observables=frozenset({observable}))
-                for observable in observables
-            ),
-            *(
-                Entity(id=e, observables=frozenset({Observable.ACCELERATION}))
+                Entity.for_observable(Observable.ACCELERATION, id=e)
                 for e in _AXES.values()
             ),
         ],
@@ -357,7 +354,7 @@ def _energy_storage(offset: int) -> EEPDataField:
 
 
 def _entities(*observables: Observable) -> list[Entity]:
-    return [Entity(id=o.value, observables=frozenset({o})) for o in observables]
+    return [Entity.for_observable(o) for o in observables]
 
 
 def _family_member(

@@ -165,7 +165,7 @@ EEP_F6_02_01_ELTAKO_FABH130 = EEPSpecification(
         _MOTION: EEPTelegram("Motion", [_MOTION_FIELD]),
         _NO_MOTION: EEPTelegram("No motion", [_MOTION_FIELD]),
     },
-    entities=[Entity(id="motion", observables=frozenset({Observable.MOTION}))],
+    entities=[Entity.for_observable(Observable.MOTION)],
 )
 
 
@@ -217,12 +217,7 @@ EEP_F6_02_01_ELTAKO_FSM60B = EEPSpecification(
             _DRY_POSITION_2,
         )
     },
-    entities=[
-        Entity(
-            id=Observable.WATER_DETECTED.value,
-            observables=frozenset({Observable.WATER_DETECTED}),
-        )
-    ],
+    entities=[Entity.for_observable(Observable.WATER_DETECTED)],
 )
 
 
@@ -273,7 +268,7 @@ EEP_F6_02_01_ELTAKO_FSSG = EEPSpecification(
         _RELAY_OFF: EEPTelegram("Relay off", [_RELAY_FIELD]),
     },
     entities=[
-        Entity(id="alarm_armed", observables=frozenset({Observable.ALARM_ARMED})),
-        Entity(id="relay", observables=frozenset({Observable.SWITCH_STATE})),
+        Entity.for_observable(Observable.ALARM_ARMED),
+        Entity.for_observable(Observable.SWITCH_STATE, id="relay"),
     ],
 )
