@@ -40,7 +40,7 @@ EEP_A5_07_02 = SimpleProfileSpecification(
     ],
     semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
     observers=[
-        pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+        pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
         pass_through_factory(Observable.MOTION),
     ],
     entities=[

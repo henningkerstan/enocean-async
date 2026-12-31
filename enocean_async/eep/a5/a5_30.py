@@ -237,7 +237,7 @@ EEP_A5_30_05 = SimpleProfileSpecification(
             scale_max_fn=lambda _: 127.0,
         ),
     ],
-    observers=[pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage")],
+    observers=[pass_through_factory(Observable.VOLTAGE, entity="supply_voltage")],
     entities=[Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE}))],
 )
 

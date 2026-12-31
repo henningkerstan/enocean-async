@@ -213,7 +213,7 @@ For an observable of kind `ENUM`, the texts of `range_enum` are its values, so w
 
 An entity that reports an `ENUM` observable only in part declares the values it reports in `possible_enum_values`, e.g. `possible_enum_values={Observable.BUTTON_EVENT: frozenset({"pressed"})}` for an occupancy button; an integration reads them with `Entity.possible_values(observable)` and offers only these (a button's event types, an enum sensor's options). Every entity with `button_event` declares them, and a test in `tests/test_button_events.py` checks that.
 
-**Several fields of the same observable in one telegram** (e.g. the sun intensity west, south and east of A5-13-02): `EEPMessage.values` leaves that observable out, as it has no single value, and `EEPMessage.field_values` holds the value of each field by field ID. Give each field its own observer and entity, e.g. `pass_through_factory(Observable.ILLUMINATION, entity_id="sun_west", field_id="SNW")`. Example: `eep/a5/a5_13.py`.
+**Several fields of the same observable in one telegram** (e.g. the sun intensity west, south and east of A5-13-02): `EEPMessage.values` leaves that observable out, as it has no single value, and `EEPMessage.field_values` holds the value of each field by field ID. Give each field its own observer and entity, e.g. `pass_through_factory(Observable.ILLUMINATION, entity="sun_west", value_field="SNW")`. Example: `eep/a5/a5_13.py`.
 
 ---
 
@@ -301,7 +301,7 @@ Observers consume decoded `EEPMessage` data and emit `Observation` objects. They
 
 Available built-in factories (from `semantics/observers/`):
 
-- **`pass_through_factory(observable, entity_id=...)`** — covers every observable whose decoded value is passed on unchanged, of any kind (temperature, motion, window state, output value, …). With `field_id=...` it reads one of several fields of the same observable (see §7). With `entity_id_field=...` it takes the entity from a field of the telegram, numbered (a channel or tariff, see below) or, with `entity_id_names`, by name: the Eltako FASWZ gives the direction in the tariff field, and `entity_id_names={1: "delivered_energy"}` reports tariff 1 on its entity `delivered_energy` (`A5-12-01.ELTAKO.FASWZ`).
+- **`pass_through_factory(observable, entity=...)`** — covers every observable whose decoded value is passed on unchanged, of any kind (temperature, motion, window state, output value, …). With `value_field=...` it reads one of several fields of the same observable (see §7). With `entity_field=...` it takes the entity from a field of the telegram, numbered (a channel or tariff, see below) or, with `entity_names`, by name: the Eltako FASWZ gives the direction in the tariff field, and `entity_names={1: "delivered_energy"}` reports tariff 1 on its entity `delivered_energy` (`A5-12-01.ELTAKO.FASWZ`).
 - **`cover_factory(message_type_id=4)`** — stateful; infers cover state from successive position deltas.
 - **`f6_button_factory()`** — stateful; decodes rocker-switch bit patterns (F6-02-01/02).
 - **`f6_01_01_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.
@@ -321,7 +321,7 @@ observers=[
 
 `MetaDataObserver` (RSSI, last_seen, telegram_count) is always prepended automatically by the gateway — do not add it yourself.
 
-An entity whose existence the profile leaves open, e.g. a further channel of a meter (A5-12: up to 16, but the profile does not say how many a device has), goes into `optional_entities` instead of `entities`: a device gets it when the first observation of it arrives, and the gateway tells the application through `add_device_entity_added_callback()`. The observer names it from a field with `entity_id_field` (see `a5_12_00_03.py`). Declare entities a device always has in `entities`, even if it reports them rarely.
+An entity whose existence the profile leaves open, e.g. a further channel of a meter (A5-12: up to 16, but the profile does not say how many a device has), goes into `optional_entities` instead of `entities`: a device gets it when the first observation of it arrives, and the gateway tells the application through `add_device_entity_added_callback()`. The observer names it from a field with `entity_field` (see `a5_12_00_03.py`). Declare entities a device always has in `entities`, even if it reports them rarely.
 
 ---
 

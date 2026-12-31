@@ -199,19 +199,19 @@ async def test_current_value_of_a_tariff_is_the_one_entity():
 async def test_named_values_of_the_entity_field_take_precedence_over_numbering(
     data: str, entity: str
 ):
-    """A name for the not-applicable value does not apply: that value keeps entity_id."""
+    """A name for the not-applicable value does not apply: that value keeps the entity."""
     message = EEPHandler(EEP_SPECIFICATIONS[EEP("A5-12-01")]).decode(
         ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
     )
     observations: list[Observation] = []
     observer = pass_through_factory(
         Observable.ENERGY,
-        entity_id_field="TI",
-        entity_id_not_applicable=0,
-        entity_id_prefix="tariff",
-        entity_id_offset=1,
-        entity_id_suffix="_energy",
-        entity_id_names={0: "ignored", 1: "delivered_energy"},
+        entity_field="TI",
+        entity_field_not_applicable=0,
+        entity_prefix="tariff",
+        entity_offset=1,
+        entity_suffix="_energy",
+        entity_names={0: "ignored", 1: "delivered_energy"},
     )(SENDER, observations.append)
 
     observer.decode(message)

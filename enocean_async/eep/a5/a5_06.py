@@ -40,7 +40,7 @@ _ILL_ENTITY = [
     Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION}))
 ]
 _SVC_ILL_FACTORY = [
-    pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+    pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
     *_ILL_FACTORY,
 ]
 _SVC_ILL_ENTITY = [

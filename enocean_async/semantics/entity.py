@@ -152,7 +152,7 @@ class Entity:
 
     Declared statically in the EEP specification. Each entity has a stable string ``id``
     within the device, a set of ``observables`` it reports, and a set of ``actions`` it accepts.
-    A unique physical thing in the system is the pair ``(device address, entity_id)``.
+    A unique physical thing in the system is the pair ``(device address, entity ID)``.
 
     **Config / auxiliary entities** use ``config_spec``:
 

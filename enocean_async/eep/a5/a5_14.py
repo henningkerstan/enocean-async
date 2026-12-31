@@ -105,7 +105,7 @@ _RESOLVERS = {
     Observable.WINDOW_STATE: _resolve_window_state,
 }
 _OBSERVERS = [
-    pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+    pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
     pass_through_factory(Observable.WINDOW_STATE),
 ]
 _SUPPLY_VOLTAGE_ENTITY = Entity(
@@ -157,7 +157,7 @@ def _multi_func(
 ) -> SimpleProfileSpecification:
     """A5-14-01...06: the supply voltage, and each of the other values that the type sends."""
     datafields = [_SUPPLY_VOLTAGE, _LRN_BIT]
-    observers = [pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage")]
+    observers = [pass_through_factory(Observable.VOLTAGE, entity="supply_voltage")]
     entities = [_SUPPLY_VOLTAGE_ENTITY]
     if illumination:
         datafields.append(_ILLUMINATION)
@@ -210,7 +210,7 @@ EEP_A5_14_05 = SimpleProfileSpecification(
     datafields=[_SUPPLY_VOLTAGE, _LRN_BIT, _vibration(offset=30)],
     semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
     observers=[
-        pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+        pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
         pass_through_factory(Observable.VIBRATION),
     ],
     entities=[_SUPPLY_VOLTAGE_ENTITY, _VIBRATION_ENTITY],
@@ -246,7 +246,7 @@ _DOOR_DATAFIELDS = [
     ),
 ]
 _DOOR_OBSERVERS = [
-    pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+    pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
     pass_through_factory(Observable.CONTACT_STATE),
     pass_through_factory(Observable.UNLOCKED),
 ]

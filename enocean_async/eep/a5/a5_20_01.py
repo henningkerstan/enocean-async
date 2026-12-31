@@ -215,7 +215,7 @@ EEP_A5_20_01 = EEPSpecification(
         _COMMAND: EEPTelegram(name="Command", datafields=_COMMAND_FIELDS),
     },
     observers=[
-        pass_through_factory(Observable.VALVE_POSITION, entity_id="valve"),
+        pass_through_factory(Observable.VALVE_POSITION, entity="valve"),
         pass_through_factory(Observable.TEMPERATURE),
     ],
     encoders={

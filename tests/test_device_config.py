@@ -48,6 +48,13 @@ def test_option_is_accepted(gateway):
     gateway.set_device_config(DIMMER, "dimming_range", "absolute")
 
 
+def test_config_can_be_set_with_parameter_names(gateway):
+    gateway.set_device_config(address=DIMMER, entity="min_brightness", value=20)
+    gateway.set_gateway_config(entity="learning_timeout", value="30")
+    assert gateway._Gateway__devices[DIMMER].config["min_brightness"] == 20
+    assert gateway.config["learning_timeout"] == "30"
+
+
 def test_unknown_option_is_rejected(gateway):
     with pytest.raises(ValueError, match="relative, absolute"):
         gateway.set_device_config(DIMMER, "dimming_range", "logarithmic")

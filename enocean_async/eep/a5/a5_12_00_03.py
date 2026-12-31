@@ -167,11 +167,11 @@ def _numbered_observer(
     """
     return pass_through_factory(
         observable,
-        entity_id_field=number_id,
-        entity_id_not_applicable=0,
-        entity_id_prefix=prefix,
-        entity_id_offset=1,
-        entity_id_suffix=f"_{observable.value}",
+        entity_field=number_id,
+        entity_field_not_applicable=0,
+        entity_prefix=prefix,
+        entity_offset=1,
+        entity_suffix=f"_{observable.value}",
     )
 
 
@@ -362,9 +362,9 @@ EEP_A5_12_01_ELTAKO_FASWZ = SimpleProfileSpecification(
     observers=[
         pass_through_factory(
             Observable.ENERGY,
-            entity_id_field="TI",
-            entity_id_not_applicable=0,
-            entity_id_names={1: "delivered_energy"},
+            entity_field="TI",
+            entity_field_not_applicable=0,
+            entity_names={1: "delivered_energy"},
         ),
         pass_through_factory(Observable.POWER),
     ],

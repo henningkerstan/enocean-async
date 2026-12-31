@@ -282,9 +282,9 @@ Application
 Instruction subclass  (typed dataclass with ClassVar[Action] action)
     │ spec.encoders[instruction.action](instruction, device.config)
     ▼
-EEPMessage
+RawEEPMessage
   .message_type  ← selects which telegram type to encode
-  .values        ← {field_id → EEPMessageValue(raw)} filled in by the encoder
+  .raw           ← {field_id → int} filled in by the encoder
     │ EEPHandler.encode()
     ├── Determine buffer size from field layout
     ├── Write CMD bits at cmd_offset / cmd_size

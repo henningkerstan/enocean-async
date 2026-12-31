@@ -1357,12 +1357,12 @@ class Gateway:
         return self.__devices[device.address]
 
     def set_device_config(
-        self, address: DeviceAddress, entity_id: str, value: Any
+        self, address: DeviceAddress, entity: str, value: Any
     ) -> None:
         """Update a single per-device config value (e.g. ``"min_brightness"``, ``"max_brightness"``).
 
-        *entity_id* must be one of the config entities ``device_spec()`` gives the device, and
-        *value* one of its options or within its range. For ``entity_id == "sender_slot"``, also
+        *entity* must be the ID of one of the config entities ``device_spec()`` gives the device, and
+        *value* one of its options or within its range. For ``entity == "sender_slot"``, also
         updates ``device.sender`` and validates that the requested slot is not already taken by
         another registered device.
 
@@ -1377,19 +1377,19 @@ class Gateway:
         spec = self.device_spec(address)
         # a device whose EEP the library does not know has no device spec, but a sender slot
         entities = spec.entities if spec is not None else [self.__sender_slot_entity()]
-        entity = next(
-            (e for e in entities if e.id == entity_id and e.config_spec is not None),
+        config_entity = next(
+            (e for e in entities if e.id == entity and e.config_spec is not None),
             None,
         )
-        if entity is None:
-            raise ValueError(f"Device {address} has no config entity {entity_id!r}")
-        if entity_id == "sender_slot" and isinstance(value, str):
+        if config_entity is None:
+            raise ValueError(f"Device {address} has no config entity {entity!r}")
+        if entity == "sender_slot" and isinstance(value, str):
             # for its clearer message, e.g. why an ESP2 module has no "eurid"
-            self.__check_sender_slot_value(entity_id, value)
-        error = _config_value_error(entity, value)
+            self.__check_sender_slot_value(entity, value)
+        error = _config_value_error(config_entity, value)
         if error is not None:
             raise ValueError(f"Device {address}: {error}")
-        if entity_id == "sender_slot":
+        if entity == "sender_slot":
             new_sender = self.__resolve_sender_slot(value)
             if new_sender is not None and new_sender != self.base_id:
                 for other in self.__devices.values():
@@ -1401,7 +1401,7 @@ class Gateway:
             self._logger.debug(
                 f"Device {address}: sender_slot changed to {value!r} → sender={new_sender}"
             )
-        device.config[entity_id] = value
+        device.config[entity] = value
         for observer in device.observers:
             observer.apply_config(device.config)
 
@@ -1595,11 +1595,11 @@ class Gateway:
             ),
         ]
 
-    def set_gateway_config(self, entity_id: str, value: str) -> None:
+    def set_gateway_config(self, entity: str, value: str) -> None:
         """Update a gateway config value.
 
         Args:
-            entity_id: One of the config entities of ``gateway_entities`` (``"learning_timeout"``,
+            entity: The ID of one of the config entities of ``gateway_entities`` (``"learning_timeout"``,
                 ``"learning_sender"``, ``"default_sender"``).
             value: One of the entity's options.
 
@@ -1608,23 +1608,23 @@ class Gateway:
                 options, e.g. ``"eurid"`` as a sender for a module which does not report its EURID
                 (ESP2), or ``"127"`` for the base ID FF:FF:FF:80. The config is then unchanged.
         """
-        entity = next(
+        config_entity = next(
             (
                 e
                 for e in self.gateway_entities
-                if e.id == entity_id and e.config_spec is not None
+                if e.id == entity and e.config_spec is not None
             ),
             None,
         )
-        if entity is None:
-            raise ValueError(f"The gateway has no config entity {entity_id!r}")
-        if entity_id in _SENDER_CONFIG_KEYS and isinstance(value, str):
+        if config_entity is None:
+            raise ValueError(f"The gateway has no config entity {entity!r}")
+        if entity in _SENDER_CONFIG_KEYS and isinstance(value, str):
             # for its clearer message, e.g. why an ESP2 module has no "eurid"
-            self.__check_sender_slot_value(entity_id, value)
-        error = _config_value_error(entity, value)
+            self.__check_sender_slot_value(entity, value)
+        error = _config_value_error(config_entity, value)
         if error is not None:
             raise ValueError(f"Gateway: {error}")
-        self.config[entity_id] = value
+        self.config[entity] = value
 
     async def send_gateway_instruction(self, instruction: Instruction) -> None:
         """Send an instruction to the gateway itself (not to a registered device).

@@ -780,7 +780,7 @@ EEP_A5_38_08 = EEPSpecification(
     ],
     observers=[
         pass_through_factory(
-            Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity_id="light"
+            Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity="light"
         ),
         cover_factory(message_type_id=7),
     ],
@@ -842,9 +842,9 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
     # report a cover the dimmer does not have for a telegram with command 7
     observers=[
         pass_through_factory(
-            Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity_id="light"
+            Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity="light"
         ),
-        pass_through_factory(Observable.DIMMER_OUTPUT, entity_id="dimmer_output"),
+        pass_through_factory(Observable.DIMMER_OUTPUT, entity="dimmer_output"),
     ],
     semantic_resolvers={
         Observable.OUTPUT_VALUE: _resolve_eltako_edim,
@@ -890,7 +890,7 @@ EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
     cmd_offset=EEP_A5_38_08.cmd_offset,
     telegrams={1: EEP_A5_38_08.telegrams[1]},
     entities=[_ELTAKO_SWITCH, _LEARN_TELEGRAM_ENTITY],
-    observers=[pass_through_factory(Observable.SWITCH_STATE, entity_id="switch")],
+    observers=[pass_through_factory(Observable.SWITCH_STATE, entity="switch")],
     encoders={
         Action.CENTRAL_SWITCH: lambda i, _: _encode_central_switch(i),
     },

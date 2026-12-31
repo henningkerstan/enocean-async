@@ -119,7 +119,7 @@ def _spec(eep: EEP, name: str, dawn_max: float, daylight: bool) -> EEPSpecificat
         },
         observers=[
             *(
-                pass_through_factory(Observable.ILLUMINATION, entity_id=e, field_id=f)
+                pass_through_factory(Observable.ILLUMINATION, entity=e, value_field=f)
                 for f, e in illumination.items()
             ),
             *(pass_through_factory(o) for o in scalars),
@@ -206,10 +206,10 @@ EEP_A5_13_07 = SimpleProfileSpecification(
     semantic_resolvers={Observable.WIND_DIRECTION: _resolve_wind_direction},
     observers=[
         pass_through_factory(
-            Observable.WIND_SPEED, entity_id="wind_speed", field_id="AWS"
+            Observable.WIND_SPEED, entity="wind_speed", value_field="AWS"
         ),
         pass_through_factory(
-            Observable.WIND_SPEED, entity_id="wind_speed_maximum", field_id="MWS"
+            Observable.WIND_SPEED, entity="wind_speed_maximum", value_field="MWS"
         ),
         pass_through_factory(Observable.WIND_DIRECTION),
         pass_through_factory(Observable.BATTERY_LOW),

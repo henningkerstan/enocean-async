@@ -52,7 +52,7 @@ EEP_D2_03_0A = SimpleProfileSpecification(
     ],
     semantic_resolvers={Observable.BUTTON_EVENT: _resolve_gesture},
     observers=[
-        pass_through_factory(Observable.BUTTON_EVENT, entity_id=PUSH_BUTTON),
+        pass_through_factory(Observable.BUTTON_EVENT, entity=PUSH_BUTTON),
         pass_through_factory(Observable.BATTERY_LEVEL),
     ],
     entities=[

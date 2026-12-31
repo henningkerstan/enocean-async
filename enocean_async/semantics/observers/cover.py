@@ -86,7 +86,7 @@ class CoverObserver(Observer):
     """Timer that ends the movement if the cover does not answer a stop."""
 
     @property
-    def _entity_id(self) -> str:
+    def _entity(self) -> str:
         return "cover" if self.channel is None else f"ch{self.channel + 1}_cover"
 
     def _decode_impl(self, message: EEPMessage) -> None:
@@ -136,7 +136,7 @@ class CoverObserver(Observer):
             self._emit(
                 Observation(
                     device=self.device_address,
-                    entity=self._entity_id,
+                    entity=self._entity,
                     values=values,
                     timestamp=current_time,
                     source=ObservationSource.TELEGRAM,
@@ -145,7 +145,7 @@ class CoverObserver(Observer):
 
     def notify_instruction(self, instruction: Instruction) -> None:
         """Remember where the instruction sends the cover, to understand its next positions."""
-        if instruction.entity not in ("", self._entity_id):
+        if instruction.entity not in ("", self._entity):
             return
         target: int | None = None
         match instruction:
@@ -246,7 +246,7 @@ class CoverObserver(Observer):
         self._emit(
             Observation(
                 device=self.device_address,
-                entity=self._entity_id,
+                entity=self._entity,
                 values={Observable.COVER_STATE: state},
                 timestamp=time(),
                 source=ObservationSource.TIMER,

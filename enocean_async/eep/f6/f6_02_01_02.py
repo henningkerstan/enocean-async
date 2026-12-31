@@ -277,7 +277,7 @@ EEP_F6_02_01_ELTAKO_FSSG = EEPSpecification(
     },
     observers=[
         pass_through_factory(Observable.ALARM_ARMED),
-        pass_through_factory(Observable.SWITCH_STATE, entity_id="relay"),
+        pass_through_factory(Observable.SWITCH_STATE, entity="relay"),
     ],
     entities=[
         Entity(id="alarm_armed", observables=frozenset({Observable.ALARM_ARMED})),

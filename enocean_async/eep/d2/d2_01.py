@@ -727,12 +727,12 @@ def _ch_factory(
     return pass_through_factory(
         observable,
         *more,
-        entity_id=f"ch1{suffix}",
-        entity_id_field="I/O",
-        entity_id_not_applicable=0x1E,
-        entity_id_prefix="ch",
-        entity_id_offset=1,
-        entity_id_suffix=suffix,
+        entity=f"ch1{suffix}",
+        entity_field="I/O",
+        entity_field_not_applicable=0x1E,
+        entity_prefix="ch",
+        entity_offset=1,
+        entity_suffix=suffix,
     )
 
 

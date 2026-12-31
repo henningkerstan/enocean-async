@@ -55,10 +55,10 @@ EEP_D5_00_01_ELTAKO = SimpleProfileSpecification(
     observers=[
         pass_through_factory(Observable.CONTACT_STATE),
         pass_through_factory(
-            Observable.VOLTAGE, entity_id="battery_voltage", field_id="BV"
+            Observable.VOLTAGE, entity="battery_voltage", value_field="BV"
         ),
         pass_through_factory(
-            Observable.VOLTAGE, entity_id="energy_storage_voltage", field_id="ESV"
+            Observable.VOLTAGE, entity="energy_storage_voltage", value_field="ESV"
         ),
     ],
     entities=[

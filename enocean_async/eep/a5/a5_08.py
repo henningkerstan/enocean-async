@@ -7,15 +7,15 @@ from ..manufacturer import Manufacturer
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
 _FULL_FACTORIES = [
-    pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+    pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
     pass_through_factory(Observable.ILLUMINATION),
     pass_through_factory(Observable.TEMPERATURE),
     pass_through_factory(Observable.MOTION),
-    pass_through_factory(Observable.BUTTON_EVENT, entity_id="occupancy_button"),
+    pass_through_factory(Observable.BUTTON_EVENT, entity="occupancy_button"),
 ]
 
 _ELTAKO_FACTORIES = [
-    pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+    pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
     pass_through_factory(Observable.ILLUMINATION),
     pass_through_factory(Observable.MOTION),
 ]
@@ -207,7 +207,7 @@ EEP_A5_08_01_ELTAKO_FBHT55ESB = SimpleProfileSpecification(
         ),
     ],
     observers=[
-        pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage"),
+        pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
         pass_through_factory(Observable.ILLUMINATION),
         pass_through_factory(Observable.TEMPERATURE),
         pass_through_factory(Observable.MOTION),

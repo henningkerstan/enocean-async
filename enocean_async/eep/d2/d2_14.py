@@ -162,7 +162,7 @@ def _spec(
         observers=[
             *(pass_through_factory(observable) for observable in observables),
             *(
-                pass_through_factory(Observable.ACCELERATION, entity_id=e, field_id=f)
+                pass_through_factory(Observable.ACCELERATION, entity=e, value_field=f)
                 for f, e in _AXES.items()
             ),
         ],

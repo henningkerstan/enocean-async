@@ -7,10 +7,12 @@
   - `Instructable` is now `Action`, and the module `semantics/instructable.py` is `semantics/action.py`. Its members and their values are unchanged, and so are `Entity.actions` and `Instruction.action`.
   - `Gateway.send_command(destination, command, sender)` is now `send_instruction(destination, instruction, sender)`.
   - `Gateway.gateway_command(command)` is now `send_gateway_instruction(instruction)`.
-  - `Instruction.entity_id` is now `Instruction.entity`, as in `Observation`: `CoverOpen(entity="cover")` is answered with an observation whose `entity` is `"cover"`. The parameter `entity_id` of `set_device_config()` and `pass_through_factory()` stays.
-- **Three names in `Gateway` fit the others**:
+  - `Instruction.entity_id` is now `Instruction.entity`, as in `Observation`: `CoverOpen(entity="cover")` is answered with an observation whose `entity` is `"cover"`.
+- **`entity` names an entity by its ID everywhere**, as `device` names a device by its address; `entity_id` is no longer used in the API, also as it means something else in Home Assistant. The IDs themselves are unchanged:
+  - `Gateway.set_device_config(address, entity_id, value)` is now `set_device_config(address, entity, value)`, and `set_gateway_config(key, value)` is `set_gateway_config(entity, value)`. Calls without parameter names need no change.
+  - `pass_through_factory()` and `PassThroughObserver` take `entity`, `entity_field`, `entity_prefix`, `entity_offset`, `entity_suffix` and `entity_names` instead of `entity_id`, `entity_id_field` etc., and `entity_field_not_applicable` instead of `entity_id_not_applicable`, as it is a value of that field. The field whose value is emitted is `value_field` instead of `field_id`. This matters only to code that defines profiles.
+- **Two names in `Gateway` fit the others**:
   - `start_learning(sender_id=...)` is now `start_learning(sender=...)`, as the parameter is called everywhere else.
-  - `set_gateway_config(key=..., value=...)` is now `set_gateway_config(entity_id=..., value=...)`, as in `set_device_config()`. Calls without parameter names need no change.
   - `add_esp3_send_callback()` is now `add_esp3_sent_callback()`: it reports the packets that were sent, as `add_esp3_received_callback()` those received.
 
 ### New features

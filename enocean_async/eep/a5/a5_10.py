@@ -586,12 +586,12 @@ _OBS_BATT = pass_through_factory(Observable.BATTERY_LOW)
 _OBS_TMPSP = pass_through_factory(Observable.TEMPERATURE_SETPOINT)
 _OBS_FAN = pass_through_factory(Observable.FAN_STAGE)
 # a press is reported in the telegram it triggers
-_OBS_OCC = pass_through_factory(Observable.BUTTON_EVENT, entity_id="occupancy_button")
+_OBS_OCC = pass_through_factory(Observable.BUTTON_EVENT, entity="occupancy_button")
 _OBS_OCCUPANCY = pass_through_factory(Observable.OCCUPANCY)
 _OBS_SLSW = pass_through_factory(Observable.DAY_NIGHT)
 _OBS_CTST = pass_through_factory(Observable.CONTACT_STATE)
 _OBS_ILL = pass_through_factory(Observable.ILLUMINATION)
-_OBS_VOLT = pass_through_factory(Observable.VOLTAGE, entity_id="supply_voltage")
+_OBS_VOLT = pass_through_factory(Observable.VOLTAGE, entity="supply_voltage")
 
 # ---------------------------------------------------------------------------
 # Entity helpers — ids use Observable.value to match PassThroughObserver output
@@ -800,7 +800,7 @@ EEP_A5_10_06_ELTAKO_FTAF = SimpleProfileSpecification(
         _OBS_TMPSP,
         _OBS_TMP,
         pass_through_factory(Observable.NIGHT_SETBACK),
-        pass_through_factory(Observable.SWITCH_STATE, entity_id="heating"),
+        pass_through_factory(Observable.SWITCH_STATE, entity="heating"),
     ],
     entities=[
         _E_TMPSP,
@@ -1050,10 +1050,10 @@ EEP_A5_10_1F = _spec(
         _OBS_TMP,
         # two buttons of the same observable: each from its own field
         pass_through_factory(
-            Observable.BUTTON_EVENT, entity_id="occupancy_button", field_id="OCC"
+            Observable.BUTTON_EVENT, entity="occupancy_button", value_field="OCC"
         ),
         pass_through_factory(
-            Observable.BUTTON_EVENT, entity_id="unoccupancy_button", field_id="UNOCC"
+            Observable.BUTTON_EVENT, entity="unoccupancy_button", value_field="UNOCC"
         ),
     ],
     [_E_FAN, _E_SP, _E_TMP, _E_OCC, _E_UNOCC],
