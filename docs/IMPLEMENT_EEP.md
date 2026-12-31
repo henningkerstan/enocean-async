@@ -42,9 +42,10 @@ If this is the first EEP in an RORG directory, add an `__init__.py` alongside it
 from enocean_async.eep.profile import EEPDataField, Entity, SimpleProfileSpecification
 from enocean_async.eep.id import EEP
 from enocean_async.semantics.observable import Observable
-from enocean_async.semantics.observers.pass_through import pass_through_factory
 
-_ENTITIES = [Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE}))]
+_ENTITIES = [
+    Entity(id="some_observable", observables=frozenset({Observable.SOME_OBSERVABLE}))
+]
 
 EEP_XX_YY_ZZ = SimpleProfileSpecification(
     eep=EEP("XX-YY-ZZ"),
@@ -60,7 +61,6 @@ EEP_XX_YY_ZZ = SimpleProfileSpecification(
         ),
         ...
     ],
-    observers=[pass_through_factory(Observable.SOME_OBSERVABLE)],
     entities=_ENTITIES,
 )
 ```
@@ -80,7 +80,7 @@ EEP_XX_YY_ZZ = EEPSpecification(
         0x1: EEPTelegram("Telegram name", [<fields>]),
         0x2: EEPTelegram("Telegram name", [<fields>]),
     },
-    observers=[...],          # optional
+    observers=[...],          # only for special cases, see §10
     encoders={...},           # optional
 )
 ```
@@ -297,7 +297,18 @@ Encoder signature is `(instruction: Instruction, config: dict) -> RawEEPMessage`
 
 ## 10. Observers
 
-Observers consume decoded `EEPMessage` data and emit `Observation` objects. They are instantiated per-device at registration time via `ObserverFactory`. Supply them in the spec's `observers` list.
+Observers consume decoded `EEPMessage` data and emit `Observation` objects. They are instantiated per-device at registration time via `ObserverFactory`.
+
+**Most profiles list no observers.** Each of the entities that reports observables then gets a pass-through observer, which reports the values of these observables in the message, all in one observation:
+
+```python
+entities=[
+    Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
+    Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
+]
+```
+
+**List `observers` if an entity needs another one:** a cover or a rocker switch, whose state does not follow from one telegram, several entities of the same kind that a field of the telegram tells apart (channels, tariffs), or several fields of the same observable. The list then has to be complete, with the pass-through observers of the other entities. `tests/test_profile_observers.py` fails if an entity of a profile cannot get its values.
 
 Available built-in factories (from `semantics/observers/`):
 
@@ -307,17 +318,6 @@ Available built-in factories (from `semantics/observers/`):
 - **`f6_01_01_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.
 
 A profile with button events also lists `BUTTON_CONFIG_ENTITIES` (`semantics/observers/button.py`) among its entities: the config entities `hold_threshold` and `release_timeout` that the button observer reads.
-
-For a new EEP whose observables need no observer with state:
-
-```python
-from enocean_async.semantics.observers.pass_through import pass_through_factory
-
-observers=[
-    pass_through_factory(Observable.TEMPERATURE),
-    pass_through_factory(Observable.HUMIDITY),
-]
-```
 
 `MetaDataObserver` (RSSI, last_seen, telegram_count) is always prepended automatically by the gateway — do not add it yourself.
 

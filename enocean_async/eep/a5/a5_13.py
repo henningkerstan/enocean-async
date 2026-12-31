@@ -287,10 +287,6 @@ EEP_A5_13_08 = SimpleProfileSpecification(
         ),
     ],
     semantic_resolvers={Observable.PRECIPITATION: _resolve_precipitation},
-    observers=[
-        pass_through_factory(Observable.PRECIPITATION),
-        pass_through_factory(Observable.BATTERY_LOW),
-    ],
     entities=[
         Entity(id="precipitation", observables=frozenset({Observable.PRECIPITATION})),
         Entity(id="battery_low", observables=frozenset({Observable.BATTERY_LOW})),

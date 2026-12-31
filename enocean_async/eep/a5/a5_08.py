@@ -1,24 +1,9 @@
 """A5-08-XX: Light, temperature and occupancy sensors."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
-
-_FULL_FACTORIES = [
-    pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
-    pass_through_factory(Observable.ILLUMINATION),
-    pass_through_factory(Observable.TEMPERATURE),
-    pass_through_factory(Observable.MOTION),
-    pass_through_factory(Observable.BUTTON_EVENT, entity="occupancy_button"),
-]
-
-_ELTAKO_FACTORIES = [
-    pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
-    pass_through_factory(Observable.ILLUMINATION),
-    pass_through_factory(Observable.MOTION),
-]
 
 _FULL_ENTITIES = [
     Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
@@ -103,7 +88,6 @@ class _EEP_A5_08(SimpleProfileSpecification):
                     observable_values={0: "pressed"},
                 ),
             ],
-            observers=_FULL_FACTORIES,
             entities=_FULL_ENTITIES,
         )
 
@@ -151,7 +135,6 @@ EEP_A5_08_01_ELTAKO = SimpleProfileSpecification(
             true_values=frozenset({0x0D}),
         ),
     ],
-    observers=_ELTAKO_FACTORIES,
     entities=_ELTAKO_ENTITIES,
 )
 
@@ -205,12 +188,6 @@ EEP_A5_08_01_ELTAKO_FBHT55ESB = SimpleProfileSpecification(
             observable=Observable.MOTION,
             true_values=frozenset({0}),
         ),
-    ],
-    observers=[
-        pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
-        pass_through_factory(Observable.ILLUMINATION),
-        pass_through_factory(Observable.TEMPERATURE),
-        pass_through_factory(Observable.MOTION),
     ],
     entities=[
         Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),

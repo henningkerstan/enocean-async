@@ -7,6 +7,7 @@ from ..semantics.action import Action
 from ..semantics.entity import Entity  # noqa: F401  (re-exported for EEP files)
 from ..semantics.observable import Observable
 from ..semantics.observer_factory import ObserverFactory  # noqa: F401  (re-exported)
+from ..semantics.observers.pass_through import pass_through_factory
 from ..semantics.types import InstructionEncoder, SemanticResolver  # noqa: F401  (re-exported)
 from .id import EEP
 
@@ -173,8 +174,9 @@ class EEPSpecification:
     Observable."""
 
     observers: list[ObserverFactory] = field(default_factory=list)
-    """Ordered list of observer factory callables. Each factory takes (device_address, on_observation)
-    and returns an Observer instance. MetaDataObserver is always prepended by the gateway."""
+    """The factories of the observers, if the entities need others than one pass-through observer
+    each, e.g. for a cover or for channels: then all of them, also the pass-through ones. If empty,
+    ``observer_factories`` derives them from the entities."""
 
     encoders: dict[Action, InstructionEncoder] = field(default_factory=dict)
     """Dict mapping Action → encoder function. Each encoder takes an Instruction and the
@@ -225,6 +227,18 @@ class EEPSpecification:
     the instruction as the device's answer, and the gateway sends it, addressed to the device, as soon
     as the device's next telegram arrives, and again after every telegram after that."""
 
+    @property
+    def observer_factories(self) -> list[ObserverFactory]:
+        """The factories of the observers that a device of this EEP gets: ``observers`` or, if the
+        profile lists none, a ``pass_through_factory()`` for each entity that reports observables."""
+        if self.observers:
+            return self.observers
+        return [
+            pass_through_factory(*sorted(entity.observables), entity=entity.id)
+            for entity in (*self.entities, *self.optional_entities)
+            if entity.observables
+        ]
+
 
 @dataclass
 class SimpleProfileSpecification(EEPSpecification):
@@ -253,7 +267,7 @@ class SimpleProfileSpecification(EEPSpecification):
             name: Human-readable name/description.
             datafields: List of data fields in the unique telegram that is defined for this EEP.
             semantic_resolvers: Optional dict of Observable → resolver for multi-field combinations.
-            observers: Optional list of observer factory callables.
+            observers: See EEPSpecification.observers.
             encoders: Optional dict of Action → encoder callables.
             entities: Optional list of Entity declarations for this EEP.
             optional_entities: See EEPSpecification.optional_entities.

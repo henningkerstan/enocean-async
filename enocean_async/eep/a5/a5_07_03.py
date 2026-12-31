@@ -1,7 +1,6 @@
 """A5-07-03: Occupancy with supply voltage monitor and 10-bit illumination measurement."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 from ._supply_voltage import SUPPLY_VOLTAGE_MAX, supply_voltage_resolver
@@ -47,11 +46,6 @@ EEP_A5_07_03 = SimpleProfileSpecification(
         ),
     ],
     semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
-    observers=[
-        pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
-        pass_through_factory(Observable.ILLUMINATION),
-        pass_through_factory(Observable.MOTION),
-    ],
     entities=[
         Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
         Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION})),

@@ -1,7 +1,6 @@
 """F6-04-01: Key card activated switch."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
@@ -22,7 +21,6 @@ EEP_F6_04_01 = SimpleProfileSpecification(
             false_values=frozenset({0x00}),
         ),
     ],
-    observers=[pass_through_factory(Observable.KEY_CARD_INSERTED)],
     entities=[
         Entity(
             id=Observable.KEY_CARD_INSERTED.value,

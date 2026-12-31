@@ -1,14 +1,8 @@
 """A5-04-XX: Temperature and humidity sensors."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
-
-_TEMP_HUM_FACTORIES = [
-    pass_through_factory(Observable.HUMIDITY),
-    pass_through_factory(Observable.TEMPERATURE),
-]
 
 _TEMP_HUM_ENTITIES = [
     Entity(id="humidity", observables=frozenset({Observable.HUMIDITY})),
@@ -57,7 +51,6 @@ class _EEP_A5_04_01_02(SimpleProfileSpecification):
                     },
                 ),
             ],
-            observers=_TEMP_HUM_FACTORIES,
             entities=_TEMP_HUM_ENTITIES,
         )
 
@@ -100,7 +93,6 @@ EEP_A5_04_03 = SimpleProfileSpecification(
             },
         ),
     ],
-    observers=_TEMP_HUM_FACTORIES,
     entities=_TEMP_HUM_ENTITIES,
 )
 
@@ -137,7 +129,6 @@ EEP_A5_04_04 = SimpleProfileSpecification(
             observable=Observable.TEMPERATURE,
         ),
     ],
-    observers=_TEMP_HUM_FACTORIES,
     entities=_TEMP_HUM_ENTITIES,
 )
 

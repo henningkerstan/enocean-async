@@ -62,7 +62,7 @@ async def test_captured_switching_on_is_observed_on_both_entities():
     """After a rocker's 'top', the FSSG sent 0x50 (relay off) and then 0x30 (readiness on)."""
     spec = EEP_SPECIFICATIONS[FSSG]
     observations: list[Observation] = []
-    observers = [factory(SENDER, observations.append) for factory in spec.observers]
+    observers = [factory(SENDER, observations.append) for factory in spec.observer_factories]
     for data in (0x50, 0x30):
         message = EEPHandler(spec).decode(telegram(data))
         for observer in observers:

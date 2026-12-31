@@ -60,7 +60,7 @@ def test_generic_profile_still_reports_a_button():
 async def test_motion_is_observed_on_its_entity():
     spec = EEP_SPECIFICATIONS[FABH130]
     observations: list[Observation] = []
-    observers = [factory(SENDER, observations.append) for factory in spec.observers]
+    observers = [factory(SENDER, observations.append) for factory in spec.observer_factories]
     for data, status in ((0x70, PRESSED), (0x00, RELEASED)):
         message = decode(FABH130, data, status)
         for observer in observers:

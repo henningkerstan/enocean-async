@@ -368,7 +368,6 @@ def _family_member(
         eep=EEP(f"D2-14-{type_:02X}"),
         name=name,
         datafields=datafields,
-        observers=[pass_through_factory(o) for o in observables],
         entities=_entities(*observables),
     )
 
@@ -551,7 +550,6 @@ EEP_D2_14_53 = SimpleProfileSpecification(
     eep=EEP("D2-14-53"),
     name="Leak detector",
     datafields=_LEAK_FIELDS,
-    observers=[pass_through_factory(Observable.WATER_DETECTED)],
     entities=_entities(Observable.WATER_DETECTED),
 )
 
@@ -559,11 +557,6 @@ EEP_D2_14_54 = SimpleProfileSpecification(
     eep=EEP("D2-14-54"),
     name="Leak detector with temperature and humidity sensing",
     datafields=[*_LEAK_FIELDS, _temperature_9_bits(3), _humidity(12)],
-    observers=[
-        pass_through_factory(Observable.WATER_DETECTED),
-        pass_through_factory(Observable.TEMPERATURE),
-        pass_through_factory(Observable.HUMIDITY),
-    ],
     entities=_entities(
         Observable.WATER_DETECTED, Observable.TEMPERATURE, Observable.HUMIDITY
     ),

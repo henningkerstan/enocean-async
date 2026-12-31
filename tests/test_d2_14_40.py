@@ -34,7 +34,7 @@ def decode(fields: dict[tuple[int, int], int]) -> EEPMessage:
 async def test_each_entity_reports_its_value():
     message = decode({TMP: 642, HUM: 79, ILL: 4, ACC: 1, ACX: 489, ACY: 510, ACZ: 700})
     observations: list[Observation] = []
-    for factory in SPEC.observers:
+    for factory in SPEC.observer_factories:
         factory(SENDER, observations.append).decode(message)
     await asyncio.sleep(0)  # observers emit on the event loop
 

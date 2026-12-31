@@ -1,7 +1,6 @@
 """A5-06-XX: Light sensors."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
 from ..message import ValueWithContext
@@ -35,13 +34,8 @@ def _a5_06_eltako_illumination_resolver(
     return ill2 or ill1
 
 
-_ILL_FACTORY = [pass_through_factory(Observable.ILLUMINATION)]
 _ILL_ENTITY = [
     Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION}))
-]
-_SVC_ILL_FACTORY = [
-    pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
-    *_ILL_FACTORY,
 ]
 _SVC_ILL_ENTITY = [
     Entity(id="supply_voltage", observables=frozenset({Observable.VOLTAGE})),
@@ -102,7 +96,6 @@ class _EEP_A5_06(SimpleProfileSpecification):
                 ),
             ],
             semantic_resolvers={Observable.ILLUMINATION: _a5_06_illumination_resolver},
-            observers=_SVC_ILL_FACTORY,
             entities=_SVC_ILL_ENTITY,
         )
 
@@ -144,7 +137,6 @@ EEP_A5_06_03 = SimpleProfileSpecification(
             observable=Observable.ILLUMINATION,
         ),
     ],
-    observers=_SVC_ILL_FACTORY,
     entities=_SVC_ILL_ENTITY,
 )
 
@@ -202,10 +194,6 @@ EEP_A5_06_04 = SimpleProfileSpecification(
             },
         ),
     ],
-    observers=[
-        pass_through_factory(Observable.ILLUMINATION),
-        pass_through_factory(Observable.TEMPERATURE),
-    ],
     entities=[
         Entity(id="illumination", observables=frozenset({Observable.ILLUMINATION})),
         Entity(id="temperature", observables=frozenset({Observable.TEMPERATURE})),
@@ -241,7 +229,6 @@ EEP_A5_06_01_ELTAKO = SimpleProfileSpecification(
         ),
     ],
     semantic_resolvers={Observable.ILLUMINATION: _a5_06_eltako_illumination_resolver},
-    observers=_ILL_FACTORY,
     entities=_ILL_ENTITY,
 )
 

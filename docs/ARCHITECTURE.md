@@ -395,7 +395,7 @@ The two key types are:
 
 `EEPDataField` is the atomic unit: bit offset, size, scale functions, unit function, enum map, and optional `observable` annotation that bridges the spec and semantic vocabularies.
 
-`EEPSpecification` carries five extension points: `telegrams`, `semantic_resolvers`, `observers` (receive path behaviour), `encoders` (send path encoding), and `entities` (static declaration of physical entities).
+`EEPSpecification` carries five extension points: `telegrams`, `semantic_resolvers`, `observers` (receive path behaviour, only for profiles whose entities need others than pass-through observers), `encoders` (send path encoding), and `entities` (static declaration of physical entities).
 
 The types referenced by `EEPSpecification` that belong conceptually to the semantics layer live in `semantics/` and are re-exported by `eep/profile.py` for convenience:
 - `ObserverFactory` (`semantics/observer_factory.py`) — wraps an observer constructor callable
@@ -558,7 +558,7 @@ Some EEP profiles spread one observable across multiple fields (A5-06: two illum
 1. Create a module under `eep/<rorg>/` with an `EEPSpecification` or `SimpleProfileSpecification` instance.
 2. Declare `entities` — one `Entity` per physical entity, with its `observables` and `actions`.
 3. Annotate fields with `observable` where a 1:1 mapping to an observable exists. Add a `SemanticResolver` for multi-field combinations.
-4. Populate `observers` with the appropriate factory callables (e.g. `pass_through_factory`, `cover_factory`, `f6_button_factory`).
+4. List `observers` only if an entity needs another one than a `PassThroughObserver` (e.g. `cover_factory`, `f6_button_factory`), then all of them. Otherwise each entity that reports observables gets one by itself.
 5. Set `uses_addressed_sending=False` if the device is sender-addressed (learns the gateway's BaseID+n at teach-in). Default is `True` (VLD / destination-addressed).
 5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `learn_telegram_payload: bytes` (4 bytes). The gateway's `send_instruction(address, LearnTelegram())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `learn_telegram` trigger entity in `DeviceSpec.entities`.
 6. Optionally populate `encoders` if the device accepts instructions. Add the corresponding `Instruction` subclass in `semantics/instructions/<profile>.py`.

@@ -164,7 +164,7 @@ async def test_observed_on_its_entity(eep: EEP, data: str, entity: str):
     spec = EEP_SPECIFICATIONS[eep]
     observations: list[Observation] = []
     message = EEPHandler(spec).decode(telegram(data))
-    for factory in spec.observers:
+    for factory in spec.observer_factories:
         factory(SENDER, observations.append).decode(message)
     await settle()  # observers emit on the event loop
 

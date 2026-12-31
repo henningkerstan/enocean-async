@@ -1,7 +1,6 @@
 """F6-05-01: Liquid leakage sensor (mechanic harvester)."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..manufacturer import Manufacturer
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
@@ -40,7 +39,6 @@ def _spec(eep: EEP, name: str, nu_enum: dict[int, str]) -> EEPSpecification:
                 ],
             )
         },
-        observers=[pass_through_factory(Observable.WATER_DETECTED)],
         entities=[
             Entity(
                 id=Observable.WATER_DETECTED.value,

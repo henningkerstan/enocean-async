@@ -50,7 +50,7 @@ Steps:
 
 6. **Implement** (after approval):
    - Add the member in the fitting section of `observable.py`, with a comment for the meaning of True, the reference point (e.g. `0 = north`) or what the enum values mean.
-   - Set `observable` (and `true_values` / `false_values` for a binary one) on the fields, or a semantic resolver; add the observers and entities (entity ID = observable name, unless several fields share it).
+   - Set `observable` (and `true_values` / `false_values` for a binary one) on the fields, or a semantic resolver; add the entities (entity ID = observable name, unless several fields share it). Observers are needed only in special cases, see `docs/IMPLEMENT_EEP.md` §10.
    - Tests: values at the ends of the scale, reserved and error values (no value), and for a binary observable both states and the values that mean neither.
    - Changelog: under "New features", "the new observable `name` (unit, meaning)" in the entry of the profile that brings it.
    - Commit only after the maintainer has seen the diff; the pre-commit hook regenerates `docs/SUPPORTED_DEVICES.md`.

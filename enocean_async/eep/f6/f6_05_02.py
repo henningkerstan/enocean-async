@@ -1,7 +1,6 @@
 """F6-05-02: Smoke detector."""
 
 from ...semantics.observable import Observable
-from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
@@ -55,10 +54,6 @@ EEP_F6_05_02 = SimpleProfileSpecification(
         Observable.SMOKE_DETECTED: _resolve_smoke,
         Observable.BATTERY_LOW: _resolve_battery_low,
     },
-    observers=[
-        pass_through_factory(Observable.SMOKE_DETECTED),
-        pass_through_factory(Observable.BATTERY_LOW),
-    ],
     entities=[
         Entity(
             id=Observable.SMOKE_DETECTED.value,

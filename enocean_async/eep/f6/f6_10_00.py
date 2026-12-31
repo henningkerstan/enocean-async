@@ -1,11 +1,9 @@
 from enocean_async.eep.manufacturer import Manufacturer
 
 from ...semantics.observable import Observable
-from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
-_WIN_FACTORIES = [pass_through_factory(Observable.WINDOW_STATE)]
 _WIN_ENTITIES = [
     Entity(id="window_state", observables=frozenset({Observable.WINDOW_STATE}))
 ]
@@ -29,7 +27,6 @@ EEP_F6_10_00 = SimpleProfileSpecification(
             observable=Observable.WINDOW_STATE,
         ),
     ],
-    observers=_WIN_FACTORIES,
     entities=_WIN_ENTITIES,
 )
 
@@ -50,6 +47,5 @@ EEP_F6_10_00_ELTAKO = SimpleProfileSpecification(
             observable=Observable.WINDOW_STATE,
         ),
     ],
-    observers=_WIN_FACTORIES,
     entities=_WIN_ENTITIES,
 )

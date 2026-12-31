@@ -26,7 +26,6 @@ EEP_D5_00_01 = SimpleProfileSpecification(
     eep=EEP("D5-00-01"),
     name="Single Input Contact",
     datafields=[_CONTACT],
-    observers=[pass_through_factory(Observable.CONTACT_STATE)],
     entities=[_CONTACT_ENTITY],
 )
 

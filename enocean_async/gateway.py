@@ -1296,8 +1296,8 @@ class Gateway:
             device.sender, self.__base_id
         )
 
-        # build observer list from EEP observers
-        if not eep_spec.observers:
+        factories = eep_spec.observer_factories
+        if not factories:
             self._logger.debug(
                 f"EEP {eep} has no observers; Observation processing unavailable for device {address}."
             )
@@ -1307,7 +1307,7 @@ class Gateway:
         observers: list[Observer] = [
             MetaDataObserver(device_address=address, on_observation=cb)
         ]
-        for factory in eep_spec.observers:
+        for factory in factories:
             observers.append(factory(address, cb))
 
         device.observers = observers

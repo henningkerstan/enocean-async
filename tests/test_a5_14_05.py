@@ -25,7 +25,7 @@ async def observe(data: str) -> dict[str, dict[Observable, object]]:
     telegram = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
     message = EEPHandler(SPEC).decode(telegram)
     observations: list[Observation] = []
-    for factory in SPEC.observers:
+    for factory in SPEC.observer_factories:
         factory(SENDER, observations.append).decode(message)
     await asyncio.sleep(0)  # observers emit on the event loop
     return {o.entity: o.values for o in observations}

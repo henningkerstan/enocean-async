@@ -22,7 +22,6 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 """
 
 from ...semantics.observable import Observable
-from ...semantics.observers.pass_through import pass_through_factory
 from ...semantics.types import SemanticResolver
 from ..id import EEP
 from ..message import ValueWithContext
@@ -109,11 +108,6 @@ EEP_A5_09_04 = SimpleProfileSpecification(
         Observable.HUMIDITY: _resolve_humidity,
         Observable.TEMPERATURE: _resolve_temperature,
     },
-    observers=[
-        pass_through_factory(Observable.CO2),
-        pass_through_factory(Observable.HUMIDITY),
-        pass_through_factory(Observable.TEMPERATURE),
-    ],
     entities=[
         Entity(id="co2", observables=frozenset({Observable.CO2})),
         Entity(id="humidity", observables=frozenset({Observable.HUMIDITY})),
@@ -262,10 +256,6 @@ EEP_A5_09_05 = SimpleProfileSpecification(
         Observable.TVOC: _TVOC_PPB,
         Observable.VOC_INDEX: _voc_resolver(_VOC_INDEX, _PPB, "VOC index", None),
     },
-    observers=[
-        pass_through_factory(Observable.TVOC),
-        pass_through_factory(Observable.VOC_INDEX),
-    ],
     entities=[
         Entity(id="tvoc", observables=frozenset({Observable.TVOC})),
         Entity(id="voc_index", observables=frozenset({Observable.VOC_INDEX})),
@@ -282,10 +272,6 @@ EEP_A5_09_0C = SimpleProfileSpecification(
             _TOTAL_VOC, _MICROGRAMS, "Total VOC", "μg/m³"
         ),
     },
-    observers=[
-        pass_through_factory(Observable.TVOC),
-        pass_through_factory(Observable.TVOC_MASS),
-    ],
     entities=[
         Entity(id="tvoc", observables=frozenset({Observable.TVOC})),
         Entity(id="tvoc_mass", observables=frozenset({Observable.TVOC_MASS})),
@@ -311,7 +297,6 @@ EEP_A5_09_08 = SimpleProfileSpecification(
     eep=EEP("A5-09-08"),
     name="Pure CO2 sensor",
     datafields=[_PURE_CO2],
-    observers=[pass_through_factory(Observable.CO2)],
     entities=[Entity(id="co2", observables=frozenset({Observable.CO2}))],
 )
 
@@ -330,7 +315,6 @@ EEP_A5_09_09 = SimpleProfileSpecification(
             range_enum={0: "Power failure not detected", 1: "Power failure detected"},
         ),
     ],
-    observers=[pass_through_factory(Observable.CO2)],
     entities=[Entity(id="co2", observables=frozenset({Observable.CO2}))],
 )
 

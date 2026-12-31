@@ -840,12 +840,6 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
     ],
     # a dimmer: not the cover observer and resolvers of the generic profile, which would
     # report a cover the dimmer does not have for a telegram with command 7
-    observers=[
-        pass_through_factory(
-            Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity="light"
-        ),
-        pass_through_factory(Observable.DIMMER_OUTPUT, entity="dimmer_output"),
-    ],
     semantic_resolvers={
         Observable.OUTPUT_VALUE: _resolve_eltako_edim,
         Observable.SWITCH_STATE: _resolve_switch_state,
@@ -890,7 +884,6 @@ EEP_A5_38_08_ELTAKO_FSR = EEPSpecification(
     cmd_offset=EEP_A5_38_08.cmd_offset,
     telegrams={1: EEP_A5_38_08.telegrams[1]},
     entities=[_ELTAKO_SWITCH, _LEARN_TELEGRAM_ENTITY],
-    observers=[pass_through_factory(Observable.SWITCH_STATE, entity="switch")],
     encoders={
         Action.CENTRAL_SWITCH: lambda i, _: _encode_central_switch(i),
     },
@@ -928,6 +921,5 @@ EEP_A5_38_08_ELTAKO_TF = EEPSpecification(
         )
     },
     entities=[Entity(id="daylight", observables=frozenset({Observable.DAYLIGHT}))],
-    observers=[pass_through_factory(Observable.DAYLIGHT)],
     semantic_resolvers={Observable.DAYLIGHT: _resolve_twilight_daylight},
 )

@@ -37,7 +37,6 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 """
 
 from ...semantics.observable import Observable
-from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
@@ -104,10 +103,6 @@ _RESOLVERS = {
     Observable.VOLTAGE: supply_voltage_resolver("SVC"),
     Observable.WINDOW_STATE: _resolve_window_state,
 }
-_OBSERVERS = [
-    pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
-    pass_through_factory(Observable.WINDOW_STATE),
-]
 _SUPPLY_VOLTAGE_ENTITY = Entity(
     id="supply_voltage", observables=frozenset({Observable.VOLTAGE})
 )
@@ -157,26 +152,21 @@ def _multi_func(
 ) -> SimpleProfileSpecification:
     """A5-14-01...06: the supply voltage, and each of the other values that the type sends."""
     datafields = [_SUPPLY_VOLTAGE, _LRN_BIT]
-    observers = [pass_through_factory(Observable.VOLTAGE, entity="supply_voltage")]
     entities = [_SUPPLY_VOLTAGE_ENTITY]
     if illumination:
         datafields.append(_ILLUMINATION)
-        observers.append(pass_through_factory(Observable.ILLUMINATION))
         entities.append(_ILLUMINATION_ENTITY)
     if vibration:
         datafields.append(_vibration(offset=30))
-        observers.append(pass_through_factory(Observable.VIBRATION))
         entities.append(_VIBRATION_ENTITY)
     if contact:
         datafields.append(_SINGLE_CONTACT)
-        observers.append(pass_through_factory(Observable.CONTACT_STATE))
         entities.append(_CONTACT_ENTITY)
     return SimpleProfileSpecification(
         eep=EEP(f"A5-14-{type_}"),
         name=name,
         datafields=datafields,
         semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
-        observers=observers,
         entities=entities,
     )
 
@@ -209,10 +199,6 @@ EEP_A5_14_05 = SimpleProfileSpecification(
     name="Vibration/tilt sensor, supply voltage monitor",
     datafields=[_SUPPLY_VOLTAGE, _LRN_BIT, _vibration(offset=30)],
     semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
-    observers=[
-        pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
-        pass_through_factory(Observable.VIBRATION),
-    ],
     entities=[_SUPPLY_VOLTAGE_ENTITY, _VIBRATION_ENTITY],
 )
 
@@ -245,11 +231,6 @@ _DOOR_DATAFIELDS = [
         true_values=frozenset({1}),
     ),
 ]
-_DOOR_OBSERVERS = [
-    pass_through_factory(Observable.VOLTAGE, entity="supply_voltage"),
-    pass_through_factory(Observable.CONTACT_STATE),
-    pass_through_factory(Observable.UNLOCKED),
-]
 _DOOR_ENTITIES = [
     _SUPPLY_VOLTAGE_ENTITY,
     Entity(id="contact_state", observables=frozenset({Observable.CONTACT_STATE})),
@@ -261,7 +242,6 @@ EEP_A5_14_07 = SimpleProfileSpecification(
     name="Dual door contact with states open/closed and locked/unlocked, supply voltage monitor",
     datafields=_DOOR_DATAFIELDS,
     semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
-    observers=_DOOR_OBSERVERS,
     entities=_DOOR_ENTITIES,
 )
 
@@ -270,7 +250,6 @@ EEP_A5_14_08 = SimpleProfileSpecification(
     name="Dual door contact with states open/closed and locked/unlocked, supply voltage monitor and vibration detection",
     datafields=[*_DOOR_DATAFIELDS, _vibration(offset=31)],
     semantic_resolvers={Observable.VOLTAGE: supply_voltage_resolver("SVC")},
-    observers=[*_DOOR_OBSERVERS, pass_through_factory(Observable.VIBRATION)],
     entities=[*_DOOR_ENTITIES, _VIBRATION_ENTITY],
 )
 
@@ -279,7 +258,6 @@ EEP_A5_14_09 = SimpleProfileSpecification(
     name="Window/door sensor with states open/closed/tilt, supply voltage monitor",
     datafields=_DATAFIELDS,
     semantic_resolvers=_RESOLVERS,
-    observers=_OBSERVERS,
     entities=_ENTITIES,
 )
 
@@ -288,7 +266,6 @@ EEP_A5_14_0A = SimpleProfileSpecification(
     name="Window/door sensor with states open/closed/tilt, supply voltage monitor and vibration detection",
     datafields=[*_DATAFIELDS, _vibration(offset=31)],
     semantic_resolvers=_RESOLVERS,
-    observers=[*_OBSERVERS, pass_through_factory(Observable.VIBRATION)],
     entities=[*_ENTITIES, _VIBRATION_ENTITY],
 )
 

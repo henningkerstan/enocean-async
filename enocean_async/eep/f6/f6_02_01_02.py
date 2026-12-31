@@ -18,7 +18,6 @@ from ...semantics.observers.button import (
     PRESS_RELEASE_EVENTS,
     f6_button_factory,
 )
-from ...semantics.observers.pass_through import pass_through_factory
 from ..id import EEP
 from ..profile import (
     EEPDataField,
@@ -166,7 +165,6 @@ EEP_F6_02_01_ELTAKO_FABH130 = EEPSpecification(
         _MOTION: EEPTelegram("Motion", [_MOTION_FIELD]),
         _NO_MOTION: EEPTelegram("No motion", [_MOTION_FIELD]),
     },
-    observers=[pass_through_factory(Observable.MOTION)],
     entities=[Entity(id="motion", observables=frozenset({Observable.MOTION}))],
 )
 
@@ -219,7 +217,6 @@ EEP_F6_02_01_ELTAKO_FSM60B = EEPSpecification(
             _DRY_POSITION_2,
         )
     },
-    observers=[pass_through_factory(Observable.WATER_DETECTED)],
     entities=[
         Entity(
             id=Observable.WATER_DETECTED.value,
@@ -275,10 +272,6 @@ EEP_F6_02_01_ELTAKO_FSSG = EEPSpecification(
         _RELAY_ON: EEPTelegram("Relay on", [_RELAY_FIELD]),
         _RELAY_OFF: EEPTelegram("Relay off", [_RELAY_FIELD]),
     },
-    observers=[
-        pass_through_factory(Observable.ALARM_ARMED),
-        pass_through_factory(Observable.SWITCH_STATE, entity="relay"),
-    ],
     entities=[
         Entity(id="alarm_armed", observables=frozenset({Observable.ALARM_ARMED})),
         Entity(id="relay", observables=frozenset({Observable.SWITCH_STATE})),
