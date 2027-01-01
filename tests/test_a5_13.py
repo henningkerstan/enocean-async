@@ -1,4 +1,5 @@
-"""Tests for A5-13-01 (weather station) and its Eltako variant for the FWS61, and A5-13-07."""
+"""Tests for A5-13-01 (weather station) and its Eltako variant for the FWS61, A5-13-02 (sun
+intensity), A5-13-07 and A5-13-08."""
 
 import asyncio
 
@@ -14,6 +15,7 @@ from enocean_async.protocol.erp1.telegram import ERP1Telegram
 SENDER = EURID("01:02:03:04")
 GENERIC = EEP("A5-13-01")
 FWS61 = EEP("A5-13-01", Manufacturer.ELTAKO)
+SUN_INTENSITY = EEP("A5-13-02")
 
 # the examples of the Eltako telegram list for the FWS61: dawn 0x7A, temperature 0x2C and 0x6F,
 # wind 0x55, rain 0x1A and no rain 0x18; sun west 0x44, the second telegram always ends in 0x28
@@ -95,7 +97,9 @@ async def test_fws61_ends_of_the_scales(data: str, entity: str, value: float):
 # --- sun intensity telegram ---------------------------------------------------------------
 
 
-@pytest.mark.parametrize("eep", [GENERIC, FWS61], ids=["generic", "fws61"])
+@pytest.mark.parametrize(
+    "eep", [GENERIC, FWS61, SUN_INTENSITY], ids=["generic", "fws61", "a5_13_02"]
+)
 async def test_sun_intensity_of_each_direction(eep: EEP):
     assert await observe(eep, SUN) == {
         "sun_west": pytest.approx(40000.0),
@@ -108,6 +112,15 @@ async def test_weather_station_telegram_gives_no_sun_intensity():
     observations = await observe(FWS61, RAIN)
 
     assert not {"sun_west", "sun_south", "sun_east"} & set(observations)
+
+
+async def test_a5_13_02_reads_only_the_sun_intensity_telegram():
+    assert await observe(SUN_INTENSITY, RAIN) == {}
+    assert [e.id for e in EEP_SPECIFICATIONS[SUN_INTENSITY].entities] == [
+        "sun_west",
+        "sun_south",
+        "sun_east",
+    ]
 
 
 @pytest.mark.parametrize(

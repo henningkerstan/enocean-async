@@ -1,8 +1,10 @@
-"""A5-13: Environmental applications: A5-13-01 weather station, A5-13-07 wind sensor, A5-13-08 rain sensor.
+"""A5-13: Environmental applications: A5-13-01 weather station, A5-13-02 sun intensity,
+A5-13-07 wind sensor, A5-13-08 rain sensor.
 
 A device with A5-13-01 also sends the telegrams of A5-13-02 to A5-13-06 from the same ID; the
-identifier in DB0.7...DB0.4 tells them apart. These profiles read the weather station telegram
-(identifier 0x1) and the sun intensity telegram of A5-13-02 (identifier 0x2) and ignore the others.
+identifier in DB0.7...DB0.4 tells them apart. A5-13-01 reads the weather station telegram
+(identifier 0x1) and the sun intensity telegram of A5-13-02 (identifier 0x2) and ignores the
+others. A5-13-02 is for a device taught in with it, and reads the sun intensity telegram only.
 """
 
 from ...semantics.observable import Observable
@@ -136,6 +138,23 @@ def _spec(eep: EEP, name: str, dawn_max: float, daylight: bool) -> EEPSpecificat
 
 
 EEP_A5_13_01 = _spec(EEP("A5-13-01"), "Weather station", 999.0, daylight=True)
+
+EEP_A5_13_02 = EEPSpecification(
+    eep=EEP("A5-13-02"),
+    name="Sun intensity",
+    cmd_offset=24,
+    cmd_size=4,
+    telegrams={_SUN_INTENSITY: _SUN_TELEGRAM},
+    # the three sun fields share one observable: each observer reads its own field
+    observer_factories=[
+        pass_through_factory(Observable.ILLUMINATION, entity=e, value_field=f)
+        for f, e in _SUN_ENTITIES.items()
+    ],
+    entities=[
+        Entity.for_observable(Observable.ILLUMINATION, id=e)
+        for e in _SUN_ENTITIES.values()
+    ],
+)
 
 # Eltako FWS61: the Eltako telegram list gives the last byte of the weather station telegram as
 # 0x1A (rain) or 0x18 (no rain) only, so its day/night bit is always 0: the FWS61 reports no day

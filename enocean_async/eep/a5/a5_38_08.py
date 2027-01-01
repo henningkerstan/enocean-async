@@ -35,6 +35,7 @@ from ..message import (
     ValueWithContext,
 )
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram
+from ._slat_angle import END_ANGLE, START_ANGLE, angle_percent, angle_range
 
 
 def _edim_to_value(scaled_pct: float, config: DeviceConfig) -> ValueWithContext:
@@ -253,14 +254,6 @@ def _encode_cover_close(_instruction: CloseCover) -> RawEEPMessage:
     return msg
 
 
-def _angle_range(config: DeviceConfig) -> tuple[float, float] | None:
-    """The slat angles (°) at ``Observable.ANGLE`` 0 % and 100 %, from the config entities
-    ``start_angle`` and ``end_angle``; ``None`` if they are equal, so that there is no scale."""
-    start = float(config.get("start_angle", 0.0))
-    end = float(config.get("end_angle", 90.0))
-    return None if start == end else (start, end)
-
-
 def _encode_set_cover_position(
     instruction: SetCoverPositionAndAngle, config: DeviceConfig
 ) -> RawEEPMessage:
@@ -282,12 +275,12 @@ def _encode_set_cover_position(
         )
     p2 = 0
     if instruction.angle is not None:
-        angle_range = _angle_range(config)
-        if angle_range is None:
+        scale = angle_range(config)
+        if scale is None:
             raise ValueError(
                 "A5-38-08: start_angle and end_angle are equal, so no angle can be set."
             )
-        start, end = angle_range
+        start, end = scale
         degrees = start + instruction.angle * (end - start) / 100
         steps = max(-90, min(90, round(degrees / 2)))
         p2 = abs(steps) | (0x80 if steps < 0 else 0)
@@ -327,15 +320,12 @@ def _cover_angle(
     if raw.get("FUNC") != 0 or raw.get("PAF") != 1:
         return None
     p2 = raw.get("P2")
-    angle_range = _angle_range(config)
-    if p2 is None or (p2 & 0x7F) > 90 or angle_range is None:
+    if p2 is None or (p2 & 0x7F) > 90:
         return None
-    degrees = (p2 & 0x7F) * 2 * (-1 if p2 & 0x80 else 1)
-    start, end = angle_range
-    angle_pct = (degrees - start) * 100.0 / (end - start)
-    if not 0.0 <= angle_pct <= 100.0:
+    angle = angle_percent((p2 & 0x7F) * 2 * (-1 if p2 & 0x80 else 1), config)
+    if angle is None:
         return None
-    return ValueWithContext(name="Angle", value=round(angle_pct), unit="%")
+    return ValueWithContext(name="Angle", value=angle, unit="%")
 
 
 _LEARN_TELEGRAM_ENTITY = Entity(
@@ -412,26 +402,6 @@ _ELTAKO_RAMP_TIME = Entity(
 _STORE = Entity(
     id="store",
     config_spec=BoolOption(),
-    category=EntityCategory.CONFIG,
-)
-
-# The slat angles at Observable.ANGLE 0 % and 100 %: command 7 carries the angle in degrees,
-# −180° to 180°, and the profile leaves the blind's range to the blind. They are the angles of
-# the profile, which says only that negative angles lie towards the fully shut position, not
-# Home Assistant's tilt_start_angle/tilt_end_angle (slat inclination, 0° = open).
-_START_ANGLE = Entity(
-    id="start_angle",
-    config_spec=NumberRange(
-        min_value=-180.0, max_value=180.0, step=2.0, unit="°", default=0.0
-    ),
-    category=EntityCategory.CONFIG,
-)
-
-_END_ANGLE = Entity(
-    id="end_angle",
-    config_spec=NumberRange(
-        min_value=-180.0, max_value=180.0, step=2.0, unit="°", default=90.0
-    ),
     category=EntityCategory.CONFIG,
 )
 
@@ -779,8 +749,8 @@ EEP_A5_38_08 = EEPSpecification(
     entities=[
         _DIMMER_ENTITY,
         _COVER_ENTITY,
-        _START_ANGLE,
-        _END_ANGLE,
+        START_ANGLE,
+        END_ANGLE,
         _DIM_RANGE_SELECT,
         _MIN_BRIGHTNESS,
         _MAX_BRIGHTNESS,

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.24.1-dev0] — 2027-01-01
+
+### New features
+- **New profile `A5-11-03` (blind status)**: a module for blinds, awnings or shutters reports its state in this telegram. The entities `position` and `angle` report them in whole percents, as for the other covers: the position with 100 % = open, also if the module counts the other way round (its "inverse mode"), the slat angle scaled from the config entities `start_angle` (0 %) to `end_angle` (100 %), by default 0° to 90°, as for A5-38-08; a negative angle gives no value with that default, so a blind that reports negative angles needs `start_angle` below 0°. `cover_state` is `opening` or `closing` while the blind moves, else `open` or `closed` at an end position, else `stopped`. `error_level` is True if the end positions are not configured or the module reports an internal failure. A position or angle the module marks as not available gives no value. The profile takes no commands, so these are sensors, not a cover.
+- **New profile `A5-13-02` (sun intensity)**: for a device taught in with it, the entities `sun_west`, `sun_south` and `sun_east` report `illumination` in lx, as A5-13-01 does for the same telegram; other telegrams of a weather station are ignored.
+
 ## [0.24.0] — 2027-01-01
 
 ### Breaking changes
