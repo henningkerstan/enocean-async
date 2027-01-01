@@ -193,7 +193,7 @@ async def test_invalid_value_given_with_the_device_falls_back_to_the_default(
         )
 
     assert "hold_threshold" in caplog.text
-    # the default of 0.4 s: a press of 0.2 s is a click
+    # the default of 0.5 s: a press of 0.2 s is a click
     assert await press_for(gateway, module, 0.2) == ["pressed", "clicked"]
 
 
@@ -202,5 +202,5 @@ async def test_hold_threshold_of_0_is_accepted_and_no_press_is_held(gateway, mod
 
     gateway.set_device_config(ROCKER, "hold_threshold", 0)
 
-    # longer than the default of 0.4 s
-    assert await press_for(gateway, module, 0.5) == ["pressed", "clicked"]
+    # longer than the default of 0.5 s
+    assert await press_for(gateway, module, 0.6) == ["pressed", "clicked"]

@@ -33,6 +33,7 @@
 - **Times in instructions are in seconds**, as `ramp_time` of `CentralDim` already was. The telegrams sent are the same:
   - `time` of `CentralSwitch` was in steps of 0.1 s and is now in seconds, e.g. `time=5` instead of `time=50`. As the name is the same, code that sets it must be changed by hand.
   - `vertical_run_time_ms` and `rotation_time_ms` of `SetCoverParameters` are now `vertical_run_time` and `rotation_time`, e.g. `vertical_run_time=60` instead of `vertical_run_time_ms=60000`.
+- **A button counts as held after 0.5 instead of 0.4 seconds** by default: some slower clicks were reported as `held`. The config entity `hold_threshold` still sets another time for a device.
 - **Two names in `Gateway` fit the others**:
   - `start_learning(sender_id=...)` is now `start_learning(sender=...)`, as the parameter is called everywhere else.
   - `add_esp3_send_callback()` is now `add_esp3_sent_callback()`: it reports the packets that were sent, as `add_esp3_received_callback()` those received.

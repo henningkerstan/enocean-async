@@ -163,8 +163,8 @@ async def test_switch_that_stays_where_it_is_put_reports_one_pressed_per_switchi
 
     for data in (0x76, 0x56, 0x76):
         module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([data]), SENDER, 0x30))
-        # longer than the hold threshold of its profile, 0.4 s
-        await asyncio.sleep(0.5)
+        # longer than the hold threshold of its profile, 0.5 s
+        await asyncio.sleep(0.6)
 
     assert DEVICE_TYPES["ELTAKO/FS55E"].config == {
         "hold_threshold": 0,

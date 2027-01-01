@@ -36,7 +36,7 @@ HOLD_THRESHOLD = "hold_threshold"
 RELEASE_TIMEOUT = "release_timeout"
 """Config entity: seconds after the hold after which a held button counts as released, if no release telegram arrives; 0 for no timeout."""
 
-DEFAULT_HOLD_THRESHOLD = 0.4
+DEFAULT_HOLD_THRESHOLD = 0.5
 DEFAULT_RELEASE_TIMEOUT = 10.0
 
 BUTTON_CONFIG_ENTITIES = (

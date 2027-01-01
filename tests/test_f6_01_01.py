@@ -230,14 +230,14 @@ async def test_captured_long_press_of_an_f1t55e_is_held_and_released(gateway, mo
 async def test_push_button_without_hold_threshold_gives_pressed_and_clicked(
     gateway, module
 ):
-    """A hold threshold of 0 means no hold, also for a press longer than the default 0.4 s."""
+    """A hold threshold of 0 means no hold, also for a press longer than the default 0.5 s."""
     events = button_events(gateway)
     gateway.add_device(
         SENDER, DEVICE_TYPES["ELTAKO/F1T55E"], config={"hold_threshold": 0}
     )
 
     module.receive(telegram(0x10, 0x20))
-    await asyncio.sleep(0.5)
+    await asyncio.sleep(0.6)
     module.receive(telegram(0x00, 0x20))
     await settle()
 
