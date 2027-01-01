@@ -1,9 +1,20 @@
 """Recognise telegrams that arrive twice: own telegrams echoed by a repeater, and repeated copies."""
 
+from collections.abc import Callable
 import time
 
 from ..esp3.packet import ESP3Packet
 from .telegram import ERP1Telegram, RepeaterCount
+
+_REMEMBERED = 2.0
+"""How long a telegram is remembered, in seconds."""
+
+_COPY_DELAY = 0.2
+"""How long a received telegram is remembered once its sender has sent a different one, in seconds.
+
+Copies that are still on their way should arrive within this time: in recordings with a real
+repeater, they took less than 0.1 seconds.
+"""
 
 
 class _FingerprintCache:
@@ -12,38 +23,58 @@ class _FingerprintCache:
     def __init__(self, ttl: float, max_size: int) -> None:
         self.ttl = ttl
         self.max_size = max_size
-        self.__entries: list[tuple[bytes, float]] = []
+        self.__entries: list[tuple[bytes, float, float]] = []
+        """Tuples of fingerprint, time added and time of expiry."""
 
     def add(self, fingerprint: bytes) -> None:
         """Remember a fingerprint; expired entries are dropped, and the oldest one when full."""
         now = time.monotonic()
-        cutoff = now - self.ttl
-        self.__entries = [(fp, ts) for fp, ts in self.__entries if ts > cutoff]
+        self.__entries = [entry for entry in self.__entries if entry[2] > now]
         if len(self.__entries) >= self.max_size:
             self.__entries.pop(0)
-        self.__entries.append((fingerprint, now))
+        self.__entries.append((fingerprint, now, now + self.ttl))
+
+    def shorten_ttl(self, ttl: float, applies_to: Callable[[bytes], bool]) -> None:
+        """Let some fingerprints expire earlier: ``ttl`` seconds after they were added.
+
+        ``applies_to`` tells for each fingerprint whether it is one of them.
+        """
+        self.__entries = [
+            (fp, added, min(expires, added + ttl) if applies_to(fp) else expires)
+            for fp, added, expires in self.__entries
+        ]
 
     def __contains__(self, fingerprint: object) -> bool:
-        cutoff = time.monotonic() - self.ttl
-        return any(fp == fingerprint and ts > cutoff for fp, ts in self.__entries)
+        now = time.monotonic()
+        return any(
+            fp == fingerprint and expires > now for fp, _, expires in self.__entries
+        )
 
 
 class DuplicateFilter:
     """Recognises received telegrams that the gateway has already sent or processed.
 
-    - **Own echo:** a repeater sends our own telegram back to us. Its fingerprint is RORG, data and
-      sender, the ESP3 data of the sent telegram without its status byte.
-    - **Repeated copy:** a repeater relays a telegram that we have already received as the original.
-      Its fingerprint adds the status byte without the repeater count, as two RPS telegrams may
-      differ in the T21 and NU bits of the status only.
+    A repeater receives a telegram and sends it again, with a higher repeater count in the status
+    byte. So the gateway may receive:
 
-    Both are remembered for 2 seconds; the number of telegrams remembered is bounded, as telegrams
-    are untrusted input.
+    - **its own echo:** a telegram that the gateway itself has sent. It is recognised by RORG, data
+      and sender.
+    - **a repeated copy:** a telegram that the gateway has already received directly from the
+      device. It is recognised by RORG, data, sender and the status without the repeater count: two
+      RPS telegrams may differ only in the status bits T21 and NU.
+
+    Telegrams are remembered for 2 seconds. The number remembered is limited, so that a flood of
+    telegrams cannot fill the memory.
+
+    **Quick successive clicks:** each press of the same button is the same telegram. If the second
+    one arrives only through a repeater, it looks like a copy of the first. What tells them apart is
+    the release in between. So once a device has sent a different telegram, its earlier ones are
+    remembered for only 0.2 seconds, which is enough for copies that are still on their way.
     """
 
     def __init__(self) -> None:
-        self.__sent = _FingerprintCache(ttl=2.0, max_size=32)
-        self.__received = _FingerprintCache(ttl=2.0, max_size=64)
+        self.__sent = _FingerprintCache(ttl=_REMEMBERED, max_size=32)
+        self.__received = _FingerprintCache(ttl=_REMEMBERED, max_size=64)
 
     @staticmethod
     def __fingerprint(erp1: ERP1Telegram) -> bytes:
@@ -52,6 +83,11 @@ class DuplicateFilter:
     @classmethod
     def __repeat_fingerprint(cls, erp1: ERP1Telegram) -> bytes:
         return cls.__fingerprint(erp1) + bytes([erp1.status & 0xF0])
+
+    @staticmethod
+    def __sender(repeat_fingerprint: bytes) -> bytes:
+        """Read the sender from a repeat fingerprint: the 4 bytes before the status byte."""
+        return repeat_fingerprint[-5:-1]
 
     def remember_sent(self, packet: ESP3Packet) -> None:
         """Remember a sent RADIO_ERP1 packet, to recognise its echo."""
@@ -64,14 +100,24 @@ class DuplicateFilter:
     def is_repeated_copy(self, erp1: ERP1Telegram) -> bool:
         """Whether the telegram is a repeated copy of one we received recently.
 
-        An original (not repeated, or not to be repeated) is never a copy; it is remembered, so
-        that its repeated copies are recognised.
+        A telegram that comes directly from the device is never a copy. It is remembered, to
+        recognise its copies.
         """
         fingerprint = self.__repeat_fingerprint(erp1)
-        if erp1.repeater_count in (
+        is_original = erp1.repeater_count in (
             RepeaterCount.Original,
             RepeaterCount.ShallNotBeRepeated,
-        ):
+        )
+        if not is_original and fingerprint in self.__received:
+            return True
+
+        # The telegram is new, e.g. the release of a button. If the device now sends an earlier
+        # telegram again, e.g. for a second press, that is no copy: forget the earlier ones soon.
+        sender = self.__sender(fingerprint)
+        self.__received.shorten_ttl(
+            _COPY_DELAY,
+            lambda other: other != fingerprint and self.__sender(other) == sender,
+        )
+        if is_original:
             self.__received.add(fingerprint)
-            return False
-        return fingerprint in self.__received
+        return False

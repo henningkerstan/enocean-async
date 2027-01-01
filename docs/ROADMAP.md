@@ -43,8 +43,6 @@ Tests with what real devices send, in its real order and timing, instead of sing
   the gateway reports and sends with what is expected.
 - A first set of recordings: covers, wall switches, relays, dimmers and sensors, also with
   telegrams that arrive only through a repeater.
-- The first bug found this way: the second press of a double click is dropped as a repeated copy
-  when only the first one is received directly.
 
 ## 4. Profiles that need new observables
 

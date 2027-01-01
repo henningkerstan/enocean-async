@@ -68,6 +68,42 @@ def test_repeated_telegram_without_its_original_is_no_copy(clock: Clock) -> None
     assert not DuplicateFilter().is_repeated_copy(rps(0x70, 0x31))
 
 
+@pytest.mark.parametrize("release_status", [0x20, 0x21], ids=["original", "repeated"])
+def test_second_press_after_a_release_is_no_copy(
+    clock: Clock, release_status: int
+) -> None:
+    duplicates = DuplicateFilter()
+    assert not duplicates.is_repeated_copy(rps(0x70, 0x30))
+    clock.now += 0.15
+    assert not duplicates.is_repeated_copy(rps(0x00, release_status))
+    clock.now += 0.15
+    assert not duplicates.is_repeated_copy(rps(0x70, 0x31))
+
+
+def test_copies_of_telegrams_in_quick_succession_are_recognised(clock: Clock) -> None:
+    duplicates = DuplicateFilter()
+    for status in (0x30, 0x31):
+        for data in (0x70, 0x50):
+            is_copy = duplicates.is_repeated_copy(rps(data, status))
+            assert is_copy == (status == 0x31)
+            clock.now += 0.04
+
+
+def test_telegram_of_another_sender_does_not_matter(clock: Clock) -> None:
+    duplicates = DuplicateFilter()
+    duplicates.is_repeated_copy(rps(0x70, 0x30))
+    other = ERP1Telegram(
+        rorg=RORG.RORG_RPS,
+        telegram_data=b"\x00",
+        sender=EURID("01:02:03:05"),
+        status=0x20,
+    )
+    clock.now += 0.15
+    duplicates.is_repeated_copy(other)
+    clock.now += 0.15
+    assert duplicates.is_repeated_copy(rps(0x70, 0x31))
+
+
 def test_the_oldest_received_telegram_is_forgotten_when_the_filter_is_full(
     clock: Clock,
 ) -> None:
