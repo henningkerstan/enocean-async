@@ -38,11 +38,11 @@ gateway.add_esp3_received_callback(lambda pkt: ...)
 Instructions are sent to devices using typed `Instruction` subclasses:
 
 ```python
-from enocean_async import CoverSetPositionAndAngle, CoverStop, SetSwitchOutput
+from enocean_async import CoverSetPositionAndAngle, CoverStop, SetActuatorOutput
 
 await gateway.send_instruction(destination=device_address, instruction=CoverSetPositionAndAngle(position=75))
 await gateway.send_instruction(destination=device_address, instruction=CoverStop())
-await gateway.send_instruction(destination=device_address, instruction=SetSwitchOutput(output_value=100))
+await gateway.send_instruction(destination=device_address, instruction=SetActuatorOutput(output_value=100))
 ```
 
 `send_instruction()` raises `ConnectionError` if the gateway is not connected to the module, e.g. while it reconnects; nothing is sent then.

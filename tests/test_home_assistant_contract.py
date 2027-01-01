@@ -38,7 +38,7 @@ from enocean_async import (
     Observable,
     Observation,
     SerialProtocol,
-    SetSwitchOutput,
+    SetActuatorOutput,
     ValueKind,
     detect_serial_protocol,
 )
@@ -297,7 +297,7 @@ def test_d2_01_01_fields() -> None:
         ("enocean_async", "CentralDim"),  # light.py
         ("enocean_async", "CentralDimOff"),  # light.py
         ("enocean_async", "CentralSwitch"),  # switch.py
-        ("enocean_async", "SetSwitchOutput"),  # switch.py
+        ("enocean_async", "SetActuatorOutput"),  # switch.py
         ("enocean_async.protocol.esp3.response", "ResponseCode"),  # entity.py
         ("enocean_async.semantics.entity", "EntityType"),  # event.py
     ],
@@ -563,8 +563,8 @@ async def test_is_connected(module: FakeESP3Module) -> None:
             Action.CENTRAL_SWITCH,
         ),
         (
-            SetSwitchOutput(output_value=100, entity="ch1_switch"),
-            Action.SET_SWITCH_OUTPUT,
+            SetActuatorOutput(output_value=100, entity="ch1_switch"),
+            Action.SET_ACTUATOR_OUTPUT,
         ),
         (LearnTelegram(), Action.LEARN_TELEGRAM),
     ],

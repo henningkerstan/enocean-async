@@ -855,7 +855,7 @@ class Gateway:
 
         The instruction's ``entity`` is either ``""``, for the device as a whole (e.g. all channels
         of a D2-01 actuator), or the ID of one of the device's entities in ``device_spec()`` that
-        takes the instruction's action (e.g. ``"ch2_switch"`` for ``SetSwitchOutput``).
+        takes the instruction's action (e.g. ``"ch2_switch"`` for ``SetActuatorOutput``).
 
         Raises:
             ValueError: If the device is unknown, no entity of the device takes the instruction's

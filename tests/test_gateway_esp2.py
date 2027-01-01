@@ -17,7 +17,7 @@ from enocean_async import (
     Observable,
     Observation,
     SerialProtocol,
-    SetSwitchOutput,
+    SetActuatorOutput,
 )
 from enocean_async.gateway import BaseIDChangeError
 from enocean_async.protocol.erp1.rorg import RORG
@@ -401,7 +401,7 @@ async def test_command_esp2_cannot_carry_is_not_counted_as_sent(gateway, module)
     written_before = len(module.written)
 
     with pytest.raises(ValueError, match="cannot be sent via ESP2"):
-        await gateway.send_instruction(switch, SetSwitchOutput(output_value=100))
+        await gateway.send_instruction(switch, SetActuatorOutput(output_value=100))
     await asyncio.sleep(0)  # callbacks are dispatched via the event loop
 
     assert len(module.written) == written_before
@@ -503,9 +503,7 @@ async def test_telegram_of_registered_device_is_decoded(
     gateway: Gateway, module: FakeESP2Module, address: EURID | BaseAddress
 ):
     observations: list[Observation] = []
-    gateway.add_device(
-        address=address, device_type=DeviceType.generic(EEP("A5-04-02"))
-    )
+    gateway.add_device(address=address, device_type=DeviceType.generic(EEP("A5-04-02")))
     gateway.add_observation_callback(observations.append)
 
     module.receive(received_4bs(address, bytes([0x00, 125, 125, 0x0A])))
@@ -631,9 +629,7 @@ async def test_teach_in_does_not_take_a_slot_in_use(gateway: Gateway):
 async def test_destination_addressed_device_gets_the_default_sender(gateway: Gateway):
     address = EURID("05:00:00:01")
 
-    gateway.add_device(
-        address=address, device_type=DeviceType.generic(EEP("D2-01-00"))
-    )
+    gateway.add_device(address=address, device_type=DeviceType.generic(EEP("D2-01-00")))
 
     assert registered_device(gateway, address).sender == BASE_ID
     assert registered_device(gateway, address).config["sender_slot"] == "0"

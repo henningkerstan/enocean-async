@@ -1,5 +1,6 @@
 from ..action import Action
 from ..instruction import Instruction
+from .actuator import QueryActuatorMeasurement, QueryActuatorStatus, SetActuatorOutput
 from .central_command import CentralDim, CentralDimOff, CentralSwitch
 from .cover import (
     CoverClose,
@@ -12,7 +13,6 @@ from .cover import (
 from .fan import SetFanSpeed
 from .learn_telegram import LearnTelegram
 from .learning import LearningToggle
-from .switch import QueryActuatorMeasurement, QueryActuatorStatus, SetSwitchOutput
 from .valve import SetValvePosition, SetValveService, SetValveSetpoint
 
 _INSTRUCTIONS: list[type[Instruction]] = [
@@ -28,7 +28,7 @@ _INSTRUCTIONS: list[type[Instruction]] = [
     SetFanSpeed,
     QueryActuatorMeasurement,
     QueryActuatorStatus,
-    SetSwitchOutput,
+    SetActuatorOutput,
     SetValvePosition,
     SetValveSetpoint,
     SetValveService,
@@ -62,7 +62,7 @@ __all__ = [
     "SetFanSpeed",
     "QueryActuatorMeasurement",
     "QueryActuatorStatus",
-    "SetSwitchOutput",
+    "SetActuatorOutput",
     "SetValvePosition",
     "SetValveSetpoint",
     "SetValveService",

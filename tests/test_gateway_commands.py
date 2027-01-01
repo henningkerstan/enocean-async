@@ -13,6 +13,12 @@ from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.semantics.action import Action
 from enocean_async.semantics.entity import EntityType
 from enocean_async.semantics.instruction import Instruction
+from enocean_async.semantics.instructions.actuator import (
+    ActuatorDimMode,
+    QueryActuatorMeasurement,
+    QueryActuatorStatus,
+    SetActuatorOutput,
+)
 from enocean_async.semantics.instructions.central_command import (
     CentralDim,
     CentralDimOff,
@@ -27,12 +33,6 @@ from enocean_async.semantics.instructions.cover import (
     CoverStop,
 )
 from enocean_async.semantics.instructions.fan import SetFanSpeed
-from enocean_async.semantics.instructions.switch import (
-    QueryActuatorMeasurement,
-    QueryActuatorStatus,
-    SetSwitchOutput,
-    SwitchDimMode,
-)
 
 DEVICE = EURID("01:23:45:67")
 
@@ -277,11 +277,11 @@ async def test_d2_05(gateway, module, instruction, expected):
 @pytest.mark.parametrize(
     ("instruction", "expected"),
     [
-        (SetSwitchOutput(output_value=100), "01 1e 64"),
-        (SetSwitchOutput(output_value=0), "01 1e 00"),
-        (SetSwitchOutput(output_value=40, dim_mode=2), "01 5e 28"),
+        (SetActuatorOutput(output_value=100), "01 1e 64"),
+        (SetActuatorOutput(output_value=0), "01 1e 00"),
+        (SetActuatorOutput(output_value=40, dim_mode=2), "01 5e 28"),
         # the entity of the second channel: I/O 1
-        (SetSwitchOutput(output_value=100, entity="ch2_switch"), "01 01 64"),
+        (SetActuatorOutput(output_value=100, entity="ch2_switch"), "01 01 64"),
         (QueryActuatorStatus(), "03 1e"),
     ],
 )
@@ -328,7 +328,7 @@ async def test_command_to_an_entity_the_product_does_not_have_is_refused(
 
     with pytest.raises(ValueError, match="has no entity 'ch2_switch'"):
         await gateway.send_instruction(
-            DEVICE, SetSwitchOutput(output_value=100, entity="ch2_switch")
+            DEVICE, SetActuatorOutput(output_value=100, entity="ch2_switch")
         )
 
     assert module.sent_telegrams == []
@@ -345,20 +345,20 @@ async def test_command_to_an_entity_the_product_does_not_have_is_refused(
         ),
         pytest.param(
             "D2-01-00",
-            SetSwitchOutput(output_value=100, entity="ch2_switch"),
+            SetActuatorOutput(output_value=100, entity="ch2_switch"),
             "has no entity 'ch2_switch'",
             id="channel_the_device_does_not_have",
         ),
         pytest.param(
             "D2-01-12",
-            SetSwitchOutput(output_value=100, entity="light"),
+            SetActuatorOutput(output_value=100, entity="light"),
             "has no entity 'light'",
             id="unknown_entity",
         ),
         pytest.param(
             "D2-01-12",
-            SetSwitchOutput(output_value=100, entity="ch1_error_level"),
-            "'ch1_error_level' of device .* does not take set_switch_output",
+            SetActuatorOutput(output_value=100, entity="ch1_error_level"),
+            "'ch1_error_level' of device .* does not take set_actuator_output",
             id="entity_without_the_action",
         ),
         pytest.param(
@@ -386,7 +386,7 @@ async def test_d2_01_stop_dimming_sends_output_value_not_applicable(gateway, mod
             gateway,
             module,
             "D2-01-12",
-            SetSwitchOutput(output_value=127, dim_mode=SwitchDimMode.STOP),
+            SetActuatorOutput(output_value=127, dim_mode=ActuatorDimMode.STOP),
         )
         == "01 9e 7f"
     )
@@ -405,16 +405,16 @@ async def test_d2_01_stop_dimming_sends_output_value_not_applicable(gateway, mod
         (50, -1, "dim_mode"),
     ],
 )
-def test_set_switch_output_refuses_values_the_profile_does_not_use(
+def test_set_actuator_output_refuses_values_the_profile_does_not_use(
     output_value, dim_mode, message
 ):
     with pytest.raises(ValueError, match=message):
-        SetSwitchOutput(output_value=output_value, dim_mode=dim_mode)
+        SetActuatorOutput(output_value=output_value, dim_mode=dim_mode)
 
 
 async def test_d2_01_is_sent_to_the_device(gateway, module):
     """D2-01 actuators are addressed by destination, from the shared sender (the base ID)."""
-    await sent(gateway, module, "D2-01-12", SetSwitchOutput(output_value=100))
+    await sent(gateway, module, "D2-01-12", SetActuatorOutput(output_value=100))
 
     assert module.sent_telegrams[-1].destination == DEVICE
 
@@ -442,7 +442,7 @@ async def test_d2_01_dimmer_is_dimmed_through_its_light(gateway, module):
             gateway,
             module,
             "D2-01-16",
-            SetSwitchOutput(output_value=40, dim_mode=1, entity="ch2_light"),
+            SetActuatorOutput(output_value=40, dim_mode=1, entity="ch2_light"),
         )
         == "01 21 28"
     )
@@ -460,4 +460,4 @@ def test_d2_01_output_is_a_light_or_a_switch(eep, entity, entity_type):
     entities = {e.id: e for e in EEP_SPECIFICATIONS[EEP(eep)].entities}
 
     assert entities[entity].entity_type is entity_type
-    assert Action.SET_SWITCH_OUTPUT in entities[entity].actions
+    assert Action.SET_ACTUATOR_OUTPUT in entities[entity].actions

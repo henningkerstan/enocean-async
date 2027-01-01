@@ -31,6 +31,12 @@ from .semantics.entity import (
 )
 from .semantics.instruction import Instruction
 from .semantics.instructions import INSTRUCTION_FOR
+from .semantics.instructions.actuator import (
+    ActuatorDimMode,
+    QueryActuatorMeasurement,
+    QueryActuatorStatus,
+    SetActuatorOutput,
+)
 from .semantics.instructions.central_command import (
     CentralDim,
     CentralDimOff,
@@ -50,12 +56,6 @@ from .semantics.instructions.cover import (
 from .semantics.instructions.fan import FanRoomSizeReference, SetFanSpeed
 from .semantics.instructions.learn_telegram import LearnTelegram
 from .semantics.instructions.learning import LearningToggle
-from .semantics.instructions.switch import (
-    QueryActuatorMeasurement,
-    QueryActuatorStatus,
-    SetSwitchOutput,
-    SwitchDimMode,
-)
 from .semantics.instructions.valve import (
     SetValvePosition,
     SetValveService,
@@ -119,8 +119,8 @@ __all__ = [
     "QueryActuatorStatus",
     "FanRoomSizeReference",
     "SetFanSpeed",
-    "SetSwitchOutput",
-    "SwitchDimMode",
+    "SetActuatorOutput",
+    "ActuatorDimMode",
     "SetValvePosition",
     "SetValveSetpoint",
     "SetValveService",

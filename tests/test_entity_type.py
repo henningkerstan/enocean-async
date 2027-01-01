@@ -9,7 +9,7 @@ ValueKind on Observable:
 Entity.entity_type:
 - Action.DIM → DIMMER
 - Action.SET_FAN_SPEED → FAN
-- Action.SET_SWITCH_OUTPUT or CENTRAL_SWITCH → SWITCH
+- Action.SET_ACTUATOR_OUTPUT or CENTRAL_SWITCH → SWITCH
 - Cover actions → COVER
 - Observable.BUTTON_EVENT → EVENT
 - Metadata observables only → METADATA
@@ -121,11 +121,11 @@ class TestEntityTypeActuators:
         )
         assert e.entity_type == EntityType.FAN
 
-    def test_set_switch_output_gives_switch(self):
+    def test_set_actuator_output_gives_switch(self):
         e = Entity(
             id="relay",
             observables=frozenset({Observable.SWITCH_STATE}),
-            actions=frozenset({Action.SET_SWITCH_OUTPUT}),
+            actions=frozenset({Action.SET_ACTUATOR_OUTPUT}),
         )
         assert e.entity_type == EntityType.SWITCH
 
@@ -212,7 +212,7 @@ class TestEntityTypeObservables:
         assert e.entity_type == EntityType.BINARY
 
     def test_switch_state_without_actions_gives_binary(self):
-        # Read-only actuator status — no SET_SWITCH_OUTPUT action.
+        # Read-only actuator status — no SET_ACTUATOR_OUTPUT action.
         e = Entity(id="status", observables=frozenset({Observable.SWITCH_STATE}))
         assert e.entity_type == EntityType.BINARY
 
@@ -244,11 +244,11 @@ class TestEntityTypeObservables:
 class TestEntityTypePriority:
     """Action-based classification takes precedence over observable kind."""
 
-    def test_switch_state_with_set_switch_output_gives_switch_not_binary(self):
+    def test_switch_state_with_set_actuator_output_gives_switch_not_binary(self):
         e = Entity(
             id="relay",
             observables=frozenset({Observable.SWITCH_STATE}),
-            actions=frozenset({Action.SET_SWITCH_OUTPUT}),
+            actions=frozenset({Action.SET_ACTUATOR_OUTPUT}),
         )
         assert e.entity_type == EntityType.SWITCH
         assert e.entity_type != EntityType.BINARY

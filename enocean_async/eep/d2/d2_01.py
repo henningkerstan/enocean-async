@@ -10,10 +10,10 @@ telegram by CMD only, and they need a second command ID (ECID); see the roadmap.
 from dataclasses import dataclass
 
 from ...semantics.action import Action
-from ...semantics.instructions.switch import (
+from ...semantics.instructions.actuator import (
     QueryActuatorMeasurement,
     QueryActuatorStatus,
-    SetSwitchOutput,
+    SetActuatorOutput,
 )
 from ...semantics.observable import Observable
 from ...semantics.observers.pass_through import EntityByField, pass_through_factory
@@ -546,7 +546,7 @@ EEP_D2_01_TELEGRAMS: dict[int, EEPTelegram] = {
 # ---------------------------------------------------------------------------
 
 
-def _encode_set_output(instruction: SetSwitchOutput) -> RawEEPMessage:
+def _encode_set_output(instruction: SetActuatorOutput) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=0x01, description=_EEP_D2_01_Commands[0x1].name),
@@ -580,7 +580,7 @@ def _encode_query_measurement(instruction: QueryActuatorMeasurement) -> RawEEPMe
 
 
 _COMMAND_ENCODERS = {
-    Action.SET_SWITCH_OUTPUT: lambda i, _: _encode_set_output(i),
+    Action.SET_ACTUATOR_OUTPUT: lambda i, _: _encode_set_output(i),
     Action.QUERY_ACTUATOR_STATUS: lambda i, _: _encode_query_status(i),
     Action.QUERY_ACTUATOR_MEASUREMENT: lambda i, _: _encode_query_measurement(i),
 }
@@ -654,7 +654,7 @@ _DIMMER_COMPUTED: dict[Observable, ValueFunction] = {
 # Static entity / observer helpers
 # ---------------------------------------------------------------------------
 
-_BASE_CH_ACT = frozenset({Action.SET_SWITCH_OUTPUT})
+_BASE_CH_ACT = frozenset({Action.SET_ACTUATOR_OUTPUT})
 
 
 def _channel_entities(n: int, *, dimming: bool, metering: bool) -> list[Entity]:
@@ -662,7 +662,7 @@ def _channel_entities(n: int, *, dimming: bool, metering: bool) -> list[Entity]:
 
     The output of a dimming type is a light (``ch<n>_light``, a dimmer: whether it is on and
     its output value), that of a switching type a switch (``ch<n>_switch``); both take
-    ``SetSwitchOutput``.
+    ``SetActuatorOutput``.
     """
     output = (
         Entity(

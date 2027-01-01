@@ -10,7 +10,7 @@ from enocean_async import (
     DeviceType,
     Gateway,
     LearnTelegram,
-    SetSwitchOutput,
+    SetActuatorOutput,
 )
 from enocean_async.gateway import SendResult
 from enocean_async.protocol.esp3.response import ResponseCode, ResponseTelegram
@@ -35,7 +35,7 @@ def senders_in_use(gateway: Gateway) -> dict:
 
 
 async def test_command_is_sent_when_connected(gateway, module):
-    result = await gateway.send_instruction(SWITCH, SetSwitchOutput(output_value=100))
+    result = await gateway.send_instruction(SWITCH, SetActuatorOutput(output_value=100))
 
     assert len(module.sent_telegrams) == 1
     assert module.sent_telegrams[0].destination == SWITCH
@@ -46,7 +46,7 @@ async def test_command_raises_when_the_connection_is_lost(gateway, module):
     gateway.connection_lost(None)
 
     with pytest.raises(ConnectionError):
-        await gateway.send_instruction(SWITCH, SetSwitchOutput(output_value=100))
+        await gateway.send_instruction(SWITCH, SetActuatorOutput(output_value=100))
 
     assert module.sent_telegrams == []
 
@@ -82,7 +82,7 @@ async def test_learn_telegram_allocates_a_sender_slot_when_connected(gateway, mo
 async def test_command_to_an_unknown_device_is_refused(gateway, module):
     with pytest.raises(ValueError):
         await gateway.send_instruction(
-            EURID("01:23:45:69"), SetSwitchOutput(output_value=1)
+            EURID("01:23:45:69"), SetActuatorOutput(output_value=1)
         )
 
     assert module.sent_telegrams == []
@@ -95,14 +95,14 @@ async def test_command_to_a_device_with_an_unsupported_eep_is_refused(gateway, m
     )
 
     with pytest.raises(ValueError):
-        await gateway.send_instruction(device, SetSwitchOutput(output_value=1))
+        await gateway.send_instruction(device, SetActuatorOutput(output_value=1))
 
     assert module.sent_telegrams == []
 
 
 async def test_command_the_eep_does_not_support_is_refused(gateway, module):
     with pytest.raises(ValueError):
-        await gateway.send_instruction(DIMMER, SetSwitchOutput(output_value=100))
+        await gateway.send_instruction(DIMMER, SetActuatorOutput(output_value=100))
 
     assert module.sent_telegrams == []
 
@@ -139,7 +139,7 @@ async def test_device_added_before_start_gets_the_default_sender(module):
     gateway.add_device(SWITCH, DeviceType.generic(EEP("D2-01-00")))
     await gateway.start(auto_reconnect=False)
 
-    await gateway.send_instruction(SWITCH, SetSwitchOutput(output_value=100))
+    await gateway.send_instruction(SWITCH, SetActuatorOutput(output_value=100))
 
     assert module.sent_telegrams[-1].sender == BASE_ID
     assert SWITCH in gateway.sender_slots[BASE_ID]

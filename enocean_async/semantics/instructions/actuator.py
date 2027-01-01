@@ -8,7 +8,7 @@ from ..action import Action
 from ..instruction import Instruction
 
 
-class SwitchDimMode(IntEnum):
+class ActuatorDimMode(IntEnum):
     """How a D2-01 actuator goes to a new output value (DV field)."""
 
     IMMEDIATE = 0
@@ -28,25 +28,25 @@ class SwitchDimMode(IntEnum):
 
 
 @dataclass
-class SetSwitchOutput(Instruction):
+class SetActuatorOutput(Instruction):
     """Set the output value of one or all channels of a D2-01 actuator (CMD 0x1).
 
     Raises:
         ValueError: If *output_value* or *dim_mode* is a value the profile does not use.
     """
 
-    action: ClassVar[Action] = Action.SET_SWITCH_OUTPUT
+    action: ClassVar[Action] = Action.SET_ACTUATOR_OUTPUT
 
     output_value: int
     """OV field: 0=OFF, 1–100=percentage ON, 127 (0x7F)=output value not valid/not applicable
     (e.g. to stop dimming)."""
 
-    dim_mode: SwitchDimMode = SwitchDimMode.IMMEDIATE
+    dim_mode: ActuatorDimMode = ActuatorDimMode.IMMEDIATE
     """How the actuator goes to the output value."""
 
     def __post_init__(self) -> None:
         self._check_whole_number("output_value", range(101), 0x7F)
-        self._convert_to_enum("dim_mode", SwitchDimMode)
+        self._convert_to_enum("dim_mode", ActuatorDimMode)
 
 
 @dataclass

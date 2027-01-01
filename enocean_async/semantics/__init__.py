@@ -1,5 +1,10 @@
 from .action import Action
 from .instruction import Instruction
+from .instructions.actuator import (
+    QueryActuatorMeasurement,
+    QueryActuatorStatus,
+    SetActuatorOutput,
+)
 from .instructions.central_command import CentralDim, CentralDimOff, CentralSwitch
 from .instructions.cover import (
     CoverQueryPositionAndAngle,
@@ -7,11 +12,6 @@ from .instructions.cover import (
     CoverStop,
 )
 from .instructions.fan import SetFanSpeed
-from .instructions.switch import (
-    QueryActuatorMeasurement,
-    QueryActuatorStatus,
-    SetSwitchOutput,
-)
 from .instructions.valve import SetValvePosition, SetValveService, SetValveSetpoint
 from .observable import Observable
 from .observation import Observation, ObservationCallback, ObservationSource
@@ -42,7 +42,7 @@ __all__ = [
     "CoverStop",
     "PassThroughObserver",
     "SetFanSpeed",
-    "SetSwitchOutput",
+    "SetActuatorOutput",
     "SetValvePosition",
     "SetValveSetpoint",
     "SetValveService",

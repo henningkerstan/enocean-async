@@ -83,7 +83,7 @@ Entity(
 )
 
 # D2-01-07: one relay channel with metering — one entity per observable, and one per query
-Entity(id="ch1_switch",       observables=frozenset({SWITCH_STATE}), actions=frozenset({SET_SWITCH_OUTPUT}))
+Entity(id="ch1_switch",       observables=frozenset({SWITCH_STATE}), actions=frozenset({SET_ACTUATOR_OUTPUT}))
 Entity(id="ch1_error_level",  observables=frozenset({ERROR_LEVEL}))
 Entity(id="ch1_energy",       observables=frozenset({ENERGY}))
 Entity(id="ch1_power",        observables=frozenset({POWER}))
@@ -92,8 +92,8 @@ Entity(id="query_measurement", actions=frozenset({QUERY_ACTUATOR_MEASUREMENT}))
 
 # D2-01-16: two dimmed channels — the output of each is a light (a dimmer): whether it is on, and
 # its output value, reported together, as Home Assistant's light needs both (is_on, brightness)
-Entity(id="ch1_light", observables=frozenset({SWITCH_STATE, OUTPUT_VALUE}), actions=frozenset({SET_SWITCH_OUTPUT}))
-Entity(id="ch2_light", observables=frozenset({SWITCH_STATE, OUTPUT_VALUE}), actions=frozenset({SET_SWITCH_OUTPUT}))
+Entity(id="ch1_light", observables=frozenset({SWITCH_STATE, OUTPUT_VALUE}), actions=frozenset({SET_ACTUATOR_OUTPUT}))
+Entity(id="ch2_light", observables=frozenset({SWITCH_STATE, OUTPUT_VALUE}), actions=frozenset({SET_ACTUATOR_OUTPUT}))
 ```
 
 The principle for grouping observables into entities: multiple observables belong to the same entity when they describe the **same physical thing** and must be handled as one unit by the consumer (cover POSITION, ANGLE, COVER_STATE are all facets of one cover motor — a HA `CoverEntity` needs all three at once). Observables belong to separate entities when they are independently meaningful with separate real-world identities (temperature and humidity are separate physical quantities).
@@ -154,7 +154,7 @@ class Action(StrEnum):
     CENTRAL_SWITCH                 = "central_switch"
     CENTRAL_DIM                    = "central_dim"
     SET_FAN_SPEED                  = "set_fan_speed"
-    SET_SWITCH_OUTPUT              = "set_switch_output"
+    SET_ACTUATOR_OUTPUT            = "set_actuator_output"
     QUERY_ACTUATOR_STATUS          = "query_actuator_status"
     QUERY_ACTUATOR_MEASUREMENT     = "query_actuator_measurement"
     LEARN_TELEGRAM                 = "learn_telegram"
@@ -214,8 +214,8 @@ class Instruction:
     action: ClassVar[Action]  # declared on each subclass
 
 @dataclass
-class SetSwitchOutput(Instruction):
-    action = Action.SET_SWITCH_OUTPUT
+class SetActuatorOutput(Instruction):
+    action = Action.SET_ACTUATOR_OUTPUT
     output_value: int   # 0=OFF, 1–100=percentage ON
 
 @dataclass

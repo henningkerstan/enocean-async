@@ -144,7 +144,7 @@ _COVER_CONTROL_ACTIONS = frozenset(
 )
 
 # switching on and off, directly or with the central command of A5-38-08
-_SWITCH_ACTIONS = frozenset({Action.SET_SWITCH_OUTPUT, Action.CENTRAL_SWITCH})
+_SWITCH_ACTIONS = frozenset({Action.SET_ACTUATOR_OUTPUT, Action.CENTRAL_SWITCH})
 
 
 @dataclass(frozen=True)

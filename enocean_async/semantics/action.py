@@ -33,7 +33,7 @@ class Action(StrEnum):
     SET_VALVE_SERVICE = "set_valve_service"
 
     # Electronic switches and dimmers (D2-01)
-    SET_SWITCH_OUTPUT = "set_switch_output"
+    SET_ACTUATOR_OUTPUT = "set_actuator_output"
     QUERY_ACTUATOR_STATUS = "query_actuator_status"
     QUERY_ACTUATOR_MEASUREMENT = "query_actuator_measurement"
 
