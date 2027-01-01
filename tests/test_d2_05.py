@@ -8,8 +8,12 @@ from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 from enocean_async.semantics.instructions.cover import (
+    CoverAlarmAction,
     CoverClose,
+    CoverLockMode,
     CoverOpen,
+    CoverRepositioningMode,
+    CoverSetParameters,
     CoverSetPositionAndAngle,
 )
 
@@ -103,11 +107,39 @@ def test_open_and_close_are_encoded_as_up_and_down(instruction, raw: int):
     assert HANDLER.encode(message).bitstring_raw_value(1, 7) == raw
 
 
-@pytest.mark.parametrize("mode", [0, 1, 2])
-def test_repositioning_mode_of_the_instruction_is_sent(mode: int):
-    instruction = CoverSetPositionAndAngle(position=60, repositioning_mode=mode)
+@pytest.mark.parametrize(
+    ("instruction", "offset", "raw"),
+    [
+        (CoverSetPositionAndAngle(repositioning_mode=mode), 17, raw)
+        for mode, raw in [
+            (CoverRepositioningMode.DIRECT, 0),
+            (CoverRepositioningMode.UP_FIRST, 1),
+            (CoverRepositioningMode.DOWN_FIRST, 2),
+        ]
+    ]
+    + [
+        (CoverSetPositionAndAngle(lock_mode=mode), 21, raw)
+        for mode, raw in [
+            (CoverLockMode.NO_CHANGE, 0),
+            (CoverLockMode.BLOCKAGE, 1),
+            (CoverLockMode.ALARM, 2),
+            (CoverLockMode.UNBLOCK, 7),
+        ]
+    ]
+    + [
+        (CoverSetParameters(alarm_action=action), 29, raw)
+        for action, raw in [
+            (CoverAlarmAction.NO_ACTION, 0),
+            (CoverAlarmAction.STOP, 1),
+            (CoverAlarmAction.GO_UP, 2),
+            (CoverAlarmAction.GO_DOWN, 3),
+            (CoverAlarmAction.NO_CHANGE, 7),
+        ]
+    ],
+)
+def test_modes_are_sent_as_the_numbers_of_the_profile(instruction, offset, raw: int):
     encode = EEP_SPECIFICATIONS[EEP("D2-05-00")].encoders[instruction.action]
     message = encode(instruction, {})
     message.sender = SENDER
 
-    assert HANDLER.encode(message).bitstring_raw_value(17, 3) == mode
+    assert HANDLER.encode(message).bitstring_raw_value(offset, 3) == raw

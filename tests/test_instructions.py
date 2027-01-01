@@ -2,6 +2,7 @@
 
 import pytest
 
+from enocean_async import CoverAlarmAction, CoverLockMode, CoverRepositioningMode
 from enocean_async.semantics.instructions import (
     CentralDim,
     CentralSwitch,
@@ -64,8 +65,8 @@ INVALID = [
     (CentralDim, "switch_on", [None]),
     (CoverSetPositionAndAngle, "position", [-5, 101, 50.5, True]),
     (CoverSetPositionAndAngle, "angle", [-1, 101]),
-    (CoverSetPositionAndAngle, "repositioning_mode", [3, -1]),
-    (CoverSetPositionAndAngle, "lock_mode", [3, 6, 8]),
+    (CoverSetPositionAndAngle, "repositioning_mode", [3, -1, True, None]),
+    (CoverSetPositionAndAngle, "lock_mode", [3, 6, 8, 1.0, "ALARM"]),
     (CoverSetParameters, "vertical_run_time_ms", [4999, 300001]),
     (CoverSetParameters, "rotation_time_ms", [5, 9, 2541]),
     (CoverSetParameters, "alarm_action", [4, 6, 8]),
@@ -105,4 +106,22 @@ def test_message_names_the_allowed_values():
     with pytest.raises(ValueError) as error:
         CoverSetPositionAndAngle(lock_mode=5)
 
-    assert str(error.value) == "lock_mode must be 0–2 or 7, got 5"
+    assert str(error.value) == (
+        "lock_mode must be one of NO_CHANGE (0), BLOCKAGE (1), ALARM (2), UNBLOCK (7), got 5"
+    )
+
+
+def test_range_message_names_the_allowed_values():
+    with pytest.raises(ValueError) as error:
+        CoverSetParameters(rotation_time_ms=5)
+
+    assert str(error.value) == "rotation_time_ms must be 0 or 10–2540 or None, got 5"
+
+
+def test_numbers_of_modes_become_enum_members():
+    """Code that gives the numbers of the profile still works."""
+    instruction = CoverSetPositionAndAngle(repositioning_mode=2, lock_mode=7)
+
+    assert instruction.repositioning_mode is CoverRepositioningMode.DOWN_FIRST
+    assert instruction.lock_mode is CoverLockMode.UNBLOCK
+    assert CoverSetParameters(alarm_action=3).alarm_action is CoverAlarmAction.GO_DOWN

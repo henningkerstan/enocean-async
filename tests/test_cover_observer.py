@@ -22,8 +22,10 @@ from enocean_async.eep.message import EEPMessage, EEPMessageType, ValueWithConte
 from enocean_async.semantics.instruction import Instruction
 from enocean_async.semantics.instructions.cover import (
     CoverClose,
+    CoverLockMode,
     CoverOpen,
     CoverQueryPositionAndAngle,
+    CoverRepositioningMode,
     CoverSetPositionAndAngle,
     CoverStop,
 )
@@ -508,10 +510,16 @@ class TestCoverCommands:
             # The cover moves to an end position first, or is locked
             (
                 50,
-                CoverSetPositionAndAngle(position=70, repositioning_mode=2),
+                CoverSetPositionAndAngle(
+                    position=70, repositioning_mode=CoverRepositioningMode.DOWN_FIRST
+                ),
                 "stopped",
             ),
-            (50, CoverSetPositionAndAngle(position=70, lock_mode=1), "stopped"),
+            (
+                50,
+                CoverSetPositionAndAngle(position=70, lock_mode=CoverLockMode.BLOCKAGE),
+                "stopped",
+            ),
             (50, CoverQueryPositionAndAngle(), "stopped"),
             (50, CoverOpen(entity="cover"), "opening"),
             (50, CoverOpen(entity="ch2_cover"), "stopped"),

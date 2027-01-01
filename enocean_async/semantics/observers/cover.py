@@ -11,7 +11,9 @@ from typing import TYPE_CHECKING, Any
 from ..instruction import Instruction
 from ..instructions.cover import (
     CoverClose,
+    CoverLockMode,
     CoverOpen,
+    CoverRepositioningMode,
     CoverSetPositionAndAngle,
     CoverStop,
 )
@@ -156,7 +158,10 @@ class CoverObserver(Observer):
             case CoverSetPositionAndAngle():
                 # With a repositioning the cover first moves to an end position, and with a lock
                 # it may not move at all: then only its positions tell what it does
-                if not instruction.repositioning_mode and not instruction.lock_mode:
+                if (
+                    instruction.repositioning_mode == CoverRepositioningMode.DIRECT
+                    and instruction.lock_mode == CoverLockMode.NO_CHANGE
+                ):
                     target = instruction.position
             case CoverStop():
                 pass

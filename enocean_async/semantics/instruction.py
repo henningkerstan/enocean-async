@@ -1,6 +1,7 @@
 """Base class for typed device instructions on the send pipeline."""
 
 from dataclasses import dataclass, field
+from enum import IntEnum
 import math
 from typing import ClassVar
 
@@ -84,3 +85,13 @@ class Instruction:
                 continue
             allowed = "True, False or None" if optional else "True or False"
             raise ValueError(f"{name} must be {allowed}, got {value!r}")
+
+    def _convert_to_enum(self, name: str, enum: type[IntEnum]) -> None:
+        """Replace the number of a field by the member of *enum* with that number; raise
+        ``ValueError`` if there is none."""
+        value = getattr(self, name)
+        if isinstance(value, int) and not isinstance(value, bool) and value in enum:
+            setattr(self, name, enum(value))
+            return
+        members = ", ".join(f"{member.name} ({member.value})" for member in enum)
+        raise ValueError(f"{name} must be one of {members}, got {value!r}")

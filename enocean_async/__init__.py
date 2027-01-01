@@ -37,9 +37,12 @@ from .semantics.instructions.central_command import (
     CentralSwitch,
 )
 from .semantics.instructions.cover import (
+    CoverAlarmAction,
     CoverClose,
+    CoverLockMode,
     CoverOpen,
     CoverQueryPositionAndAngle,
+    CoverRepositioningMode,
     CoverSetParameters,
     CoverSetPositionAndAngle,
     CoverStop,
@@ -99,9 +102,12 @@ __all__ = [
     # Send side
     "Action",
     "Instruction",
+    "CoverAlarmAction",
     "CoverClose",
+    "CoverLockMode",
     "CoverOpen",
     "CoverQueryPositionAndAngle",
+    "CoverRepositioningMode",
     "CoverSetParameters",
     "CoverSetPositionAndAngle",
     "CoverStop",
