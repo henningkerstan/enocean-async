@@ -107,6 +107,20 @@ def test_copies_of_telegrams_in_quick_succession_are_recognised(clock: Clock) ->
             clock.now += 0.04
 
 
+@pytest.mark.parametrize("second_status", [0x31, 0x32])
+def test_copies_of_two_repeaters_without_the_original(
+    clock: Clock, second_status: int
+) -> None:
+    """The gateway hears two repeaters, but not the switch itself."""
+    duplicates = DuplicateFilter()
+    for data, press_or_release in ((0x70, 0x30), (0x00, 0x20), (0x70, 0x30)):
+        assert not duplicates.is_repeated_copy(rps(data, press_or_release | 1))
+        clock.now += 0.03
+        status = press_or_release | (second_status & 0x0F)
+        assert duplicates.is_repeated_copy(rps(data, status))
+        clock.now += 0.07
+
+
 def test_telegram_of_another_sender_does_not_matter(clock: Clock) -> None:
     duplicates = DuplicateFilter()
     duplicates.is_repeated_copy(rps(0x70, 0x30))
@@ -129,9 +143,9 @@ def test_the_oldest_received_telegram_is_forgotten_when_the_filter_is_full(
     for data in range(65):
         duplicates.is_repeated_copy(rps(data, 0x30))
 
-    assert not duplicates.is_repeated_copy(rps(0, 0x31))
     assert duplicates.is_repeated_copy(rps(1, 0x31))
     assert duplicates.is_repeated_copy(rps(64, 0x31))
+    assert not duplicates.is_repeated_copy(rps(0, 0x31))
 
 
 def test_the_oldest_sent_telegram_is_forgotten_when_the_filter_is_full(

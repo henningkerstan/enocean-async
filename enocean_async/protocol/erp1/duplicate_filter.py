@@ -10,7 +10,10 @@ _REMEMBERED = 2.0
 """How long a telegram is remembered, in seconds."""
 
 _COPY_DELAY = 0.15
-"""How long a received telegram is remembered once its sender has sent a different one, in seconds.
+"""How long copies of a telegram may be on their way, in seconds.
+
+A received telegram is remembered for only this time once its sender has sent a different one, or if
+it was itself received through a repeater.
 
 It is a compromise, based on recordings of real devices: a repeater took up to 0.12 seconds to
 send a telegram again, and two quick presses of the same button were only 0.16 seconds apart.
@@ -18,21 +21,23 @@ send a telegram again, and two quick presses of the same button were only 0.16 s
 
 
 class _FingerprintCache:
-    """Fingerprints of recent telegrams, each kept for ``ttl`` seconds, at most ``max_size``."""
+    """Fingerprints of recent telegrams, at most ``max_size``, each kept for a time of its own."""
 
-    def __init__(self, ttl: float, max_size: int) -> None:
-        self.ttl = ttl
+    def __init__(self, max_size: int) -> None:
         self.max_size = max_size
         self.__entries: list[tuple[bytes, float, float]] = []
         """Tuples of fingerprint, time added and time of expiry."""
 
-    def add(self, fingerprint: bytes) -> None:
-        """Remember a fingerprint; expired entries are dropped, and the oldest one when full."""
+    def add(self, fingerprint: bytes, ttl: float) -> None:
+        """Remember a fingerprint for ``ttl`` seconds.
+
+        Expired entries are dropped, and the oldest one if the cache is full.
+        """
         now = time.monotonic()
         self.__entries = [entry for entry in self.__entries if entry[2] > now]
         if len(self.__entries) >= self.max_size:
             self.__entries.pop(0)
-        self.__entries.append((fingerprint, now, now + self.ttl))
+        self.__entries.append((fingerprint, now, now + ttl))
 
     def shorten_ttl(self, ttl: float, applies_to: Callable[[bytes], bool]) -> None:
         """Let some fingerprints expire earlier: ``ttl`` seconds after they were added.
@@ -59,9 +64,9 @@ class DuplicateFilter:
 
     - **its own echo:** a telegram that the gateway itself has sent. It is recognised by RORG, data
       and sender.
-    - **a repeated copy:** a telegram that the gateway has already received directly from the
-      device. It is recognised by RORG, data, sender and the status without the repeater count: two
-      RPS telegrams may differ only in the status bits T21 and NU.
+    - **a repeated copy:** a telegram that the gateway has already received, directly from the
+      device or through another repeater. It is recognised by RORG, data, sender and the status
+      without the repeater count: two RPS telegrams may differ only in the status bits T21 and NU.
 
     Telegrams are remembered for 2 seconds. The number remembered is limited, so that a flood of
     telegrams cannot fill the memory.
@@ -71,11 +76,15 @@ class DuplicateFilter:
     the release in between. So once a device has sent a different telegram, its earlier ones are
     remembered for only 0.15 seconds, which is enough for copies that are still on their way. The
     same goes for the releases, which are all the same telegram, too.
+
+    **Several repeaters:** if the gateway does not hear the device itself, the first repeated
+    telegram counts, and those of the other repeaters are its copies. It is remembered for only 0.15
+    seconds as well: the next one may already be the next click.
     """
 
     def __init__(self) -> None:
-        self.__sent = _FingerprintCache(ttl=_REMEMBERED, max_size=32)
-        self.__received = _FingerprintCache(ttl=_REMEMBERED, max_size=64)
+        self.__sent = _FingerprintCache(max_size=32)
+        self.__received = _FingerprintCache(max_size=64)
 
     @staticmethod
     def __fingerprint(erp1: ERP1Telegram) -> bytes:
@@ -92,7 +101,7 @@ class DuplicateFilter:
 
     def remember_sent(self, packet: ESP3Packet) -> None:
         """Remember a sent RADIO_ERP1 packet, to recognise its echo."""
-        self.__sent.add(packet.data[:-1])
+        self.__sent.add(packet.data[:-1], _REMEMBERED)
 
     def is_own_echo(self, erp1: ERP1Telegram) -> bool:
         """Whether the telegram is one we sent recently, echoed back by a repeater."""
@@ -101,8 +110,8 @@ class DuplicateFilter:
     def is_repeated_copy(self, erp1: ERP1Telegram) -> bool:
         """Whether the telegram is a repeated copy of one we received recently.
 
-        A telegram that comes directly from the device is never a copy. It is remembered, to
-        recognise its copies.
+        A telegram that comes directly from the device is never a copy. Each telegram that is no
+        copy is remembered, to recognise its copies.
         """
         fingerprint = self.__repeat_fingerprint(erp1)
         is_original = erp1.repeater_count in (
@@ -119,6 +128,5 @@ class DuplicateFilter:
             _COPY_DELAY,
             lambda other: other != fingerprint and self.__sender(other) == sender,
         )
-        if is_original:
-            self.__received.add(fingerprint)
+        self.__received.add(fingerprint, _REMEMBERED if is_original else _COPY_DELAY)
         return False
