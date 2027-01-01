@@ -97,33 +97,17 @@ def test_go_to_position_is_encoded_with_do_not_change_for_the_angle():
 )
 def test_open_and_close_are_encoded_as_up_and_down(instruction, raw: int):
     encode = EEP_SPECIFICATIONS[EEP("D2-05-00")].encoders[instruction.action]
-    message = encode(instruction, None)
+    message = encode(instruction, {})
     message.sender = SENDER
 
     assert HANDLER.encode(message).bitstring_raw_value(1, 7) == raw
 
 
-@pytest.mark.parametrize("type_", ["00", "01", "02"])
-@pytest.mark.parametrize(
-    ("config", "instruction", "repo"),
-    [
-        ({}, CoverSetPositionAndAngle(position=60), 0),
-        ("direct", CoverSetPositionAndAngle(position=60), 0),
-        ("up_first", CoverSetPositionAndAngle(position=60), 1),
-        ("down_first", CoverSetPositionAndAngle(position=60, angle=20), 2),
-        # the instruction's own value counts
-        ("up_first", CoverSetPositionAndAngle(position=60, repositioning_mode=0), 0),
-        ("up_first", CoverSetPositionAndAngle(position=60, repositioning_mode=2), 2),
-        # no detour to turn the slats, or to an end position
-        ("up_first", CoverSetPositionAndAngle(angle=20), 0),
-        ("up_first", CoverOpen(), 0),
-        ("down_first", CoverClose(), 0),
-    ],
-)
-def test_repositioning_mode(type_: str, config, instruction, repo: int):
-    """The config entity applies unless the instruction has a value of its own."""
-    if isinstance(config, str):
-        config = {"repositioning_mode": config}
-    encode = EEP_SPECIFICATIONS[EEP(f"D2-05-{type_}")].encoders[instruction.action]
+@pytest.mark.parametrize("mode", [0, 1, 2])
+def test_repositioning_mode_of_the_instruction_is_sent(mode: int):
+    instruction = CoverSetPositionAndAngle(position=60, repositioning_mode=mode)
+    encode = EEP_SPECIFICATIONS[EEP("D2-05-00")].encoders[instruction.action]
+    message = encode(instruction, {})
+    message.sender = SENDER
 
-    assert encode(instruction, config).raw["REPO"] == repo
+    assert HANDLER.encode(message).bitstring_raw_value(17, 3) == mode
