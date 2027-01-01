@@ -1,5 +1,13 @@
 """A5-11: Controller status.
 
+A5-11-02: Temperature controller output. A room temperature controller reports its output, fan
+stage, set point and modes; it takes no commands in this profile.
+
+Reference: EnOcean Equipment Profiles (EEP), A5-11-02 (submitted by Thermokon).
+
+The fan stage counts the same whether it was chosen by hand or by the controller; which of the
+two, the automatic/override state (CST) and the energy hold-off (ERH) are only decoded.
+
 A5-11-03: Blind status. A module for blinds, awnings or shutters reports its position, slat
 angle, movement and errors in this telegram, as far as it knows them; it takes no commands in
 this profile.
@@ -19,6 +27,142 @@ from ..id import EEP
 from ..message import DecodedValues, RawValues, ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 from ._slat_angle import END_ANGLE, START_ANGLE, angle_percent
+
+_FAN_STAGES = {
+    0: "0",
+    1: "1",
+    2: "2",
+    3: "3",
+    16: "0",
+    17: "1",
+    18: "2",
+    19: "3",
+}
+"""Fan stage of each raw value of FAN: 0-3 set by hand, 16-19 by the controller."""
+
+
+def _fan_stage(
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
+) -> ValueWithContext | None:
+    """Give the fan stage; none if it is not available (255) or the value is not defined."""
+    stage = _FAN_STAGES.get(raw.get("FAN", -1))
+    if stage is None:
+        return None
+    return ValueWithContext(name="Fan stage", value=stage, unit=None)
+
+
+EEP_A5_11_02 = SimpleProfileSpecification(
+    eep=EEP("A5-11-02"),
+    name="Temperature controller output",
+    datafields=[
+        EEPDataField(
+            id="CVAR",
+            name="Control variable",
+            offset=0,
+            size=8,
+            range_max=255,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 100.0,
+            unit_fn=lambda _: "%",
+            observable=Observable.OUTPUT_VALUE,
+        ),
+        EEPDataField(
+            id="FAN",
+            name="Fan stage",
+            offset=8,
+            size=8,
+            range_enum={
+                0: "Stage 0, manual",
+                1: "Stage 1, manual",
+                2: "Stage 2, manual",
+                3: "Stage 3, manual",
+                16: "Stage 0, automatic",
+                17: "Stage 1, automatic",
+                18: "Stage 2, automatic",
+                19: "Stage 3, automatic",
+                255: "Not available",
+            },
+        ),
+        EEPDataField(
+            id="ASP",
+            name="Actual set point",
+            offset=16,
+            size=8,
+            range_max=255,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 51.2,
+            unit_fn=lambda _: "°C",
+            observable=Observable.TEMPERATURE_SETPOINT,
+        ),
+        EEPDataField(
+            id="ALR",
+            name="Alarm",
+            offset=24,
+            size=1,
+            range_enum={0: "No alarm", 1: "Alarm (internal error)"},
+            observable=Observable.ERROR_LEVEL,
+            true_values=frozenset({1}),
+        ),
+        EEPDataField(
+            id="CTM",
+            name="Controller mode",
+            offset=25,
+            size=2,
+            # 0 is not defined and gives no value
+            range_enum={1: "heat", 2: "cool", 3: "off"},
+            observable=Observable.HVAC_MODE,
+        ),
+        EEPDataField(
+            id="CST",
+            name="Controller state",
+            offset=27,
+            size=1,
+            range_enum={0: "Automatic", 1: "Override"},
+        ),
+        EEPDataField(
+            id="LRNB",
+            name="LRN bit",
+            offset=28,
+            size=1,
+            range_enum={0: "Teach-in telegram", 1: "Data telegram"},
+        ),
+        EEPDataField(
+            id="ERH",
+            name="Energy hold-off",
+            offset=29,
+            size=1,
+            range_enum={0: "Normal", 1: "Energy hold-off or dew point"},
+        ),
+        EEPDataField(
+            id="RO",
+            name="Room occupancy",
+            offset=30,
+            size=2,
+            range_enum={
+                0: "occupied",
+                1: "unoccupied",
+                2: "standby",
+                3: "frost_protection",
+            },
+            observable=Observable.OCCUPANCY_MODE,
+        ),
+    ],
+    computed_observables={Observable.FAN_STAGE: _fan_stage},
+    entities=[
+        Entity.for_observable(Observable.OUTPUT_VALUE),
+        Entity(
+            id=Observable.FAN_STAGE.value,
+            observables=frozenset({Observable.FAN_STAGE}),
+            possible_enum_values={
+                Observable.FAN_STAGE: frozenset(_FAN_STAGES.values())
+            },
+        ),
+        Entity.for_observable(Observable.TEMPERATURE_SETPOINT),
+        Entity.for_observable(Observable.ERROR_LEVEL),
+        Entity.for_observable(Observable.HVAC_MODE),
+        Entity.for_observable(Observable.OCCUPANCY_MODE),
+    ],
+)
 
 
 def _position(

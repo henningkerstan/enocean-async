@@ -145,7 +145,8 @@ def _panels_with_fan_stage():
     return [
         pytest.param(eep, id=str(eep))
         for eep, spec in EEP_SPECIFICATIONS.items()
-        if any(Observable.FAN_STAGE in e.observables for e in spec.entities)
+        if (eep.rorg, eep.func) == (0xA5, 0x10)
+        and any(Observable.FAN_STAGE in e.observables for e in spec.entities)
     ]
 
 

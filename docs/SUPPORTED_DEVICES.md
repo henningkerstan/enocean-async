@@ -243,6 +243,7 @@ These entries cover any device implementing the given EEP.
 | A5-10-21 | Room operating panel – set point, humidity, temperature, set point mode, battery, user activity | `setpoint`, `humidity`, `temperature`, `battery_low` | — |
 | A5-10-22 | Room operating panel – temperature, set point, humidity, fan speed | `setpoint`, `humidity`, `temperature`, `fan_stage` | — |
 | A5-10-23 | Room operating panel – temperature, set point, humidity, fan speed, occupancy | `setpoint`, `humidity`, `temperature`, `fan_stage`, `occupancy` | — |
+| A5-11-02 | Temperature controller output | `output_value`, `fan_stage`, `temperature_setpoint`, `error_level`, `hvac_mode`, `occupancy_mode` | — |
 | A5-11-03 | Blind status | `position`, `angle`, `cover_state`, `error_level`, `start_angle`, `end_angle` | — |
 | A5-12-00 | Automated meter reading (AMR), counter | `counter`, `counter_rate`; when reported: `ch2_counter` … `ch16_counter_rate` (30) | — |
 | A5-12-01 | Automated meter reading (AMR), electricity | `energy`, `power`; when reported: `tariff2_energy` … `tariff16_energy` (15) | — |

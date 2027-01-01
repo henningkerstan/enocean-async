@@ -197,7 +197,18 @@ class Observable(str, Enum):
     NIGHT_SETBACK = ("night_setback", "K", _S)
     """Lowering of the set point at night."""
 
-    # HVAC actuator
+    # HVAC controller and actuator
+    HVAC_MODE = ("hvac_mode", None, _E, ["off", "heat", "cool"])
+    """Mode of a heating/cooling controller, named as Home Assistant's ``HVACMode``; the mode it
+    is in, not whether it heats or cools at the moment."""
+    OCCUPANCY_MODE = (
+        "occupancy_mode",
+        None,
+        _E,
+        ["occupied", "unoccupied", "standby", "frost_protection"],
+    )
+    """What a room controller controls for, which selects its set point; not a detected presence
+    (see ``OCCUPANCY``)."""
     VALVE_POSITION = ("valve_position", "%", _S)
     """Position of a valve, 0 = closed, 100 = fully open."""
 
