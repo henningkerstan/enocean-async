@@ -38,7 +38,7 @@ VALID = [
     (CentralDim, "store", [None, True]),
     (CoverSetPositionAndAngle, "position", [None, 0, 100]),
     (CoverSetPositionAndAngle, "angle", [None, 0, 100]),
-    (CoverSetPositionAndAngle, "repositioning_mode", [0, 2]),
+    (CoverSetPositionAndAngle, "repositioning_mode", [None, 0, 2]),
     (CoverSetPositionAndAngle, "lock_mode", [0, 2, 7]),
     (CoverSetParameters, "vertical_run_time_ms", [None, 5000, 300000]),
     (CoverSetParameters, "rotation_time_ms", [None, 0, 10, 2540]),

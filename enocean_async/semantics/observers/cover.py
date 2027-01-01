@@ -8,6 +8,7 @@ import math
 from time import time
 from typing import TYPE_CHECKING, Any
 
+from ..entity import Entity, EntityCategory, EnumOptions
 from ..instruction import Instruction
 from ..instructions.cover import (
     CoverClose,
@@ -17,7 +18,7 @@ from ..instructions.cover import (
 )
 from ..observable import Observable
 from ..observation import Observation, ObservationSource
-from ..types import ObserverFactory
+from ..types import DeviceConfig, ObserverFactory
 from .observer import Observer
 
 if TYPE_CHECKING:
@@ -37,6 +38,33 @@ COVER_WATCHDOG_MIN_TIMEOUT = 1.5
 # an answer. A cover that stands still may not answer a stop: it has then stopped after this time.
 COVER_ANSWER_TIME = 2.0
 
+REPOSITIONING_MODE = "repositioning_mode"
+"""Config entity: whether the cover moves to an end position before it goes to a position."""
+
+_REPOSITIONING_MODES = ("direct", "up_first", "down_first")
+"""The options of the config entity, in the order of ``CoverSetPositionAndAngle.repositioning_mode``."""
+
+REPOSITIONING_MODE_ENTITY = Entity(
+    id=REPOSITIONING_MODE,
+    config_spec=EnumOptions(options=_REPOSITIONING_MODES, default="direct"),
+    category=EntityCategory.CONFIG,
+)
+
+
+def effective_repositioning_mode(
+    instruction: CoverSetPositionAndAngle, config: DeviceConfig
+) -> int:
+    """The repositioning mode of the instruction or, if it has none, of the device's config.
+
+    The config applies only to an instruction with a position: to turn the slats, the cover need
+    not leave its position.
+    """
+    if instruction.repositioning_mode is not None:
+        return instruction.repositioning_mode
+    if instruction.position is None:
+        return 0
+    return _REPOSITIONING_MODES.index(config.get(REPOSITIONING_MODE, "direct"))
+
 
 @dataclass
 class CoverObserver(Observer):
@@ -53,6 +81,9 @@ class CoverObserver(Observer):
     channel: int | None = None
     """0-indexed CHN this observer is scoped to (D2-05-01, 4 channels). ``None`` (default)
     means a single-channel device: no CHN filtering, entity id is ``"cover"``."""
+
+    _config: DeviceConfig = field(default_factory=dict, init=False, repr=False)
+    """The config of the device, for its repositioning mode."""
 
     _previous_position: int | None = field(default=None, init=False, repr=False)
     """Track previous position to derive cover state from movement."""
@@ -143,6 +174,10 @@ class CoverObserver(Observer):
                 )
             )
 
+    def apply_config(self, config: DeviceConfig) -> None:
+        """Take over the repositioning mode; it applies from the next instruction on."""
+        self._config = config
+
     def notify_instruction(self, instruction: Instruction) -> None:
         """Remember where the instruction sends the cover, to understand its next positions."""
         if instruction.entity not in ("", self._entity):
@@ -156,7 +191,10 @@ class CoverObserver(Observer):
             case CoverSetPositionAndAngle():
                 # With a repositioning the cover first moves to an end position, and with a lock
                 # it may not move at all: then only its positions tell what it does
-                if not instruction.repositioning_mode and not instruction.lock_mode:
+                if (
+                    not effective_repositioning_mode(instruction, self._config)
+                    and not instruction.lock_mode
+                ):
                     target = instruction.position
             case CoverStop():
                 pass

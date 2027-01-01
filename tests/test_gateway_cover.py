@@ -111,3 +111,21 @@ async def test_command_that_is_cancelled(gateway, module, shutter):
         await sending
     await shutter.report(50)
     assert shutter.states[-1] == (50, "stopped")
+
+
+async def test_up_first_as_configured(gateway, module, shutter):
+    """A shutter sent down from 50 to 20 % goes up before, which must not be taken for closing."""
+    gateway.set_device_config(SHUTTER, "repositioning_mode", "up_first")
+    await shutter.report(50)
+    await gateway.send_instruction(SHUTTER, CoverSetPositionAndAngle(position=20))
+    for position in (50, 75, 100, 60, 20, 20):
+        await shutter.report(position)
+    assert shutter.states == [
+        (50, None),
+        (50, "stopped"),
+        (75, "opening"),
+        (100, "open"),
+        (60, "closing"),
+        (20, "closing"),
+        (20, "stopped"),
+    ]

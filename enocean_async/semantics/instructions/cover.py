@@ -28,8 +28,9 @@ class CoverSetPositionAndAngle(Instruction):
 
     A5-38-08 cannot keep the angle: None sends 0°, which is 0 % with its default angle range."""
 
-    repositioning_mode: int = 0
-    """REPO field (D2-05-00 only): 0 = directly to target, 1 = up first, 2 = down first."""
+    repositioning_mode: int | None = None
+    """REPO field (D2-05 only): 0 = directly to target, 1 = up first, 2 = down first. None takes the
+    config entity ``repositioning_mode`` of the device, or 0 if the position is to be kept."""
 
     lock_mode: int = 0
     """LOCK field (D2-05-00 only): 0 = no change, 1 = set blockage, 2 = set alarm, 7 = unblock."""
@@ -37,7 +38,7 @@ class CoverSetPositionAndAngle(Instruction):
     def __post_init__(self) -> None:
         self._check_whole_number("position", range(101), optional=True)
         self._check_whole_number("angle", range(101), optional=True)
-        self._check_whole_number("repositioning_mode", range(3))
+        self._check_whole_number("repositioning_mode", range(3), optional=True)
         self._check_whole_number("lock_mode", range(3), 7)
 
 

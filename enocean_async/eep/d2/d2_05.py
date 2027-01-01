@@ -10,7 +10,6 @@ CMD 5 (Set parameters) differ per type:
 """
 
 from ...semantics.action import Action
-from ...semantics.entity import EntityCategory, EnumOptions
 from ...semantics.instructions.cover import (
     CoverClose,
     CoverOpen,
@@ -20,7 +19,11 @@ from ...semantics.instructions.cover import (
     CoverStop,
 )
 from ...semantics.observable import Observable
-from ...semantics.observers.cover import cover_factory
+from ...semantics.observers.cover import (
+    REPOSITIONING_MODE_ENTITY,
+    cover_factory,
+    effective_repositioning_mode,
+)
 from ...semantics.types import DeviceConfig, ObserverFactory
 from ..id import EEP
 from ..message import (
@@ -93,7 +96,7 @@ _CMD_AT_OFFSET36 = EEPDataField(
 
 
 def _encode_set_position_and_angle(
-    instruction: CoverSetPositionAndAngle,
+    instruction: CoverSetPositionAndAngle, config: DeviceConfig
 ) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
@@ -103,7 +106,7 @@ def _encode_set_position_and_angle(
     # 127 = "do not change"; 101–126 unused.
     msg.raw["POS"] = 127 if instruction.position is None else 100 - instruction.position
     msg.raw["ANG"] = 127 if instruction.angle is None else instruction.angle
-    msg.raw["REPO"] = instruction.repositioning_mode
+    msg.raw["REPO"] = effective_repositioning_mode(instruction, config)
     msg.raw["LOCK"] = instruction.lock_mode
     chn_val = channel_from_entity_id(instruction.entity, default=15)
     msg.raw["CHN"] = chn_val
@@ -122,15 +125,21 @@ def _encode_stop(instruction: CoverStop) -> RawEEPMessage:
 
 def _encode_open(instruction: CoverOpen) -> RawEEPMessage:
     """Open fully: encode as go-to-position 100 % (open), keep current angle."""
-    return _encode_set_position_and_angle(
-        CoverSetPositionAndAngle(position=100, angle=None, entity=instruction.entity)
-    )
+    return _encode_end_position(100, instruction.entity)
 
 
 def _encode_close(instruction: CoverClose) -> RawEEPMessage:
     """Close fully: encode as go-to-position 0 % (closed), keep current angle."""
+    return _encode_end_position(0, instruction.entity)
+
+
+def _encode_end_position(position: int, entity: str) -> RawEEPMessage:
+    """Go directly to an end position: there is no need for a repositioning on the way."""
     return _encode_set_position_and_angle(
-        CoverSetPositionAndAngle(position=0, angle=None, entity=instruction.entity)
+        CoverSetPositionAndAngle(
+            position=position, repositioning_mode=0, entity=entity
+        ),
+        config={},
     )
 
 
@@ -396,15 +405,7 @@ def _entities(channels: int, *, supports_set_parameters: bool) -> list[Entity]:
             actions=frozenset({Action.COVER_QUERY_POSITION_AND_ANGLE}),
         )
     )
-    result.append(
-        Entity(
-            id="repositioning_mode",
-            config_spec=EnumOptions(
-                options=("direct", "up_first", "down_first"), default="direct"
-            ),
-            category=EntityCategory.CONFIG,
-        )
-    )
+    result.append(REPOSITIONING_MODE_ENTITY)
     return result
 
 
@@ -431,9 +432,7 @@ def _spec(
         4: _TELEGRAM_REPLY,
     }
     encoders = {
-        Action.COVER_SET_POSITION_AND_ANGLE: lambda i, _: (
-            _encode_set_position_and_angle(i)
-        ),
+        Action.COVER_SET_POSITION_AND_ANGLE: _encode_set_position_and_angle,
         Action.COVER_STOP: lambda i, _: _encode_stop(i),
         Action.COVER_OPEN: lambda i, _: _encode_open(i),
         Action.COVER_CLOSE: lambda i, _: _encode_close(i),
