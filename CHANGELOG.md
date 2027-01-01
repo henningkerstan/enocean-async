@@ -27,6 +27,7 @@
   - `CoverSetPositionAndAngle`, `CoverQueryPositionAndAngle` and `CoverSetParameters` are now `SetCoverPositionAndAngle`, `QueryCoverPositionAndAngle` and `SetCoverParameters`.
   - `LearnTelegram` is now `SendLearnTelegram`, and `LearningToggle` is `ToggleLearning`.
   - `CentralSwitch`, `CentralDim` and `CentralDimOff` keep their names, which are those of the central command.
+- **D2-01 types with one channel have entities without `ch1_`**: D2-01-00 to D2-01-0F have `switch` or `light`, `error_level`, `energy` and `power` instead of `ch1_switch` etc., as D2-05 with one channel has `cover`. Types with several channels keep `ch1_`, `ch2_`, … The telegrams sent are the same.
 - **`SetSwitchOutput` is now `SetActuatorOutput`**, like `QueryActuatorStatus` and `QueryActuatorMeasurement`: it is for the switches and the dimmers of D2-01. `Action.SET_SWITCH_OUTPUT` is `Action.SET_ACTUATOR_OUTPUT`, with the value `"set_actuator_output"`, and the module `semantics/instructions/switch.py` is `semantics/instructions/actuator.py`.
 - **Its parameter `dim_value` is now `dim_mode`**: it says how the actuator goes to the output value (at once, with a dim timer, or stop dimming), while `dim_value` of `CentralDim` is a percentage.
 - **Two names in `Gateway` fit the others**:
@@ -41,6 +42,7 @@
 - **Observers are told the instructions sent to their device**: `Observer.notify_instruction()` and `Observer.notify_instruction_result()`, which do nothing by default.
 
 ### Bug fixes
+- **D2-01 types without metering no longer list `query_actuator_measurement`**: `EEPSpecification.encoders` and the list of supported devices had it for 16 types without an entity that takes it, so the gateway refused it anyway.
 - **A cover that is stopped is no longer reported as moving**: a cover stopped before it had sent a position on the way answered with a changed position, which was taken for the start of a movement, so it was `closing` or `opening` for 10 more seconds. A position within 2 seconds after `StopCover` now gives `stopped` (`open` or `closed` at an end position), and a moving cover that does not answer `StopCover` is `stopped` after 2 seconds.
 - **A cover that seldom sends its position no longer seems to stop on the way**: a moving cover was reported as `stopped` when it sent no position for 1.5 seconds. The NodOn SIN-2-RS-01 sends one only every 10 % of the way, about every 3 seconds, so its `cover_state` alternated between `opening` or `closing` and `stopped` during the whole movement. The time now follows the cover: 1.5 times the longest interval between two positions of the movement, but at least 1.5 seconds, and 10 seconds after the first position, when the interval is not known yet. So a cover that is stopped on the way, e.g. with a wall switch, may be reported as `stopped` later than before. `COVER_WATCHDOG_TIMEOUT` is now the time after the first position, 10 instead of 1.5.
 

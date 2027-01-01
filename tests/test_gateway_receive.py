@@ -110,7 +110,7 @@ async def test_status_without_a_channel_is_observed_on_the_first(gateway, module
     # I/O 0x1E: not applicable, e.g. of a device with one channel
     entities, _ = await switch_observations(gateway, module, "D2-01-01", 0x1E)
 
-    assert "ch1_switch" in entities
+    assert "switch" in entities
 
 
 async def test_status_of_a_channel_the_device_does_not_have_is_dropped(gateway, module):
@@ -158,7 +158,7 @@ async def test_status_of_a_dimmer_is_observed_on_its_light(gateway, module):
     assert [
         (o.entity, o.values)
         for o in observations
-        if o.device == SWITCH and o.entity.endswith("_light")
+        if o.device == SWITCH and o.entity.endswith("light")
     ] == [
         (
             "ch2_light",
@@ -175,5 +175,5 @@ async def test_dimmer_that_is_off_reports_its_light_off(gateway, module):
     module.receive(ERP1Telegram(RORG.RORG_VLD, bytes([0x04, 0x00, 0x00]), SWITCH))
     await settle()
 
-    lights = [o.values for o in observations if o.entity == "ch1_light"]
+    lights = [o.values for o in observations if o.entity == "light"]
     assert lights == [{Observable.OUTPUT_VALUE: 0, Observable.SWITCH_STATE: False}]

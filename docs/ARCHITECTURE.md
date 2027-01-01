@@ -37,7 +37,7 @@ An **entity** is a physical real-world thing within a device — a push button, 
 
 Entities are declared statically in the EEP specification, since the EEP fully defines what physical sub-units a device has. Each entity has:
 
-- A stable string **id** within the device (e.g. `"a0"` for a rocker button, `"cover"` for a cover motor, `"ch1_switch"` for the first relay channel, `"temperature"` for a temperature sensor).
+- A stable string **id** within the device (e.g. `"a0"` for a rocker button, `"cover"` for a cover motor, `"ch1_switch"` for the first of several relay channels, `"temperature"` for a temperature sensor).
 - A set of **observables** — the quantities this entity reports.
 - A set of **actions** — what this entity can be instructed to do.
 
@@ -83,10 +83,10 @@ Entity(
 )
 
 # D2-01-07: one relay channel with metering — one entity per observable, and one per query
-Entity(id="ch1_switch",       observables=frozenset({SWITCH_STATE}), actions=frozenset({SET_ACTUATOR_OUTPUT}))
-Entity(id="ch1_error_level",  observables=frozenset({ERROR_LEVEL}))
-Entity(id="ch1_energy",       observables=frozenset({ENERGY}))
-Entity(id="ch1_power",        observables=frozenset({POWER}))
+Entity(id="switch",       observables=frozenset({SWITCH_STATE}), actions=frozenset({SET_ACTUATOR_OUTPUT}))
+Entity(id="error_level",  observables=frozenset({ERROR_LEVEL}))
+Entity(id="energy",       observables=frozenset({ENERGY}))
+Entity(id="power",        observables=frozenset({POWER}))
 Entity(id="query_status",      actions=frozenset({QUERY_ACTUATOR_STATUS}))
 Entity(id="query_measurement", actions=frozenset({QUERY_ACTUATOR_MEASUREMENT}))
 
@@ -195,8 +195,8 @@ Observation(entity="cover", values={POSITION: 100, COVER_STATE: "open", ANGLE: 0
 Observation(entity="a0", values={BUTTON_EVENT: "held"}, source=ObservationSource.TIMER)
 
 # D2-01 actuator status — one entity per observable, one observation each
-Observation(entity="ch1_switch",       values={SWITCH_STATE: True})
-Observation(entity="ch1_error_level",  values={ERROR_LEVEL: 0})
+Observation(entity="switch",       values={SWITCH_STATE: True})
+Observation(entity="error_level",  values={ERROR_LEVEL: False})
 ```
 
 ---

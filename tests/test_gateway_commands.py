@@ -451,9 +451,9 @@ async def test_d2_01_dimmer_is_dimmed_through_its_light(gateway, module):
 @pytest.mark.parametrize(
     ("eep", "entity", "entity_type"),
     [
-        pytest.param("D2-01-00", "ch1_light", EntityType.DIMMER, id="dimmer"),
+        pytest.param("D2-01-00", "light", EntityType.DIMMER, id="dimmer"),
         pytest.param("D2-01-16", "ch2_light", EntityType.DIMMER, id="two_dimmers"),
-        pytest.param("D2-01-01", "ch1_switch", EntityType.SWITCH, id="switch"),
+        pytest.param("D2-01-01", "switch", EntityType.SWITCH, id="switch"),
     ],
 )
 def test_d2_01_output_is_a_light_or_a_switch(eep, entity, entity_type):
@@ -461,3 +461,34 @@ def test_d2_01_output_is_a_light_or_a_switch(eep, entity, entity_type):
 
     assert entities[entity].entity_type is entity_type
     assert Action.SET_ACTUATOR_OUTPUT in entities[entity].actions
+
+
+@pytest.mark.parametrize(
+    ("eep", "entity", "expected"),
+    [
+        # I/O 0: channel 1, and 0x1E: all channels
+        pytest.param("D2-01-0F", "switch", "01 00 64", id="only_channel"),
+        pytest.param("D2-01-00", "light", "01 00 64", id="only_dimmer"),
+        pytest.param("D2-01-0F", "", "01 1e 64", id="device_with_one_channel"),
+        pytest.param("D2-01-12", "ch1_switch", "01 00 64", id="first_of_two"),
+        pytest.param("D2-01-12", "ch2_switch", "01 01 64", id="second_of_two"),
+        pytest.param("D2-01-12", "", "01 1e 64", id="device_with_two_channels"),
+    ],
+)
+async def test_d2_01_channel_of_an_instruction(gateway, module, eep, entity, expected):
+    instruction = SetActuatorOutput(output_value=100, entity=entity)
+
+    assert await sent(gateway, module, eep, instruction) == expected
+
+
+def test_only_types_with_several_channels_number_them():
+    for eep, spec in EEP_SPECIFICATIONS.items():
+        ids = {entity.id for entity in spec.entities}
+        if any(entity_id.startswith("ch1_") for entity_id in ids):
+            assert any(entity_id.startswith("ch2_") for entity_id in ids), eep
+
+
+def test_every_encoder_has_an_entity_that_takes_its_action():
+    for eep, spec in EEP_SPECIFICATIONS.items():
+        actions = {action for entity in spec.entities for action in entity.actions}
+        assert set(spec.encoders) <= actions, eep

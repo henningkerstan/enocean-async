@@ -26,7 +26,14 @@ from ..message import (
     RawValues,
     ValueWithContext,
 )
-from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity, ValueFunction
+from ..profile import (
+    EEPDataField,
+    EEPSpecification,
+    EEPTelegram,
+    Entity,
+    InstructionEncoder,
+    ValueFunction,
+)
 from ._util import channel_from_entity_id
 
 # ---------------------------------------------------------------------------
@@ -552,8 +559,9 @@ def _encode_set_output(instruction: SetActuatorOutput) -> RawEEPMessage:
         message_type=EEPMessageType(id=0x01, description=_EEP_D2_01_Commands[0x1].name),
     )
     msg.raw["DV"] = instruction.dim_mode
-    io_val = channel_from_entity_id(instruction.entity, default=0x1E)
-    msg.raw["I/O"] = io_val
+    # without an entity all channels; the entity of a single channel has no number: channel 1
+    default = 0x00 if instruction.entity else 0x1E
+    msg.raw["I/O"] = channel_from_entity_id(instruction.entity, default=default)
     msg.raw["OV"] = instruction.output_value
     return msg
 
@@ -579,9 +587,12 @@ def _encode_query_measurement(instruction: QueryActuatorMeasurement) -> RawEEPMe
     return msg
 
 
-_COMMAND_ENCODERS = {
+_BASE_ENCODERS: dict[Action, InstructionEncoder] = {
     Action.SET_ACTUATOR_OUTPUT: lambda i, _: _encode_set_output(i),
     Action.QUERY_ACTUATOR_STATUS: lambda i, _: _encode_query_status(i),
+}
+_METERING_ENCODERS: dict[Action, InstructionEncoder] = {
+    **_BASE_ENCODERS,
     Action.QUERY_ACTUATOR_MEASUREMENT: lambda i, _: _encode_query_measurement(i),
 }
 
@@ -657,33 +668,38 @@ _DIMMER_COMPUTED: dict[Observable, ValueFunction] = {
 _BASE_CH_ACT = frozenset({Action.SET_ACTUATOR_OUTPUT})
 
 
-def _channel_entities(n: int, *, dimming: bool, metering: bool) -> list[Entity]:
-    """Return all entities for channel *n* (1-indexed).
+def _prefix(n: int, channels: int) -> str:
+    """What the IDs of the entities of channel *n* (1-indexed) start with: nothing if it is the
+    only channel, as for D2-05."""
+    return f"ch{n}_" if channels > 1 else ""
 
-    The output of a dimming type is a light (``ch<n>_light``, a dimmer: whether it is on and
-    its output value), that of a switching type a switch (``ch<n>_switch``); both take
-    ``SetActuatorOutput``.
+
+def _channel_entities(prefix: str, *, dimming: bool, metering: bool) -> list[Entity]:
+    """Return all entities of a channel, with *prefix* before their IDs.
+
+    The output of a dimming type is a light (``light``, a dimmer: whether it is on and its output
+    value), that of a switching type a switch (``switch``); both take ``SetActuatorOutput``.
     """
     output = (
         Entity(
-            id=f"ch{n}_light",
+            id=f"{prefix}light",
             observables=frozenset({Observable.SWITCH_STATE, Observable.OUTPUT_VALUE}),
             actions=_BASE_CH_ACT,
         )
         if dimming
         else Entity(
-            id=f"ch{n}_switch",
+            id=f"{prefix}switch",
             observables=frozenset({Observable.SWITCH_STATE}),
             actions=_BASE_CH_ACT,
         )
     )
     result = [
         output,
-        Entity.for_observable(Observable.ERROR_LEVEL, id=f"ch{n}_error_level"),
+        Entity.for_observable(Observable.ERROR_LEVEL, id=f"{prefix}error_level"),
     ]
     if metering:
-        result.append(Entity.for_observable(Observable.ENERGY, id=f"ch{n}_energy"))
-        result.append(Entity.for_observable(Observable.POWER, id=f"ch{n}_power"))
+        result.append(Entity.for_observable(Observable.ENERGY, id=f"{prefix}energy"))
+        result.append(Entity.for_observable(Observable.POWER, id=f"{prefix}power"))
     return result
 
 
@@ -691,8 +707,10 @@ def _entities(
     channels: int, *, dimming: bool, metering: bool, pilot_wire: bool
 ) -> list[Entity]:
     result = []
-    for i in range(channels):
-        result.extend(_channel_entities(i + 1, dimming=dimming, metering=metering))
+    for n in range(1, channels + 1):
+        result.extend(
+            _channel_entities(_prefix(n, channels), dimming=dimming, metering=metering)
+        )
     if pilot_wire:
         result.append(Entity.for_observable(Observable.PILOT_WIRE_MODE))
     result.append(
@@ -712,34 +730,47 @@ def _entities(
 
 
 def _ch_factory(
-    observable: Observable, *more_observables: Observable, suffix: str | None = None
+    channels: int,
+    observable: Observable,
+    *more_observables: Observable,
+    suffix: str | None = None,
 ) -> ObserverFactory:
-    """The factory for the entity ``ch<n>_<suffix>`` of each channel: I/O=0 is ``ch1_<suffix>``,
-    I/O=1 ``ch2_<suffix>`` etc., with *suffix* the observable's name unless given. I/O=0x1E (not
-    applicable / single-channel device) is channel 1; the input channel 0x1F is none of them."""
+    """The factory for the entity ``<suffix>`` of a single channel, or ``ch<n>_<suffix>`` of each of
+    several: I/O=0 is channel 1, I/O=1 channel 2 etc., with *suffix* the observable's name unless
+    given. I/O=0x1E (not applicable / single-channel device) is channel 1; the input channel 0x1F
+    is none of them."""
     suffix = suffix or observable.value
+    first = f"{_prefix(1, channels)}{suffix}"
     return pass_through_factory(
         observable,
         *more_observables,
         entity=EntityByField(
             "I/O",
-            {n: f"ch{n + 1}_{suffix}" for n in range(0x1E)} | {0x1E: f"ch1_{suffix}"},
+            {n: f"{_prefix(n + 1, channels)}{suffix}" for n in range(channels)}
+            | {0x1E: first},
         ),
     )
 
 
 def _factories(
-    *, dimming: bool, metering: bool, pilot_wire: bool
+    channels: int, *, dimming: bool, metering: bool, pilot_wire: bool
 ) -> list[ObserverFactory]:
     # CMD 0x4 carries an I/O channel field; 0x1E = "not applicable" (single-channel).
     output = (
-        _ch_factory(Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, suffix="light")
+        _ch_factory(
+            channels, Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, suffix="light"
+        )
         if dimming
-        else _ch_factory(Observable.SWITCH_STATE, suffix="switch")
+        else _ch_factory(channels, Observable.SWITCH_STATE, suffix="switch")
     )
-    base = [output, _ch_factory(Observable.ERROR_LEVEL)]
+    base = [output, _ch_factory(channels, Observable.ERROR_LEVEL)]
     if metering:
-        base.extend([_ch_factory(Observable.ENERGY), _ch_factory(Observable.POWER)])
+        base.extend(
+            [
+                _ch_factory(channels, Observable.ENERGY),
+                _ch_factory(channels, Observable.POWER),
+            ]
+        )
     if pilot_wire:
         base.append(pass_through_factory(Observable.PILOT_WIRE_MODE))
     return base
@@ -757,17 +788,17 @@ def _spec(
     metering: bool = False,
     pilot_wire: bool = False,
 ) -> EEPSpecification:
-    """All variants share the same telegram format and action encoders."""
+    """All variants share the same telegram format."""
     return EEPSpecification(
         eep=EEP(f"D2-01-{type_id:02X}"),
         name=f"Electronic switches and dimmers with local control – {name}",
         cmd_size=4,
         cmd_offset=4,
         telegrams=EEP_D2_01_TELEGRAMS,
-        encoders=_COMMAND_ENCODERS,
+        encoders=_METERING_ENCODERS if metering else _BASE_ENCODERS,
         computed_observables=_DIMMER_COMPUTED if dimming else _BASE_COMPUTED,
         observer_factories=_factories(
-            dimming=dimming, metering=metering, pilot_wire=pilot_wire
+            channels, dimming=dimming, metering=metering, pilot_wire=pilot_wire
         ),
         entities=_entities(
             channels, dimming=dimming, metering=metering, pilot_wire=pilot_wire
