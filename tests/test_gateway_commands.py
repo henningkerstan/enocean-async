@@ -31,6 +31,7 @@ from enocean_async.semantics.instructions.switch import (
     QueryActuatorMeasurement,
     QueryActuatorStatus,
     SetSwitchOutput,
+    SwitchDimMode,
 )
 
 DEVICE = EURID("01:23:45:67")
@@ -278,7 +279,7 @@ async def test_d2_05(gateway, module, instruction, expected):
     [
         (SetSwitchOutput(output_value=100), "01 1e 64"),
         (SetSwitchOutput(output_value=0), "01 1e 00"),
-        (SetSwitchOutput(output_value=40, dim_value=2), "01 5e 28"),
+        (SetSwitchOutput(output_value=40, dim_mode=2), "01 5e 28"),
         # the entity of the second channel: I/O 1
         (SetSwitchOutput(output_value=100, entity="ch2_switch"), "01 01 64"),
         (QueryActuatorStatus(), "03 1e"),
@@ -382,30 +383,33 @@ async def test_command_to_no_entity_that_takes_it_is_refused(
 async def test_d2_01_stop_dimming_sends_output_value_not_applicable(gateway, module):
     assert (
         await sent(
-            gateway, module, "D2-01-12", SetSwitchOutput(output_value=127, dim_value=4)
+            gateway,
+            module,
+            "D2-01-12",
+            SetSwitchOutput(output_value=127, dim_mode=SwitchDimMode.STOP),
         )
         == "01 9e 7f"
     )
 
 
 @pytest.mark.parametrize(
-    ("output_value", "dim_value", "message"),
+    ("output_value", "dim_mode", "message"),
     [
         # 101...126 and DV 5...7: "not used"; beyond: outside the fields (7 and 3 bits)
         (101, 0, "output_value"),
         (126, 0, "output_value"),
         (128, 0, "output_value"),
         (-1, 0, "output_value"),
-        (50, 5, "dim_value"),
-        (50, 7, "dim_value"),
-        (50, -1, "dim_value"),
+        (50, 5, "dim_mode"),
+        (50, 7, "dim_mode"),
+        (50, -1, "dim_mode"),
     ],
 )
 def test_set_switch_output_refuses_values_the_profile_does_not_use(
-    output_value, dim_value, message
+    output_value, dim_mode, message
 ):
     with pytest.raises(ValueError, match=message):
-        SetSwitchOutput(output_value=output_value, dim_value=dim_value)
+        SetSwitchOutput(output_value=output_value, dim_mode=dim_mode)
 
 
 async def test_d2_01_is_sent_to_the_device(gateway, module):
@@ -438,7 +442,7 @@ async def test_d2_01_dimmer_is_dimmed_through_its_light(gateway, module):
             gateway,
             module,
             "D2-01-16",
-            SetSwitchOutput(output_value=40, dim_value=1, entity="ch2_light"),
+            SetSwitchOutput(output_value=40, dim_mode=1, entity="ch2_light"),
         )
         == "01 21 28"
     )

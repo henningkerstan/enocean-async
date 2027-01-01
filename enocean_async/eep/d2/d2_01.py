@@ -551,7 +551,7 @@ def _encode_set_output(instruction: SetSwitchOutput) -> RawEEPMessage:
         sender=None,
         message_type=EEPMessageType(id=0x01, description=_EEP_D2_01_Commands[0x1].name),
     )
-    msg.raw["DV"] = instruction.dim_value
+    msg.raw["DV"] = instruction.dim_mode
     io_val = channel_from_entity_id(instruction.entity, default=0x1E)
     msg.raw["I/O"] = io_val
     msg.raw["OV"] = instruction.output_value

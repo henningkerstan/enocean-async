@@ -2,7 +2,15 @@
 
 import pytest
 
-from enocean_async import CoverAlarmAction, CoverLockMode, CoverRepositioningMode
+from enocean_async import (
+    EEP,
+    EEP_SPECIFICATIONS,
+    CoverAlarmAction,
+    CoverLockMode,
+    CoverRepositioningMode,
+    FanRoomSizeReference,
+    SwitchDimMode,
+)
 from enocean_async.semantics.instructions import (
     CentralDim,
     CentralSwitch,
@@ -48,7 +56,7 @@ VALID = [
     (SetFanSpeed, "room_size_reference", [0, 3]),
     (SetFanSpeed, "room_size", [0, 15]),
     (SetSwitchOutput, "output_value", [0, 100, 127]),
-    (SetSwitchOutput, "dim_value", [0, 4]),
+    (SetSwitchOutput, "dim_mode", [0, 4]),
     (QueryActuatorMeasurement, "query_power", [True, False]),
     (SetValvePosition, "position", [0, 100]),
     (SetValveSetpoint, "setpoint", [0, 21.5, 40]),
@@ -71,7 +79,7 @@ INVALID = [
     (CoverSetParameters, "rotation_time_ms", [5, 9, 2541]),
     (CoverSetParameters, "alarm_action", [4, 6, 8]),
     (SetFanSpeed, "fan_speed", [101, 252, 256, -1]),
-    (SetFanSpeed, "room_size_reference", [4]),
+    (SetFanSpeed, "room_size_reference", [4, None]),
     (SetFanSpeed, "room_size", [16]),
     (SetSwitchOutput, "output_value", [True, 50.0]),
     (QueryActuatorMeasurement, "query_power", [1]),
@@ -125,3 +133,37 @@ def test_numbers_of_modes_become_enum_members():
     assert instruction.repositioning_mode is CoverRepositioningMode.DOWN_FIRST
     assert instruction.lock_mode is CoverLockMode.UNBLOCK
     assert CoverSetParameters(alarm_action=3).alarm_action is CoverAlarmAction.GO_DOWN
+    switch = SetSwitchOutput(output_value=50, dim_mode=4)
+    assert switch.dim_mode is SwitchDimMode.STOP
+    fan = SetFanSpeed(fan_speed=50, room_size_reference=0)
+    assert fan.room_size_reference is FanRoomSizeReference.USED
+
+
+@pytest.mark.parametrize(
+    ("eep", "instruction", "field", "raw"),
+    [
+        *(
+            ("D2-01-12", SetSwitchOutput(output_value=50, dim_mode=mode), "DV", raw)
+            for mode, raw in [
+                (SwitchDimMode.IMMEDIATE, 0),
+                (SwitchDimMode.TIMER_1, 1),
+                (SwitchDimMode.TIMER_2, 2),
+                (SwitchDimMode.TIMER_3, 3),
+                (SwitchDimMode.STOP, 4),
+            ]
+        ),
+        *(
+            ("D2-20-02", SetFanSpeed(50, room_size_reference=reference), "RSR", raw)
+            for reference, raw in [
+                (FanRoomSizeReference.USED, 0),
+                (FanRoomSizeReference.NOT_USED, 1),
+                (FanRoomSizeReference.DEFAULT, 2),
+                (FanRoomSizeReference.NO_CHANGE, 3),
+            ]
+        ),
+    ],
+)
+def test_modes_are_encoded_as_the_numbers_of_the_profile(eep, instruction, field, raw):
+    encode = EEP_SPECIFICATIONS[EEP(eep)].encoders[instruction.action]
+
+    assert encode(instruction, {}).raw[field] == raw

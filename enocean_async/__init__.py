@@ -47,13 +47,14 @@ from .semantics.instructions.cover import (
     CoverSetPositionAndAngle,
     CoverStop,
 )
-from .semantics.instructions.fan import SetFanSpeed
+from .semantics.instructions.fan import FanRoomSizeReference, SetFanSpeed
 from .semantics.instructions.learn_telegram import LearnTelegram
 from .semantics.instructions.learning import LearningToggle
 from .semantics.instructions.switch import (
     QueryActuatorMeasurement,
     QueryActuatorStatus,
     SetSwitchOutput,
+    SwitchDimMode,
 )
 from .semantics.instructions.valve import (
     SetValvePosition,
@@ -116,8 +117,10 @@ __all__ = [
     "CentralSwitch",
     "QueryActuatorMeasurement",
     "QueryActuatorStatus",
+    "FanRoomSizeReference",
     "SetFanSpeed",
     "SetSwitchOutput",
+    "SwitchDimMode",
     "SetValvePosition",
     "SetValveSetpoint",
     "SetValveService",
