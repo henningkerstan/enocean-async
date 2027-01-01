@@ -215,6 +215,15 @@ An entity that reports an `ENUM` observable only in part declares the values it 
 
 **Several fields of the same observable in one telegram** (e.g. the sun intensity west, south and east of A5-13-02): `EEPMessage.values` leaves that observable out, as it has no single value, and `EEPMessage.field_values` holds the value of each field by field ID. Give each field its own observer and entity, e.g. `pass_through_factory(Observable.ILLUMINATION, entity="sun_west", value_field="SNW")`. Example: `eep/a5/a5_13.py`.
 
+### Entity IDs of channels
+
+Number the entities of channels, outputs, tariffs etc. only if there are several, as an ID can't change once a device has it:
+
+- **The profile says how many there are**: a single one has no number (`switch` of D2-01-0F, `cover` of D2-05-00). Of several, each has one, from 1: `ch1_switch`, `ch2_switch` (D2-01-12).
+- **Only the device knows**, as for the meters of A5-12: the first has no number (`counter`, `energy`), and each further one is an optional entity, numbered from 2 (`ch2_counter`, `tariff2_energy`), which the device gets when it first reports it.
+
+The numbers count from 1, also where the telegram counts from 0.
+
 ---
 
 ## 8. Computed observables
