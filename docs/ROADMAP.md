@@ -32,7 +32,21 @@ more profiles:
 - A generated EEP reference (fields, units, ranges, observables and entities per profile), built
   from the library's own specifications like [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md).
 
-## 3. Profiles that need new observables
+## 3. Recording and playback of real devices
+
+Tests with what real devices send, in its real order and timing, instead of single telegrams:
+
+- A recorder that writes the radio traffic of a real module to a file: telegrams received and
+  sent, with time, status and signal strength. It replaces all addresses by made-up ones and
+  leaves out keys, so that a recording can be shared.
+- Playback of such a file through the gateway on a simulated clock, as a test that compares what
+  the gateway reports and sends with what is expected.
+- A first set of recordings: covers, wall switches, relays, dimmers and sensors, also with
+  telegrams that arrive only through a repeater.
+- The first bug found this way: the second press of a double click is dropped as a repeated copy
+  when only the first one is received directly.
+
+## 4. Profiles that need new observables
 
 These need a short design decision on the new observables first, then the profiles are quick.
 Each new observable also needs a mapping in Home Assistant's EnOcean integration. New profiles
@@ -40,7 +54,7 @@ follow demand: a contributor with a device, or an observable the integration alr
 
 - For the D2-14-5x multisensors and others: particulate matter, noise, CO.
 
-## 4. Larger profiles
+## 5. Larger profiles
 
 - D2-14-30 (smoke detector with air quality).
 - D2-06-01 (multisensor window handle, several message types).
@@ -50,7 +64,7 @@ follow demand: a contributor with a device, or an observable the integration alr
   choosing a telegram by a second command ID (ECID).
 - D2-41-00 (luminaires with status, sensor and maintenance data); needs someone who owns one.
 
-## 5. Secure telegrams (experimental)
+## 6. Secure telegrams (experimental)
 
 Receive, decrypt and authenticate secure telegrams in software, as an opt-in feature. Devices
 without a key behave exactly as today. The detailed plan is in
@@ -79,7 +93,7 @@ the gateway, then the security teach-in.
 
 **Not planned for now**: sending secure telegrams (needs actuator hardware) and ESP2 modules (their protocol does not carry secure telegrams).
 
-## 6. Other large features
+## 7. Other large features
 
 - **Telegram chaining**: messages longer than one telegram, receiving and sending.
 - **Heating valves** A5-20-04 and A5-20-06, building on the command direction of A5-20-01.
