@@ -23,6 +23,12 @@ class ValueWithContext(NamedTuple):
     """
 
 
+type RawValues = dict[str, int]
+"""The raw value of each field, by field ID, as in ``EEPMessage.raw``"""
+type DecodedValues = dict[str, ValueWithContext]
+"""The decoded value of each field, by field ID, as in ``EEPMessage.decoded``"""
+
+
 @dataclass
 class EEPMessageType:
     """Representation of an EEP message type."""
@@ -60,7 +66,7 @@ class RawEEPMessage:
     message_type: EEPMessageType | None = None
     """Telegram sub-type within the EEP (selects the CMD value). ``None`` for single-telegram EEPs."""
 
-    raw: dict[str, int] = field(default_factory=dict)
+    raw: RawValues = field(default_factory=dict)
     """Raw field values keyed by EEP field ID (e.g. ``'POS'``, ``'R1'``).
 
     Values are plain integers as they appear on the wire — no scaling applied.
@@ -74,7 +80,7 @@ class EEPMessage(RawEEPMessage):
     Produced by ``EEPHandler.decode()``. Not intended to be constructed manually.
     """
 
-    decoded: dict[str, ValueWithContext] = field(default_factory=dict)
+    decoded: DecodedValues = field(default_factory=dict)
     """Per-field decoded values keyed by EEP field ID.
 
     Each entry holds the scaled or enum-resolved value for that field together

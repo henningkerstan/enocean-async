@@ -6,7 +6,7 @@ import asyncio
 from dataclasses import dataclass, field
 import math
 from time import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..instruction import Instruction
 from ..instructions.cover import (
@@ -110,7 +110,7 @@ class CoverObserver(Observer):
         pos_value: float | None = position.value if position else None
         ang_value: float | None = angle.value if angle else None
 
-        values: dict = {}
+        values: dict[Observable, Any] = {}
 
         if pos_value is not None:
             values[Observable.POSITION] = pos_value

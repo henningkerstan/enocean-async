@@ -7,12 +7,12 @@ from dataclasses import dataclass, field
 import logging
 from time import time
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ..entity import Entity, EntityCategory, NumberRange
 from ..observable import Observable
 from ..observation import Observation, ObservationSource
-from ..types import ObserverFactory
+from ..types import DeviceConfig, ObserverFactory
 from .observer import Observer
 
 _logger = logging.getLogger(__name__)
@@ -110,7 +110,7 @@ class ButtonObserver(Observer):
     _release_timers: dict[str, asyncio.TimerHandle] = field(default_factory=dict)
     """Release timers for each held button ID, to emit `released` events if no release telegram comes (timeout)."""
 
-    def apply_config(self, config: dict[str, Any]) -> None:
+    def apply_config(self, config: DeviceConfig) -> None:
         """Take over the thresholds; they apply from the next press on."""
         if config.get(HOLD_THRESHOLD) is not None:
             self._hold_threshold = float(config[HOLD_THRESHOLD])

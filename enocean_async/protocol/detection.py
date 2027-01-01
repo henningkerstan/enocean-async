@@ -26,17 +26,20 @@ _PORT_RELEASE_TIMEOUT = 1.0
 _PROTOCOLS = (SerialProtocol.ESP3, SerialProtocol.ESP2)
 """The serial protocols in the order they are tried."""
 
-_ports_in_use: dict[str, asyncio.Task] = {}
+type _Connection = tuple[asyncio.BaseTransport, asyncio.BaseProtocol]
+"""What opening a serial port gives."""
+
+_ports_in_use: dict[str, asyncio.Task[_Connection]] = {}
 """Map from port name to the task opening that port, for the ports whose open a detection no longer waits for. While a port is here, it is not opened again."""
 
 
-def _close_when_opened(port: str, open_task: asyncio.Task) -> None:
+def _close_when_opened(port: str, open_task: asyncio.Task[_Connection]) -> None:
     """Close a port that opened after the detection stopped waiting for it.
 
     An open the operating system holds cannot be cancelled, so the port is closed as soon as it is open.
     """
 
-    def close(task: asyncio.Task) -> None:
+    def close(task: asyncio.Task[_Connection]) -> None:
         del _ports_in_use[port]
         if task.cancelled() or task.exception() is not None:
             return

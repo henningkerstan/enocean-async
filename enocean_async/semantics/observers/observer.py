@@ -6,11 +6,12 @@ from abc import ABC, abstractmethod
 import asyncio
 from dataclasses import dataclass
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ...address import DeviceAddress
 from ..instruction import Instruction
 from ..observation import Observation, ObservationCallback
+from ..types import DeviceConfig
 
 _logger = logging.getLogger(__name__)
 
@@ -65,7 +66,7 @@ class Observer(ABC):
         did not get the instruction. The default implementation is a no-op.
         """
 
-    def apply_config(self, config: dict[str, Any]) -> None:
+    def apply_config(self, config: DeviceConfig) -> None:
         """Take over the config values of the device that this observer depends on.
 
         Called by the gateway once the device is set up and whenever one of its config values

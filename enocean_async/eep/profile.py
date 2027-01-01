@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 import logging
 import math
-from typing import Callable
+from typing import Any, Callable
 
 from ..address import DeviceAddress
 from ..semantics.action import Action
@@ -10,14 +10,25 @@ from ..semantics.observable import Observable
 from ..semantics.observation import ObservationCallback
 from ..semantics.observers.observer import Observer
 from ..semantics.observers.pass_through import pass_through_factory
-from ..semantics.types import InstructionEncoder, ObserverFactory, ValueFunction  # noqa: F401  (re-exported)
+from ..semantics.types import DeviceConfig, ObserverFactory
 from .id import EEP
+from .message import DecodedValues, RawEEPMessage, RawValues, ValueWithContext
 
 _logger = logging.getLogger(__name__)
 
-type TelegramRawValues = dict[str, int]
-type ScaleFunction = Callable[[TelegramRawValues], float]
-type UnitFunction = Callable[[TelegramRawValues], str]
+type ScaleFunction = Callable[[RawValues], float]
+"""Gives the lower or upper end of a field's scale, which may depend on other fields: (raw) → number"""
+type UnitFunction = Callable[[RawValues], str]
+"""Gives the unit of a field, which may depend on other fields: (raw) → unit"""
+type ValueFunction = Callable[
+    [RawValues, DecodedValues, DeviceConfig], ValueWithContext | None
+]
+"""Computes an observable: (raw, decoded, device_config) → value or None"""
+type InstructionEncoder = Callable[[Any, DeviceConfig], RawEEPMessage]
+"""Encodes an instruction: (instruction, device_config) → message
+
+The instruction is ``Any``, as each encoder takes only the ``Instruction`` subclass of its action,
+e.g. ``CoverStop``, and a callable type cannot say that."""
 
 
 @dataclass
@@ -47,7 +58,7 @@ class EEPDataField:
     """Function to compute scale_min based on message values. Defaults to constant 0.0."""
 
     scale_max_fn: ScaleFunction | None = None
-    """Function to compute scale_max based on message values. Defaults to constant 0.0."""
+    """Function to compute scale_max based on message values. Defaults to ``range_max``."""
 
     unit_fn: UnitFunction = lambda _: ""
     """Function to compute unit based on message values. Defaults to empty string."""
@@ -172,9 +183,8 @@ class EEPSpecification:
     computed_observables: dict[Observable, ValueFunction] = field(default_factory=dict)
     """The observables whose value no field carries by itself (``EEPDataField.observable``), e.g. as
     it takes several fields or the device's config, each with the function that computes it. The
-    function receives (raw: dict[str, int], decoded: dict[str, ValueWithContext],
-    config: dict[str, Any]), the message's raw and decoded values and the device's configuration,
-    and returns a ValueWithContext, or None for no value."""
+    function receives the message's raw and decoded values and the device's config, and returns a
+    ValueWithContext, or None for no value."""
 
     observer_factories: list[ObserverFactory] = field(default_factory=list)
     """The factories of the observers, if the entities need others than one pass-through observer

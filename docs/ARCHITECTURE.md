@@ -398,7 +398,8 @@ The two key types are:
 `EEPSpecification` carries five extension points: `telegrams`, `computed_observables`, `observer_factories` (receive path behaviour, only for profiles whose entities need others than pass-through observers), `encoders` (send path encoding), and `entities` (static declaration of physical entities).
 
 The types referenced by `EEPSpecification` that belong conceptually to the semantics layer live in `semantics/` and are re-exported by `eep/profile.py` for convenience:
-- `ObserverFactory`, `ValueFunction`, `InstructionEncoder` (`semantics/types.py`) — type aliases for the functions of a profile: those that create an observer, compute an observable and encode an instruction
+- `ValueFunction`, `InstructionEncoder` (`eep/profile.py`) and `ObserverFactory` (`semantics/types.py`) — type aliases for the functions of a profile: those that compute an observable, encode an instruction and create an observer
+- `RawValues`, `DecodedValues` (`eep/message.py`) and `DeviceConfig` (`semantics/types.py`) — type aliases for what these functions take: the values of a message and the config of a device
 - `DeviceSpec` (`semantics/device_spec.py`) — setup-time description of a device's entities
 - `Entity`, `EntityType` (`semantics/entity.py`) — physical entity declaration and its classification
 
@@ -416,7 +417,7 @@ The semantics layer is the behavioural abstraction between raw EEP bytes and typ
 
 Key semantic types:
 - `entity.py` — `Entity` (physical entity declaration) and `EntityType` (sensor / actuator / combined classification)
-- `types.py` — `ObserverFactory`, `ValueFunction` and `InstructionEncoder` type aliases
+- `types.py` — `ObserverFactory` and `DeviceConfig` type aliases
 - `device_spec.py` — `DeviceSpec` (setup-time snapshot of a device's EEP and entities)
 - `signal.py` — the readings of SIGNAL telegrams: `SIGNAL_ENTITIES` and `signal_reading()` (a `SignalMessage` to an `Observable` and its value)
 

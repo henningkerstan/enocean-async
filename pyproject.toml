@@ -61,6 +61,8 @@ warn_unused_configs = true
 # every function is annotated, so that mypy checks its body
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
+# no dict, Task or Callable without what it contains, as that is a hidden Any
+disallow_any_generics = true
 
 
 [tool.ruff]

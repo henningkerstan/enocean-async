@@ -34,10 +34,10 @@ tariff but 0 and 1.
 
 from ...semantics.observable import Observable
 from ...semantics.observers.pass_through import EntityByField, pass_through_factory
-from ...semantics.types import ObserverFactory, ValueFunction
+from ...semantics.types import DeviceConfig, ObserverFactory
 from ..id import EEP
-from ..message import ValueWithContext
-from ..profile import EEPDataField, Entity, SimpleProfileSpecification
+from ..message import DecodedValues, RawValues, ValueWithContext
+from ..profile import EEPDataField, Entity, SimpleProfileSpecification, ValueFunction
 
 # ---------------------------------------------------------------------------------------------
 # Shared by all four types
@@ -47,7 +47,7 @@ _FURTHER_NUMBERS = range(2, 17)
 """The entity numbers of raw channels or tariffs 1 to 15; raw 0 has the plain entity."""
 
 
-def _compute_mr_scale_max(raw_values: dict[str, int]) -> float:
+def _compute_mr_scale_max(raw_values: RawValues) -> float:
     """Compute MR scale_max based on DIV field value."""
     div_value = raw_values.get("DIV", 0)
     divisors = [1, 10, 100, 1000]
@@ -104,7 +104,9 @@ def _cumulative_value_in(unit: str | None) -> ValueFunction:
     """The cumulative value of a meter, of the channel or tariff the telegram gives."""
 
     def compute(
-        raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
+        raw: RawValues,
+        decoded: DecodedValues,
+        _config: DeviceConfig,
     ) -> ValueWithContext | None:
         if raw.get("DT") != 0:
             return None
@@ -119,7 +121,7 @@ def _cumulative_value_in(unit: str | None) -> ValueFunction:
 
 
 def _energy(
-    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
+    raw: RawValues, decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """The meter reading of an electricity meter, in Wh, of the tariff the telegram gives.
 
@@ -142,7 +144,9 @@ def _current_value_in(unit: str | None) -> ValueFunction:
     """The current value of a meter, of the channel the telegram gives, or of the active tariff."""
 
     def compute(
-        raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
+        raw: RawValues,
+        decoded: DecodedValues,
+        _config: DeviceConfig,
     ) -> ValueWithContext | None:
         if raw.get("DT") != 1:
             return None
@@ -291,7 +295,7 @@ def _eltako_datafields(meanings: dict[int, str], name: str) -> list[EEPDataField
 
 
 def _eltako_energy(
-    raw: dict[str, int], decoded: dict[str, ValueWithContext], config: dict
+    raw: RawValues, decoded: DecodedValues, config: DeviceConfig
 ) -> ValueWithContext | None:
     """The reading of tariff 0 or 1, in Wh."""
     if raw.get("TI") not in _ELTAKO_TARIFFS:
@@ -303,7 +307,7 @@ _power = _current_value_in("W")
 
 
 def _eltako_power(
-    raw: dict[str, int], decoded: dict[str, ValueWithContext], config: dict
+    raw: RawValues, decoded: DecodedValues, config: DeviceConfig
 ) -> ValueWithContext | None:
     """The power in W while tariff 0 or 1 is active."""
     if raw.get("TI") not in _ELTAKO_TARIFFS:
@@ -345,7 +349,7 @@ EEP_A5_12_01_ELTAKO = SimpleProfileSpecification(
 
 
 def _faswz_power(
-    raw: dict[str, int], decoded: dict[str, ValueWithContext], config: dict
+    raw: RawValues, decoded: DecodedValues, config: DeviceConfig
 ) -> ValueWithContext | None:
     """The power in W, negative while the meter delivers."""
     power = _eltako_power(raw, decoded, config)

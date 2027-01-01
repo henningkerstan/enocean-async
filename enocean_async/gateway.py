@@ -50,6 +50,7 @@ from .semantics.observable import Observable
 from .semantics.observation import Observation, ObservationCallback, ObservationSource
 from .semantics.observers.metadata import MetadataObserver
 from .semantics.signal import SIGNAL_ENTITIES, signal_reading
+from .semantics.types import DeviceConfig
 
 MAX_KNOWN_SENDERS = 4096
 """Senders that are not registered devices and are remembered as seen. Any radio telegram can name a new sender, so the number must have a limit; the one seen first is forgotten first."""
@@ -226,19 +227,9 @@ type DeviceEntityAddedCallback = Callable[[DeviceAddress, Entity, Observation], 
 
 
 @dataclass
-class CallbackWithFilter:
-    callback: Callable
+class CallbackWithFilter[T]:
+    callback: Callable[[T], None]
     sender_filter: SenderAddress | None = None
-
-
-@dataclass
-class ERP1CallbackWithFilter(CallbackWithFilter):
-    callback: ERP1Callback
-
-
-@dataclass
-class EEPCallbackWithFilter(CallbackWithFilter):
-    callback: EEPMessageCallback
 
 
 class BaseIDChangeError(Exception):
@@ -306,10 +297,10 @@ class Gateway:
 
         # callbacks
         self.__esp3_receive_callbacks: list[ESP3Callback] = []
-        self.__erp1_receive_callbacks: list[ERP1CallbackWithFilter] = []
+        self.__erp1_receive_callbacks: list[CallbackWithFilter[ERP1Telegram]] = []
         self.__ute_receive_callbacks: list[UTECallback] = []
         self.__signal_receive_callbacks: list[SignalCallback] = []
-        self.__eep_receive_callbacks: list[EEPCallbackWithFilter] = []
+        self.__eep_receive_callbacks: list[CallbackWithFilter[EEPMessage]] = []
         self.__parsing_failed_callbacks: list[ParsingFailedCallback] = []
         self.__response_callbacks: list[ResponseCallback] = []
         self.__new_device_callbacks: list[NewDeviceCallback] = []
@@ -319,7 +310,7 @@ class Gateway:
 
         # send handling
         self.__send_lock: asyncio.Lock = asyncio.Lock()
-        self.__send_future: asyncio.Future | None = None
+        self.__send_future: asyncio.Future[ResponseTelegram | None] | None = None
 
         # the running learning session, if any
         self.__learning_session: LearningSession | None = None
@@ -337,11 +328,11 @@ class Gateway:
         self.__connection_status: str = "disconnected"
 
         # auto-reconnect
-        self.__reconnect_task: asyncio.Task | None = None
+        self.__reconnect_task: asyncio.Task[None] | None = None
         self.__stopped: bool = False
 
         # background tasks (teach-in response sends); tracked for clean cancellation on stop()
-        self.__background_tasks: set[asyncio.Task] = set()
+        self.__background_tasks: set[asyncio.Task[object]] = set()
 
         # own telegrams echoed back and repeated copies relayed by repeaters are dropped
         self.__duplicate_filter = DuplicateFilter()
@@ -389,7 +380,7 @@ class Gateway:
         """Add a callback that will be called for every received ERP1 telegram. If sender_filter is provided, the callback will only be called for telegrams that have a sender address matching the filter.
 
         This is a semi-high-level callback that will be called for every received ERP1 telegram after parsing and basic processing, but before any EEP-specific decoding. This can be useful for handling ERP1 telegrams in a custom way, for example by implementing custom decoding for specific RORGs or by handling telegrams from unknown devices."""
-        self.__erp1_receive_callbacks.append(ERP1CallbackWithFilter(cb, sender_filter))
+        self.__erp1_receive_callbacks.append(CallbackWithFilter(cb, sender_filter))
 
     def add_eep_message_received_callback(
         self, cb: EEPMessageCallback, sender_filter: SenderAddress | None = None
@@ -399,7 +390,7 @@ class Gateway:
         This is a high-level callback that will be called for every received EEP message after parsing, basic processing, and EEP-specific decoding. Prerequisite for this callback to be called for a message are:
         - the sender address of the message is known (by adding it to this gateway as known-device along with its eep), and
         - there is an EEPHandler capable of handling the eep of the sender device."""
-        self.__eep_receive_callbacks.append(EEPCallbackWithFilter(cb, sender_filter))
+        self.__eep_receive_callbacks.append(CallbackWithFilter(cb, sender_filter))
 
     def add_ute_received_callback(self, cb: UTECallback) -> None:
         self.__ute_receive_callbacks.append(cb)
@@ -1166,7 +1157,7 @@ class Gateway:
         device_type: DeviceType,
         sender: SenderAddress | None = None,
         name: str | None = None,
-        config: dict[str, Any] | None = None,
+        config: DeviceConfig | None = None,
         additional_entities: Iterable[str] | None = None,
     ) -> None:
         """Register a device with its DeviceType (EEP + optional manufacturer/model).
@@ -2074,7 +2065,7 @@ class Gateway:
         task = asyncio.get_running_loop().create_task(coro)
         self.__background_tasks.add(task)
 
-        def _on_done(t: asyncio.Task) -> None:
+        def _on_done(t: asyncio.Task[object]) -> None:
             self.__background_tasks.discard(t)
             if not t.cancelled() and t.exception() is not None:
                 self._logger.error(
@@ -2083,17 +2074,19 @@ class Gateway:
 
         task.add_done_callback(_on_done)
 
-    def __emit(self, callbacks: list[Callable], *args: object) -> None:
+    def __emit[*Ts](
+        self, callbacks: Sequence[Callable[[*Ts], None]], *args: *Ts
+    ) -> None:
         """Emit arguments to all registered callbacks of the given type."""
         loop = asyncio.get_running_loop()
         for cb in callbacks:
             loop.call_soon(cb, *args)
 
-    def __emit_with_sender_filter(
+    def __emit_with_sender_filter[T](
         self,
-        callbacks: Sequence[CallbackWithFilter],
+        callbacks: Sequence[CallbackWithFilter[T]],
         sender: SenderAddress | None,
-        obj: object,
+        obj: T,
     ) -> None:
         """Emit an object to all registered callbacks of the given type that have a sender filter matching the sender address."""
         loop = asyncio.get_running_loop()

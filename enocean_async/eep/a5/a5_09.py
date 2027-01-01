@@ -22,23 +22,27 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 """
 
 from ...semantics.observable import Observable
-from ...semantics.types import ValueFunction
+from ...semantics.types import DeviceConfig
 from ..id import EEP
-from ..message import ValueWithContext
-from ..profile import EEPDataField, Entity, SimpleProfileSpecification
+from ..message import DecodedValues, RawValues, ValueWithContext
+from ..profile import EEPDataField, Entity, SimpleProfileSpecification, ValueFunction
 
 _HUM_MAX = 200
 _AVAILABILITY = {0: "Not available", 1: "Available"}
 
 
-def _humidity(raw: dict, decoded: dict, _config: dict) -> ValueWithContext | None:
+def _humidity(
+    raw: RawValues, decoded: DecodedValues, _config: DeviceConfig
+) -> ValueWithContext | None:
     """Give the humidity only if the device has a humidity sensor."""
     if raw.get("HSN") != 1 or raw.get("HUM", _HUM_MAX + 1) > _HUM_MAX:
         return None
     return decoded.get("HUM")
 
 
-def _temperature(raw: dict, decoded: dict, _config: dict) -> ValueWithContext | None:
+def _temperature(
+    raw: RawValues, decoded: DecodedValues, _config: DeviceConfig
+) -> ValueWithContext | None:
     """Give the temperature only if the device has a temperature sensor."""
     if raw.get("TSN") != 1:
         return None
@@ -187,7 +191,11 @@ def _concentration_of(
 ) -> ValueFunction:
     """Give the concentration if the telegram is about this VOC in this unit."""
 
-    def compute(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
+    def compute(
+        raw: RawValues,
+        _decoded: DecodedValues,
+        _config: DeviceConfig,
+    ) -> ValueWithContext | None:
         # A5-09-05 has no unit field: it is always ppb
         if raw.get("VOC_ID") != voc_id or raw.get("UNIT", _PPB) != unit:
             return None

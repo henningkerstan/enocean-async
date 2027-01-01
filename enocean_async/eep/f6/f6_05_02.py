@@ -1,8 +1,9 @@
 """F6-05-02: Smoke detector."""
 
 from ...semantics.observable import Observable
+from ...semantics.types import DeviceConfig
 from ..id import EEP
-from ..message import ValueWithContext
+from ..message import DecodedValues, RawValues, ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
 _ALARM_OFF = 0x00
@@ -11,7 +12,7 @@ _ENERGY_LOW = 0x30
 
 
 def _smoke_detected(
-    raw: dict, _decoded: dict, _config: dict
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """Give the smoke state of an alarm message; an energy message tells nothing about it."""
     status = raw.get("SMO")
@@ -20,7 +21,9 @@ def _smoke_detected(
     return ValueWithContext(name="Smoke", value=status == _ALARM_ON, unit=None)
 
 
-def _battery_low(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
+def _battery_low(
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
+) -> ValueWithContext | None:
     """Give the battery state: low with the energy message, not low with an alarm message.
 
     The profile gives no battery state with the alarm messages; taking them as "not low"

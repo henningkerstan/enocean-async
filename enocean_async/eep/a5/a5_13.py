@@ -7,9 +7,10 @@ identifier in DB0.7...DB0.4 tells them apart. These profiles read the weather st
 
 from ...semantics.observable import Observable
 from ...semantics.observers.pass_through import pass_through_factory
+from ...semantics.types import DeviceConfig
 from ..id import EEP
 from ..manufacturer import Manufacturer
-from ..message import ValueWithContext
+from ..message import DecodedValues, RawValues, ValueWithContext
 from ..profile import (
     EEPDataField,
     EEPSpecification,
@@ -156,7 +157,7 @@ _COMPASS_POINTS = "NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW N".split()
 
 
 def _wind_direction(
-    raw: dict, _decoded: dict, _config: dict
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """Give the compass point of the wind direction in degrees: NNE 22.5° ... NNW 337.5°, N 0°."""
     return ValueWithContext(
@@ -229,7 +230,9 @@ _MM_PER_DROP = 0.6875
 _RAINFALL_ADJUST_MAX = 39  # 3.9 %
 
 
-def _precipitation(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
+def _precipitation(
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
+) -> ValueWithContext | None:
     """Give the rainfall in mm from the drop count and its correction."""
     adjust = raw.get("RFA", _RAINFALL_ADJUST_MAX + 1)
     if adjust > _RAINFALL_ADJUST_MAX:

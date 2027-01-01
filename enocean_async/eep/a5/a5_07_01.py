@@ -18,8 +18,9 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 """
 
 from ...semantics.observable import Observable
+from ...semantics.types import DeviceConfig
 from ..id import EEP
-from ..message import ValueWithContext
+from ..message import DecodedValues, RawValues, ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 from ._supply_voltage import SUPPLY_VOLTAGE_MAX
 
@@ -27,7 +28,7 @@ _PIR_ON = frozenset(range(128, 256))
 
 
 def _voltage_if_supported(
-    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
+    raw: RawValues, decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """Give the supply voltage only if the device supports it and reports no error code."""
     if raw["SVA"] != 1 or raw["SVC"] > SUPPLY_VOLTAGE_MAX:

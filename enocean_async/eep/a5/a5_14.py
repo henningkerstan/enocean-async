@@ -37,15 +37,18 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 """
 
 from ...semantics.observable import Observable
+from ...semantics.types import DeviceConfig
 from ..id import EEP
-from ..message import ValueWithContext
+from ..message import DecodedValues, RawValues, ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification, ValueFunction
 from ._supply_voltage import SUPPLY_VOLTAGE_MAX
 
 _WINDOW_STATES = {0: "closed", 1: "tilted", 3: "open"}
 
 
-def _window_state(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
+def _window_state(
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
+) -> ValueWithContext | None:
     """Derive the window state from the contact field; the reserved value gives none."""
     if raw.get("LRNB") == 0:
         return None  # teach-in telegram, ignore

@@ -21,10 +21,16 @@ from ...semantics.instructions.cover import (
 )
 from ...semantics.observable import Observable
 from ...semantics.observers.cover import cover_factory
-from ...semantics.types import ValueFunction
+from ...semantics.types import DeviceConfig, ObserverFactory
 from ..id import EEP
-from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
-from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
+from ..message import (
+    DecodedValues,
+    EEPMessageType,
+    RawEEPMessage,
+    RawValues,
+    ValueWithContext,
+)
+from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity, ValueFunction
 from ._util import channel_from_entity_id
 
 # ---------------------------------------------------------------------------
@@ -341,7 +347,9 @@ def _percent_of(field_id: str, name: str, *, inverted: bool = False) -> ValueFun
     """
 
     def compute(
-        raw: dict[str, int], _decoded: dict, _config: dict
+        raw: RawValues,
+        _decoded: DecodedValues,
+        _config: DeviceConfig,
     ) -> ValueWithContext | None:
         value = raw.get(field_id)
         if value is None or value > 100:
@@ -400,7 +408,7 @@ def _entities(channels: int, *, supports_set_parameters: bool) -> list[Entity]:
     return result
 
 
-def _factories(channels: int) -> list:
+def _factories(channels: int) -> list[ObserverFactory]:
     if channels == 1:
         return [cover_factory()]
     return [cover_factory(channel=n) for n in range(channels)]

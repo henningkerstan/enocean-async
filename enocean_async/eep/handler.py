@@ -2,6 +2,7 @@ import logging
 from typing import Any
 
 from ..protocol.erp1.telegram import RORG, ERP1Telegram
+from ..semantics.types import DeviceConfig
 from .message import EEPMessage, EEPMessageType, RawEEPMessage, ValueWithContext
 from .profile import EEPDataField, EEPSpecification
 
@@ -14,7 +15,7 @@ class EEPHandler:
         self.__logger = logging.getLogger(__name__)
 
     def decode(
-        self, telegram: ERP1Telegram, config: dict[str, Any] | None = None
+        self, telegram: ERP1Telegram, config: DeviceConfig | None = None
     ) -> EEPMessage:
         """Convert an ERP1Telegram into an EEPMessage."""
 
@@ -80,7 +81,7 @@ class EEPHandler:
         msg: EEPMessage,
         telegram: ERP1Telegram,
         datafields: list[EEPDataField],
-        config: dict[str, Any] | None,
+        config: DeviceConfig | None,
     ) -> None:
         """Decode the given fields of a telegram into the message, with the values of its observables."""
 
@@ -238,7 +239,7 @@ class EEPHandler:
         return erp1
 
     def __call__(
-        self, telegram: ERP1Telegram, config: dict[str, Any] | None = None
+        self, telegram: ERP1Telegram, config: DeviceConfig | None = None
     ) -> EEPMessage:
         """Allow decoder instances to be called like functions."""
         return self.decode(telegram, config)

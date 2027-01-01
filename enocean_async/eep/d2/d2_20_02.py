@@ -3,13 +3,20 @@
 from ...semantics.action import Action
 from ...semantics.instructions.fan import SetFanSpeed
 from ...semantics.observable import Observable
+from ...semantics.types import DeviceConfig
 from ..id import EEP
-from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
+from ..message import (
+    DecodedValues,
+    EEPMessageType,
+    RawEEPMessage,
+    RawValues,
+    ValueWithContext,
+)
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
 
 
 def _fan_speed(
-    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
+    raw: RawValues, decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """Return a numeric fan-speed value (0–100 %) from the fan status telegram.
 

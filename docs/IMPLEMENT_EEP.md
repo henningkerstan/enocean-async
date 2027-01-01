@@ -106,7 +106,7 @@ EEPDataField(
 ```
 
 The `scale_min_fn`, `scale_max_fn`, and `unit_fn` arguments are callables of type
-`Callable[[dict[str, int]], float | None]` and `Callable[[dict[str, int]], str]` respectively.
+`Callable[[RawValues], float]` and `Callable[[RawValues], str]` respectively.
 They receive the current telegram's raw field values and return the appropriate value, enabling
 dynamic scaling (e.g. when a range selector field changes the interpretation of another field).
 For constant scaling the lambdas simply ignore the argument: `lambda _: 40.0`.
@@ -232,9 +232,9 @@ The function that computes it (`ValueFunction`) has the signature:
 
 ```python
 def _temperature(
-    raw: dict[str, int],
-    decoded: dict[str, ValueWithContext],
-    config: dict,
+    raw: RawValues,
+    decoded: DecodedValues,
+    config: DeviceConfig,
 ) -> ValueWithContext | None:
     ...
 ```
@@ -283,7 +283,7 @@ The instruction checks its own ranges when it is created (`_check_whole_number`,
 ```python
 from enocean_async.eep.message import EEPMessageType, RawEEPMessage
 
-def _encode_set_output(instruction: SetOutput, _config: dict) -> RawEEPMessage:
+def _encode_set_output(instruction: SetOutput, _config: DeviceConfig) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=0x01, description=_COMMANDS[0x1].name),
@@ -298,7 +298,7 @@ def _encode_set_output(instruction: SetOutput, _config: dict) -> RawEEPMessage:
 encoders={Action.SET_OUTPUT: _encode_set_output}
 ```
 
-Encoder signature is `(instruction: Instruction, config: dict) -> RawEEPMessage`. The `config` dict contains the device's per-device config (see §10). Use `lambda i, _: _encode_foo(i)` when the encoder doesn't need config.
+Encoder signature is `(instruction: Instruction, config: DeviceConfig) -> RawEEPMessage`. The `config` dict contains the device's per-device config (see §10). Use `lambda i, _: _encode_foo(i)` when the encoder doesn't need config.
 
 ---
 

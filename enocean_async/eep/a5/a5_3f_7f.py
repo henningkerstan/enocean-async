@@ -61,8 +61,15 @@ from ...semantics.action import Action
 from ...semantics.entity import Entity, EntityCategory, NumberRange
 from ...semantics.instructions.cover import CoverClose, CoverOpen, CoverStop
 from ...semantics.observable import Observable
+from ...semantics.types import DeviceConfig
 from ..id import EEP
-from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
+from ..message import (
+    DecodedValues,
+    EEPMessageType,
+    RawEEPMessage,
+    RawValues,
+    ValueWithContext,
+)
 from ..profile import EEPDataField, EEPTelegram, SimpleProfileSpecification
 
 # --- Entities ----------------------------------------------------------------
@@ -98,7 +105,9 @@ _CONFIRMED_STATES = {
 }
 
 
-def _cover_state(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
+def _cover_state(
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
+) -> ValueWithContext | None:
     """Derive the cover state from a confirmation or a status telegram.
 
     RPS confirmation: the movement has started (opening, closing) or an end position
@@ -139,7 +148,7 @@ def _encode_cover_stop(_instruction: CoverStop) -> RawEEPMessage:
     return msg
 
 
-def _encode_cover_open(_instruction: CoverOpen, config: dict) -> RawEEPMessage:
+def _encode_cover_open(_instruction: CoverOpen, config: DeviceConfig) -> RawEEPMessage:
     """Encode an 'open' (up) command with runtime from device config."""
     runtime_s = max(1, min(255, int(config.get("max_travel_time", 60))))
     msg = RawEEPMessage(
@@ -155,7 +164,9 @@ def _encode_cover_open(_instruction: CoverOpen, config: dict) -> RawEEPMessage:
     return msg
 
 
-def _encode_cover_close(_instruction: CoverClose, config: dict) -> RawEEPMessage:
+def _encode_cover_close(
+    _instruction: CoverClose, config: DeviceConfig
+) -> RawEEPMessage:
     """Encode a 'close' (down) command with runtime from device config."""
     runtime_s = max(1, min(255, int(config.get("max_travel_time", 60))))
     msg = RawEEPMessage(

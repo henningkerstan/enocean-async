@@ -2,15 +2,18 @@
 
 from ...semantics.observable import Observable
 from ...semantics.observers.button import PUSH_BUTTON
+from ...semantics.types import DeviceConfig
 from ..id import EEP
-from ..message import ValueWithContext
+from ..message import DecodedValues, RawValues, ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
 # The device classifies the press itself and sends one telegram for it.
 _GESTURES = {1: "clicked", 2: "double_clicked", 3: "held", 4: "released"}
 
 
-def _gesture(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
+def _gesture(
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
+) -> ValueWithContext | None:
     """Give the press as the device classifies it; a reserved value gives none."""
     gesture = _GESTURES.get(raw.get("BA", 0))
     if gesture is None:

@@ -5,10 +5,10 @@ from dataclasses import replace
 from ...protocol.erp1.rorg import RORG
 from ...semantics.observable import Observable
 from ...semantics.observers.pass_through import pass_through_factory
-from ...semantics.types import ObserverFactory
+from ...semantics.types import DeviceConfig, ObserverFactory
 from ..id import EEP
 from ..manufacturer import Manufacturer
-from ..message import ValueWithContext
+from ..message import DecodedValues, RawValues, ValueWithContext
 from ..profile import (
     EEPDataField,
     EEPTelegram,
@@ -443,7 +443,7 @@ def _ob(offset: int) -> EEPDataField:
 
 
 def _occupancy_button(
-    raw: dict[str, int], _decoded: dict[str, ValueWithContext], _config: dict
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """Give the press of the occupancy button of types 18–1E, unless OED disables the button."""
     if raw.get("OED") != 0 or raw.get("OB") != 0:
@@ -543,7 +543,7 @@ def _fan_f() -> EEPDataField:
 
 
 def _fan_stage(
-    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
+    raw: RawValues, decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """Fan stage from the fan speed field; none for a reserved value, or if the fan speed flag (type 1F) says it is absent."""
     if raw.get("FAN_F") == 0:
@@ -559,7 +559,9 @@ def _when(field_id: str, condition_id: str, raw_value: int) -> ValueFunction:
     """A field's value, only while another field (a flag or a mode) has the given raw value."""
 
     def compute(
-        raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
+        raw: RawValues,
+        decoded: DecodedValues,
+        _config: DeviceConfig,
     ) -> ValueWithContext | None:
         if raw.get(condition_id) != raw_value:
             return None
@@ -722,7 +724,7 @@ _NIGHT_SETBACK_OF_CODE: dict[int, int] = {
 
 
 def _night_setback(
-    raw: dict[str, int], _decoded: dict[str, ValueWithContext], _config: dict
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """Night setback in whole kelvin from its code; none for a code the telegram list does not give."""
     code = raw.get("NSB")

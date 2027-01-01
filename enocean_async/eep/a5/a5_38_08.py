@@ -25,12 +25,19 @@ from ...semantics.instructions.cover import (
 from ...semantics.observable import Observable
 from ...semantics.observers.cover import cover_factory
 from ...semantics.observers.pass_through import pass_through_factory
+from ...semantics.types import DeviceConfig
 from ..id import EEP
-from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
+from ..message import (
+    DecodedValues,
+    EEPMessageType,
+    RawEEPMessage,
+    RawValues,
+    ValueWithContext,
+)
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram
 
 
-def _edim_to_value(scaled_pct: float, config: dict) -> ValueWithContext:
+def _edim_to_value(scaled_pct: float, config: DeviceConfig) -> ValueWithContext:
     min_b: float = config.get("min_brightness", 0.0)
     max_b: float = config.get("max_brightness", 100.0)
     span = max_b - min_b
@@ -41,7 +48,9 @@ def _edim_to_value(scaled_pct: float, config: dict) -> ValueWithContext:
     return ValueWithContext(name="Dimming value", value=round(dim_value, 1), unit="%")
 
 
-def _output_value(raw: dict, _decoded: dict, config: dict) -> ValueWithContext | None:
+def _output_value(
+    raw: RawValues, _decoded: DecodedValues, config: DeviceConfig
+) -> ValueWithContext | None:
     """EDIMR=0 (absolute): raw 0–255 → 0–100 %; EDIMR=1 (relative): raw 0–100 → 0–100 %."""
     edim = raw.get("EDIM")
     edimr = raw.get("EDIMR")
@@ -52,7 +61,7 @@ def _output_value(raw: dict, _decoded: dict, config: dict) -> ValueWithContext |
 
 
 def _eltako_output_value(
-    raw: dict, _decoded: dict, config: dict
+    raw: RawValues, _decoded: DecodedValues, config: DeviceConfig
 ) -> ValueWithContext | None:
     """Eltako: EDIM is always 0–100 %; EDIMR is repurposed as lock bit, not a range selector."""
     edim = raw.get("EDIM")
@@ -61,7 +70,9 @@ def _eltako_output_value(
     return _edim_to_value(float(edim), config)
 
 
-def _switch_state(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
+def _switch_state(
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
+) -> ValueWithContext | None:
     """Whether a dimmer is on, from the SW bit of its status; independent of its dimming
     value, which an Eltako dimmer reports also while it is off."""
     sw = raw.get("SW")
@@ -70,7 +81,9 @@ def _switch_state(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext 
     return ValueWithContext(name="Dimmer on/off", value=bool(sw), unit=None)
 
 
-def _daylight(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
+def _daylight(
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
+) -> ValueWithContext | None:
     # the twilight switch is on when it is dark: day is the switch off
     sw = raw.get("SW")
     if sw is None or raw.get("UNL"):
@@ -79,7 +92,7 @@ def _daylight(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | No
 
 
 def _eltako_dimmer_output(
-    raw: dict, _decoded: dict, _config: dict
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     edim = raw.get("EDIM")
     if edim is None or edim > 100:
@@ -100,7 +113,7 @@ def _encode_central_switch(instruction: CentralSwitch) -> RawEEPMessage:
     return msg
 
 
-def _encode_central_dim(instruction: CentralDim, config: dict) -> RawEEPMessage:
+def _encode_central_dim(instruction: CentralDim, config: DeviceConfig) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=2, description="Dimming"),
@@ -150,7 +163,9 @@ def _encode_central_dim(instruction: CentralDim, config: dict) -> RawEEPMessage:
     return msg
 
 
-def _encode_eltako_central_dim(instruction: CentralDim, config: dict) -> RawEEPMessage:
+def _encode_eltako_central_dim(
+    instruction: CentralDim, config: DeviceConfig
+) -> RawEEPMessage:
     # Eltako FUD protocol (ORG=0x07 heritage):
     #   EDIM always 0–100 % (no absolute 0–255 range)
     #   EDIMR = DB0_Bit2 = "lock" flag — always 0 (unlocked)
@@ -238,7 +253,7 @@ def _encode_cover_close(_instruction: CoverClose) -> RawEEPMessage:
     return msg
 
 
-def _angle_range(config: dict) -> tuple[float, float] | None:
+def _angle_range(config: DeviceConfig) -> tuple[float, float] | None:
     """The slat angles (°) at ``Observable.ANGLE`` 0 % and 100 %, from the config entities
     ``start_angle`` and ``end_angle``; ``None`` if they are equal, so that there is no scale."""
     start = float(config.get("start_angle", 0.0))
@@ -247,7 +262,7 @@ def _angle_range(config: dict) -> tuple[float, float] | None:
 
 
 def _encode_set_cover_position(
-    instruction: CoverSetPositionAndAngle, config: dict
+    instruction: CoverSetPositionAndAngle, config: DeviceConfig
 ) -> RawEEPMessage:
     """Encode FUNC=4 (drive to position with angle).
 
@@ -284,7 +299,7 @@ def _encode_set_cover_position(
 
 
 def _cover_position(
-    raw: dict, _decoded: dict, _config: dict
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """Extract position from incoming CMD=7 status (FUNC=0, PAF=1).
 
@@ -299,7 +314,9 @@ def _cover_position(
     return ValueWithContext(name="Position", value=float(100 - p1), unit="%")
 
 
-def _cover_angle(raw: dict, _decoded: dict, config: dict) -> ValueWithContext | None:
+def _cover_angle(
+    raw: RawValues, _decoded: DecodedValues, config: DeviceConfig
+) -> ValueWithContext | None:
     """Extract angle from incoming CMD=7 status (FUNC=0, PAF=1).
 
     P2 bit 7 is the sign, bits 6–0 the angle in 2° steps, −180° to 180°. It is scaled linearly

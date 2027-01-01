@@ -1,14 +1,15 @@
 """A5-06-XX: Light sensors."""
 
 from ...semantics.observable import Observable
+from ...semantics.types import DeviceConfig
 from ..id import EEP
 from ..manufacturer import Manufacturer
-from ..message import ValueWithContext
+from ..message import DecodedValues, RawValues, ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
 
 def _illumination(
-    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
+    raw: RawValues, decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """Select the illumination value for standard A5-06 variants using the RS range-select field."""
     rs = raw.get("RS")
@@ -21,7 +22,7 @@ def _illumination(
 
 
 def _eltako_illumination(
-    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
+    raw: RawValues, decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     """Select the illumination value for the Eltako A5-06-01 variant.
 

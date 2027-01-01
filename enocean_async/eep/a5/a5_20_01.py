@@ -22,6 +22,7 @@ from ...semantics.instructions.valve import (
     SetValveSetpoint,
 )
 from ...semantics.observable import Observable
+from ...semantics.types import DeviceConfig
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
@@ -158,7 +159,7 @@ _COMMAND_FIELDS = [
 
 # the instructions check their values (position 0–100 %, temperatures 0–40 °C, the flags)
 def _encode_set_valve_position(
-    instruction: SetValvePosition, _config: dict
+    instruction: SetValvePosition, _config: DeviceConfig
 ) -> RawEEPMessage:
     # set point selection 0: the value in DB3 is a valve position
     return _command(
@@ -167,7 +168,7 @@ def _encode_set_valve_position(
 
 
 def _encode_set_valve_setpoint(
-    instruction: SetValveSetpoint, _config: dict
+    instruction: SetValveSetpoint, _config: DeviceConfig
 ) -> RawEEPMessage:
     # set point selection 1: DB3 is a set point; DB2 the room temperature, inverted
     return _command(
@@ -178,7 +179,7 @@ def _encode_set_valve_setpoint(
 
 
 def _encode_set_valve_service(
-    instruction: SetValveService, _config: dict
+    instruction: SetValveService, _config: DeviceConfig
 ) -> RawEEPMessage:
     bits = {
         "RCU": 1,

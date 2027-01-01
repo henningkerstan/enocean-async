@@ -17,10 +17,16 @@ from ...semantics.instructions.switch import (
 )
 from ...semantics.observable import Observable
 from ...semantics.observers.pass_through import EntityByField, pass_through_factory
-from ...semantics.types import ObserverFactory, ValueFunction
+from ...semantics.types import DeviceConfig, ObserverFactory
 from ..id import EEP
-from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
-from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
+from ..message import (
+    DecodedValues,
+    EEPMessageType,
+    RawEEPMessage,
+    RawValues,
+    ValueWithContext,
+)
+from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity, ValueFunction
 from ._util import channel_from_entity_id
 
 # ---------------------------------------------------------------------------
@@ -595,7 +601,7 @@ _POWER_FACTOR: dict[int, float] = {0x03: 1.0, 0x04: 1000.0}  # W, kW
 
 
 def _switch_state(
-    raw: dict[str, int], _decoded: dict, _config: dict
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     ov = raw.get("OV")
     # 101–126 are not used, 127 is "not valid"
@@ -605,7 +611,7 @@ def _switch_state(
 
 
 def _output_value(
-    raw: dict[str, int], _decoded: dict, _config: dict
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     ov = raw.get("OV")
     if ov is None or ov > 100:
@@ -614,7 +620,7 @@ def _output_value(
 
 
 def _energy(
-    raw: dict[str, int], _decoded: dict, _config: dict
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     mv = raw.get("MV")
     un = raw.get("UN")
@@ -624,7 +630,7 @@ def _energy(
 
 
 def _power(
-    raw: dict[str, int], _decoded: dict, _config: dict
+    raw: RawValues, _decoded: DecodedValues, _config: DeviceConfig
 ) -> ValueWithContext | None:
     mv = raw.get("MV")
     un = raw.get("UN")
@@ -722,7 +728,9 @@ def _ch_factory(
     )
 
 
-def _factories(*, dimming: bool, metering: bool, pilot_wire: bool) -> list:
+def _factories(
+    *, dimming: bool, metering: bool, pilot_wire: bool
+) -> list[ObserverFactory]:
     # CMD 0x4 carries an I/O channel field; 0x1E = "not applicable" (single-channel).
     output = (
         _ch_factory(Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, suffix="light")
