@@ -2,7 +2,7 @@
 
 import pytest
 
-from enocean_async import EEP, EURID, Observable
+from enocean_async import EEP, EURID, Action, CoverSetPositionAndAngle, Observable
 from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
@@ -148,8 +148,8 @@ def test_blind_status_with_position_and_angle():
     values = blind_status(40, 45)
 
     # P1 counts 0 = open, Observable.POSITION 100 = open
-    assert values[Observable.POSITION] == 60.0
-    assert values[Observable.ANGLE] == 100.0
+    assert values[Observable.POSITION] == 60
+    assert values[Observable.ANGLE] == 100
 
 
 @pytest.mark.parametrize("p1", [101, 255])
@@ -170,7 +170,7 @@ def test_blind_status_with_an_angle_outside_0_to_90_degrees_gives_no_angle(p2: i
     values = blind_status(40, p2)
 
     assert Observable.ANGLE not in values
-    assert values[Observable.POSITION] == 60.0
+    assert values[Observable.POSITION] == 60
 
 
 NEGATIVE = 0x80  # P2 bit 7: the sign of the angle; bits 6...0: the angle in 2° steps
@@ -180,28 +180,47 @@ NEGATIVE = 0x80  # P2 bit 7: the sign of the angle; bits 6...0: the angle in 2°
     ("start", "end", "p2", "angle"),
     [
         # a slat range from -90° (0 %) to 90° (100 %)
-        pytest.param(-90, 90, NEGATIVE | 45, 0.0, id="-90 of -90...90"),
-        pytest.param(-90, 90, 0, 50.0, id="0 of -90...90"),
-        pytest.param(-90, 90, 45, 100.0, id="90 of -90...90"),
+        pytest.param(-90, 90, NEGATIVE | 45, 0, id="-90 of -90...90"),
+        pytest.param(-90, 90, 0, 50, id="0 of -90...90"),
+        pytest.param(-90, 90, 45, 100, id="90 of -90...90"),
         pytest.param(-90, 90, NEGATIVE | 46, None, id="-92 outside -90...90"),
         # the other way round: 90° at 0 %
-        pytest.param(90, -90, 45, 0.0, id="90 of 90...-90"),
-        pytest.param(90, -90, NEGATIVE | 45, 100.0, id="-90 of 90...-90"),
+        pytest.param(90, -90, 45, 0, id="90 of 90...-90"),
+        pytest.param(90, -90, NEGATIVE | 45, 100, id="-90 of 90...-90"),
         # the whole range of the profile
-        pytest.param(-180, 180, 90, 100.0, id="180 of -180...180"),
-        pytest.param(-180, 180, NEGATIVE | 90, 0.0, id="-180 of -180...180"),
+        pytest.param(-180, 180, 90, 100, id="180 of -180...180"),
+        pytest.param(-180, 180, NEGATIVE | 90, 0, id="-180 of -180...180"),
         pytest.param(-180, 180, 91, None, id="182 beyond the profile"),
         # no scale
         pytest.param(30, 30, 15, None, id="start and end equal"),
     ],
 )
 def test_blind_status_angle_in_the_configured_range(
-    start: int, end: int, p2: int, angle: float | None
+    start: int, end: int, p2: int, angle: int | None
 ):
     values = blind_status(40, p2, config={"start_angle": start, "end_angle": end})
 
     assert values.get(Observable.ANGLE) == angle
-    assert values[Observable.POSITION] == 60.0
+    assert values[Observable.POSITION] == 60
+
+
+@pytest.mark.parametrize(("start", "end"), [(0, 90), (-90, 90), (90, -90)])
+def test_blind_status_angle_in_whole_percent_keeps_every_step(start: int, end: int):
+    """An angle sent back as it was reported is the same 2° step again."""
+    config = {"start_angle": start, "end_angle": end}
+    encode = EEP_SPECIFICATIONS[EEP("A5-38-08")].encoders[
+        Action.COVER_SET_POSITION_AND_ANGLE
+    ]
+    for degrees in range(min(start, end), max(start, end) + 1, 2):
+        p2 = abs(degrees) // 2 | (NEGATIVE if degrees < 0 else 0)
+        values = blind_status(40, p2, config=config)
+
+        assert isinstance(values[Observable.POSITION], int)
+        assert isinstance(values[Observable.ANGLE], int)
+        instruction = CoverSetPositionAndAngle(
+            position=values[Observable.POSITION], angle=values[Observable.ANGLE]
+        )
+        assert encode(instruction, config).raw["P2"] == p2
 
 
 @pytest.mark.parametrize(

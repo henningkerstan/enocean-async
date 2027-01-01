@@ -54,7 +54,7 @@ class CoverObserver(Observer):
     """0-indexed CHN this observer is scoped to (D2-05-01, 4 channels). ``None`` (default)
     means a single-channel device: no CHN filtering, entity id is ``"cover"``."""
 
-    _previous_position: float | None = field(default=None, init=False, repr=False)
+    _previous_position: int | None = field(default=None, init=False, repr=False)
     """Track previous position to derive cover state from movement."""
 
     _watchdog_handle: asyncio.TimerHandle | None = field(
@@ -107,8 +107,8 @@ class CoverObserver(Observer):
         position = message.values.get(Observable.POSITION)
         angle = message.values.get(Observable.ANGLE)
 
-        pos_value: float | None = position.value if position else None
-        ang_value: float | None = angle.value if angle else None
+        pos_value: int | None = position.value if position else None
+        ang_value: int | None = angle.value if angle else None
 
         values: dict[Observable, Any] = {}
 
@@ -265,7 +265,7 @@ class CoverObserver(Observer):
         self._answer_end = None
 
     @staticmethod
-    def _state_at_rest(position: float | None) -> str:
+    def _state_at_rest(position: int | None) -> str:
         """State of a cover that does not move (100 = open, 0 = closed)."""
         if position == 100:
             return "open"
@@ -273,14 +273,14 @@ class CoverObserver(Observer):
             return "closed"
         return "stopped"
 
-    def _derive_cover_state(self, current_pos: float) -> str | None:
+    def _derive_cover_state(self, current_pos: int) -> str | None:
         """Derive cover state from the current position, the last instruction and the previous position."""
         is_answer = self._is_answer()
         if is_answer and isinstance(self._instruction, CoverStop):
             return self._state_at_rest(current_pos)
 
         if self._target is not None:
-            if round(current_pos) == self._target:
+            if current_pos == self._target:
                 # The movement is over: what comes next is no answer any more
                 self._answer_end = None
                 return self._state_at_rest(current_pos)
@@ -294,7 +294,7 @@ class CoverObserver(Observer):
                 self._target = None  # moved by another controller, e.g. a wall switch
         return state
 
-    def _derive_state_from_positions(self, current_pos: float) -> str | None:
+    def _derive_state_from_positions(self, current_pos: int) -> str | None:
         """Derive cover state from current position and previous position (100 = open, 0 = closed)."""
 
         if current_pos == 100:

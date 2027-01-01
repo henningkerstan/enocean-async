@@ -20,6 +20,7 @@
   - `Observer.device_address` is now `device`, as in `Observation`.
   - `F6_02_01_02_ButtonObserver` and `f6_button_factory()` are now `RockerObserver` and `rocker_factory()`, and `F6_01_01_ButtonObserver` and `f6_01_01_button_factory()` are `PushButtonObserver` and `push_button_factory()`.
   - `MetaDataObserver` is now `MetadataObserver`.
+- **The position and angle of a cover are whole percents for every profile**, as in the telegrams, in `CoverSetPositionAndAngle` and in Home Assistant. A5-38-08 reported the position as a `float` (`60.0`, now `60`) and the angle with one decimal place (`2.2`, now `2`); with a slat range of up to 180°, each 2° step of the telegram still has a value of its own. D2-05 is unchanged.
 - **Two names in `Gateway` fit the others**:
   - `start_learning(sender_id=...)` is now `start_learning(sender=...)`, as the parameter is called everywhere else.
   - `add_esp3_send_callback()` is now `add_esp3_sent_callback()`: it reports the packets that were sent, as `add_esp3_received_callback()` those received.

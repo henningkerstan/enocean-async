@@ -311,7 +311,7 @@ def _cover_position(
     p1 = raw.get("P1")
     if p1 is None or p1 > 100:
         return None
-    return ValueWithContext(name="Position", value=float(100 - p1), unit="%")
+    return ValueWithContext(name="Position", value=100 - p1, unit="%")
 
 
 def _cover_angle(
@@ -320,7 +320,7 @@ def _cover_angle(
     """Extract angle from incoming CMD=7 status (FUNC=0, PAF=1).
 
     P2 bit 7 is the sign, bits 6–0 the angle in 2° steps, −180° to 180°. It is scaled linearly
-    to 0–100 %, from ``start_angle`` (0 %) to ``end_angle`` (100 %), by default 0° to 90°. An
+    to whole percents, from ``start_angle`` (0 %) to ``end_angle`` (100 %), by default 0° to 90°. An
     angle outside that range, one beyond 180°, or equal ``start_angle`` and ``end_angle`` give
     no value.
     """
@@ -335,7 +335,7 @@ def _cover_angle(
     angle_pct = (degrees - start) * 100.0 / (end - start)
     if not 0.0 <= angle_pct <= 100.0:
         return None
-    return ValueWithContext(name="Angle", value=round(angle_pct, 1), unit="%")
+    return ValueWithContext(name="Angle", value=round(angle_pct), unit="%")
 
 
 _LEARN_TELEGRAM_ENTITY = Entity(

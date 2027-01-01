@@ -87,10 +87,10 @@ class Observable(str, Enum):
 
     # Cover / blind control
     POSITION = ("position", "%", _S)
-    """Position of a cover, 0 = closed, 100 = fully open, as Home Assistant counts (the profiles
+    """Position of a cover in whole percent, 0 = closed, 100 = fully open, as Home Assistant counts (the profiles
     count the other way round, and the profiles convert)."""
     ANGLE = ("angle", "%", _S)
-    """Slat angle of a cover, 0 to 100 %, as the device counts it: the profiles do not say which
+    """Slat angle of a cover in whole percent, 0 to 100, as the device counts it: the profiles do not say which
     end is open."""
     COVER_STATE = (
         "cover_state",
