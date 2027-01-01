@@ -4,11 +4,11 @@
 
 ### Breaking changes
 - **One word for each thing in the send direction**: an entity offers `actions`, and an `Instruction` asks for one of them, as it reports `observables` in an `Observation`. "Command" is now used only for what the protocols call a command. The old names are gone; what they do is unchanged:
-  - `Instructable` is now `Action`, and the module `semantics/instructable.py` is `semantics/action.py`. Its members and their values are unchanged, and so are `Entity.actions` and `Instruction.action`.
+  - `Instructable` is now `Action`, and the module `semantics/instructable.py` is `semantics/action.py`. `Entity.actions` and `Instruction.action` are unchanged. Some members have other names and values, see the entries on instructions below.
   - `Gateway.send_command(destination, command, sender)` is now `send_instruction(destination, instruction, sender)`.
   - `Gateway.gateway_command(command)` is now `send_gateway_instruction(instruction)`.
   - `Instruction.entity_id` is now `Instruction.entity`, as in `Observation`: `OpenCover(entity="cover")` is answered with an observation whose `entity` is `"cover"`.
-- **`entity` names an entity by its ID everywhere**, as `device` names a device by its address; `entity_id` is no longer used in the API, also as it means something else in Home Assistant. The IDs themselves are unchanged:
+- **`entity` names an entity by its ID everywhere**, as `device` names a device by its address; `entity_id` is no longer used in the API, also as it means something else in Home Assistant. This does not change the IDs themselves; those of D2-01 do change, see below:
   - `Gateway.set_device_config(address, entity_id, value)` is now `set_device_config(address, entity, value)`, and `set_gateway_config(key, value)` is `set_gateway_config(entity, value)`. Calls without parameter names need no change.
   - `pass_through_factory()` and `PassThroughObserver` take `entity` instead of `entity_id`, and `value_field`, the field whose value is emitted, instead of `field_id`. This and the next point matter only to code that defines profiles.
 - **`pass_through_factory()` takes one parameter for the entity**: `entity` is its ID or, if a field of the telegram such as a channel or tariff determines it, an `EntityByField` with the entity for each raw value of the field, e.g. `EntityByField("TI", {0: "energy", 1: "tariff2_energy"})`. It replaces `entity_id_field`, `entity_id_prefix`, `entity_id_offset`, `entity_id_suffix`, `entity_id_names` and `entity_id_not_applicable`, which described the same. A value that is not listed gives no observation. `value_field` with several observables raises a `ValueError`, as only the first would be reported.
