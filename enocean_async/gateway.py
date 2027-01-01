@@ -168,7 +168,7 @@ class _KeptInstruction:
     another."""
 
 
-def _config_value_error(entity: Entity, value: Any) -> str | None:
+def _config_value_error(entity: Entity, value: object) -> str | None:
     """Why a value is not valid for a config entity; ``None`` if it is valid."""
     spec = entity.config_spec
     if isinstance(spec, NumberRange):
@@ -1331,7 +1331,7 @@ class Gateway:
         return self.__devices[device.address]
 
     def set_device_config(
-        self, address: DeviceAddress, entity: str, value: Any
+        self, address: DeviceAddress, entity: str, value: str | float
     ) -> None:
         """Update a single per-device config value (e.g. ``"min_brightness"``, ``"max_brightness"``).
 
@@ -1363,7 +1363,7 @@ class Gateway:
         error = _config_value_error(config_entity, value)
         if error is not None:
             raise ValueError(f"Device {address}: {error}")
-        if entity == "sender_slot":
+        if entity == "sender_slot" and isinstance(value, str):
             new_sender = self.__resolve_sender_slot(value)
             if new_sender is not None and new_sender != self.base_id:
                 for other in self.__devices.values():

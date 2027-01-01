@@ -52,6 +52,8 @@ class Observation:
     values: dict[Observable, Any]
     """Observable values reported by this observation, keyed by ``Observable``.
 
+    The type of a value follows from ``Observable.kind``: ``bool`` for ``BINARY``, ``str`` for
+    ``ENUM`` (one of ``Observable.possible_values``) and ``int`` or ``float`` for ``SCALAR``.
     Only observables present in the triggering event are included.
     """
 
