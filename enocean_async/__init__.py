@@ -10,7 +10,12 @@ from .device import Device
 from .eep import DEVICE_TYPES, EEP_SPECIFICATIONS, DeviceType
 from .eep.id import EEP
 from .eep.manufacturer import Manufacturer
-from .gateway import DeviceEntityAddedCallback, DeviceTaughtInCallback, Gateway
+from .gateway import (
+    DeviceEntityAddedCallback,
+    DeviceTaughtInCallback,
+    Gateway,
+    SenderOption,
+)
 from .protocol.detection import detect_serial_protocol
 from .protocol.erp1.gateway_teach_in import GatewayTeachInResult
 from .protocol.serial_protocol import SerialProtocol
@@ -62,6 +67,7 @@ __all__ = [
     "DeviceTaughtInCallback",
     "DeviceEntityAddedCallback",
     "GatewayTeachInResult",
+    "SenderOption",
     "SerialProtocol",
     "detect_serial_protocol",
     # Addresses

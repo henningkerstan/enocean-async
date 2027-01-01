@@ -3,7 +3,7 @@ from collections.abc import Coroutine, Iterable, Sequence
 from dataclasses import dataclass, replace
 import logging
 import time
-from typing import Any, Callable, cast
+from typing import Any, Callable, NamedTuple, cast
 
 import serialx
 
@@ -209,6 +209,19 @@ def _sender_to_slot_string(
     if offset in _base_id_offsets(base_id):
         return str(offset)
     return "auto"
+
+
+class SenderOption(NamedTuple):
+    """A choice for the ``learning_sender`` config entity, see ``Gateway.learning_sender_options()``."""
+
+    value: str
+    """The value to set: ``"auto"``, ``"0"``–``"127"`` or ``"eurid"``."""
+
+    address: SenderAddress | None
+    """The sender address of that slot, ``None`` for ``"auto"``."""
+
+    devices: list[DeviceAddress]
+    """The devices that use the slot, empty if it is free."""
 
 
 # callback types
@@ -1638,26 +1651,16 @@ class Gateway:
 
     def learning_sender_options(
         self, for_device: DeviceAddress | None = None
-    ) -> list[tuple[str, SenderAddress | None, list[DeviceAddress]]]:
-        """Return sender slot options for the ``learning_sender`` config entity.
-
-        Each entry is ``(value, address, devices)`` where:
-
-        - ``value`` — slot key: ``"auto"``, ``"0"``–``"127"``, or ``"eurid"``
-        - ``address`` — resolved :class:`BaseAddress` or :class:`EURID` for that
-          slot, or ``None`` for ``"auto"``
-        - ``devices`` — list of :class:`EURID` for devices currently using that
-          sender slot; empty list if unoccupied
+    ) -> list[SenderOption]:
+        """Return the sender options for the ``learning_sender`` config entity.
 
         Slots occupied by other devices are excluded — only free slots and the slot
         already assigned to ``for_device`` (if provided) are included.
 
-        Returns ``[("auto", None, [])]`` before ``start()`` (base ID not yet known).
+        Returns only ``"auto"`` before ``start()`` (base ID not yet known).
         A module which does not report its EURID (ESP2) has no ``"eurid"`` slot.
         """
-        result: list[tuple[str, SenderAddress | None, list[DeviceAddress]]] = [
-            ("auto", None, [])
-        ]
+        result = [SenderOption("auto", None, [])]
 
         # Slot 0 (BaseID+0) is for destination-addressed devices only;
         # omit it when for_device is a known sender-addressed device.
@@ -1676,7 +1679,7 @@ class Gateway:
                 continue
             # for_device=None: show all slots; otherwise only free + own slot
             if for_device is None or not devices or for_device in devices:
-                result.append((value, sender, devices))
+                result.append(SenderOption(value, sender, devices))
         return result
 
     def remove_device(self, address: DeviceAddress) -> None:

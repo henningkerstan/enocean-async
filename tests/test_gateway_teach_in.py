@@ -743,7 +743,10 @@ async def test_learning_toggle_before_start_raises(module):
 
 
 def test_learning_sender_options_before_start_offer_auto_only():
-    assert Gateway("/dev/null").learning_sender_options() == [("auto", None, [])]
+    (option,) = Gateway("/dev/null").learning_sender_options()
+
+    assert option == ("auto", None, [])
+    assert (option.value, option.address, option.devices) == option
 
 
 async def test_learning_sender_options_name_the_devices_on_a_slot(learning_gateway):
