@@ -38,11 +38,11 @@ def problems(spec: EEPSpecification) -> list[str]:
     entities = {e.id: e for e in (*spec.entities, *spec.optional_entities)}
     telegrams = [*spec.telegrams.values(), *spec.other_rorg_telegrams.values()]
     fields = {f.id: f for t in telegrams for f in t.datafields}
-    # EEPMessage.values has an observable if a resolver or just one field of the telegram gives it
+    # EEPMessage.values has an observable if it is computed or just one field of the telegram gives it
     fields_per_telegram = [
         Counter(f.observable for f in t.datafields if f.observable) for t in telegrams
     ]
-    given = set(spec.semantic_resolvers) | {
+    given = set(spec.computed_observables) | {
         o for counter in fields_per_telegram for o in counter
     }
     ambiguous = {
@@ -143,7 +143,7 @@ def replace_observers(spec: EEPSpecification, observers: list) -> EEPSpecificati
         name=spec.name,
         telegrams=spec.telegrams,
         other_rorg_telegrams=spec.other_rorg_telegrams,
-        semantic_resolvers=spec.semantic_resolvers,
+        computed_observables=spec.computed_observables,
         entities=spec.entities,
         optional_entities=spec.optional_entities,
         observers=observers,

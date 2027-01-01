@@ -8,7 +8,7 @@ from ..semantics.entity import Entity  # noqa: F401  (re-exported for EEP files)
 from ..semantics.observable import Observable
 from ..semantics.observer_factory import ObserverFactory  # noqa: F401  (re-exported)
 from ..semantics.observers.pass_through import pass_through_factory
-from ..semantics.types import InstructionEncoder, SemanticResolver  # noqa: F401  (re-exported)
+from ..semantics.types import InstructionEncoder, ValueFunction  # noqa: F401  (re-exported)
 from .id import EEP
 
 _logger = logging.getLogger(__name__)
@@ -167,11 +167,12 @@ class EEPSpecification:
     Without a command field (``cmd_size`` 0) a telegram is always decoded with key 0; a further key
     can then hold a layout that is only sent, e.g. the command of A5-20-01 (key 1)."""
 
-    semantic_resolvers: dict[Observable, SemanticResolver] = field(default_factory=dict)
-    """Dict mapping Observable → resolver function. Each resolver receives (raw: dict[str, int],
-    decoded: dict[str, ValueWithContext], config: dict[str, Any]), the message's raw and decoded
-    values and the device's configuration, and returns a ValueWithContext (or None) for that
-    Observable."""
+    computed_observables: dict[Observable, ValueFunction] = field(default_factory=dict)
+    """The observables whose value no field carries by itself (``EEPDataField.observable``), e.g. as
+    it takes several fields or the device's config, each with the function that computes it. The
+    function receives (raw: dict[str, int], decoded: dict[str, ValueWithContext],
+    config: dict[str, Any]), the message's raw and decoded values and the device's configuration,
+    and returns a ValueWithContext, or None for no value."""
 
     observers: list[ObserverFactory] = field(default_factory=list)
     """The factories of the observers, if the entities need others than one pass-through observer
@@ -218,8 +219,8 @@ class EEPSpecification:
     Some devices confirm what they do with a telegram of another radio type than the one their
     profile is named after: e.g. the Eltako FSB61 (a 4BS profile) reports the start of a movement
     and an end position with an RPS telegram. The fields of such a telegram are decoded like any
-    other and passed to the semantic resolvers; a telegram with a RORG that is neither the EEP's
-    own nor listed here is decoded as before."""
+    other and passed to the functions of ``computed_observables``; a telegram with a RORG that is
+    neither the EEP's own nor listed here is decoded as before."""
 
     listens_only_after_sending: bool = False
     """If True, the device listens only right after it has sent a telegram, as a battery powered
@@ -249,7 +250,7 @@ class SimpleProfileSpecification(EEPSpecification):
         eep: EEP,
         name: str,
         datafields: list[EEPDataField],
-        semantic_resolvers: dict[Observable, SemanticResolver] | None = None,
+        computed_observables: dict[Observable, ValueFunction] | None = None,
         observers: list[ObserverFactory] | None = None,
         encoders: dict[Action, InstructionEncoder] | None = None,
         entities: list[Entity] | None = None,
@@ -266,7 +267,7 @@ class SimpleProfileSpecification(EEPSpecification):
             eep: Unique identifier for the EEP.
             name: Human-readable name/description.
             datafields: List of data fields in the unique telegram that is defined for this EEP.
-            semantic_resolvers: Optional dict of Observable → resolver for multi-field combinations.
+            computed_observables: See EEPSpecification.computed_observables.
             observers: See EEPSpecification.observers.
             encoders: Optional dict of Action → encoder callables.
             entities: Optional list of Entity declarations for this EEP.
@@ -284,7 +285,7 @@ class SimpleProfileSpecification(EEPSpecification):
             cmd_size=0,
             cmd_offset=None,
             telegrams={0: EEPTelegram(name=None, datafields=datafields)},
-            semantic_resolvers=semantic_resolvers or {},
+            computed_observables=computed_observables or {},
             observers=observers or [],
             encoders=encoders or {},
             entities=entities or [],

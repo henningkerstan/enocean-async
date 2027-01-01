@@ -142,13 +142,13 @@ async def test_pass_through_observer_reads_its_field(
         assert observations[0].values[Observable.TEMPERATURE] == pytest.approx(value)
 
 
-def test_a_field_of_the_telegram_takes_precedence_over_a_resolver():
-    """values and field_values agree: the resolver of an observable that a field carries is skipped."""
+def test_a_field_of_the_telegram_takes_precedence_over_a_computed_observable():
+    """values and field_values agree: an observable that a field carries is not computed."""
     spec = SimpleProfileSpecification(
         eep=EEP("A5-02-05"),
         name="test",
         datafields=[temperature("T1", 0)],
-        semantic_resolvers={
+        computed_observables={
             Observable.TEMPERATURE: lambda _raw, _decoded, _config: ValueWithContext(
                 name="resolved", value=99.0, unit="°C"
             ),

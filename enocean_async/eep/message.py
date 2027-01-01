@@ -18,7 +18,7 @@ class ValueWithContext(NamedTuple):
     name: str = ""
     """A human-readable name for the value (e.g. 'Temperature', 'Occupancy').
 
-    Populated from ``EEPDataField.name`` during decode, or set explicitly by semantic resolvers.
+    Populated from ``EEPDataField.name`` during decode, or set by the function of a computed observable.
     Empty string if not populated.
     """
 
@@ -86,7 +86,7 @@ class EEPMessage(RawEEPMessage):
     """The values of the observables, keyed by ``Observable``.
 
     Populated from ``decoded`` via ``EEPDataField.observable`` annotations and
-    semantic resolvers. These are the values that observers and integrations consume.
+    ``EEPSpecification.computed_observables``. These are the values that observers and integrations consume.
     """
 
     field_values: dict[str, ValueWithContext] = field(default_factory=dict)

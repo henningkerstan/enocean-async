@@ -10,7 +10,9 @@ _ALARM_ON = 0x10
 _ENERGY_LOW = 0x30
 
 
-def _resolve_smoke(raw: dict, _scaled: dict, _config: dict) -> ValueWithContext | None:
+def _smoke_detected(
+    raw: dict, _decoded: dict, _config: dict
+) -> ValueWithContext | None:
     """Give the smoke state of an alarm message; an energy message tells nothing about it."""
     status = raw.get("SMO")
     if status not in (_ALARM_OFF, _ALARM_ON):
@@ -18,9 +20,7 @@ def _resolve_smoke(raw: dict, _scaled: dict, _config: dict) -> ValueWithContext 
     return ValueWithContext(name="Smoke", value=status == _ALARM_ON, unit=None)
 
 
-def _resolve_battery_low(
-    raw: dict, _scaled: dict, _config: dict
-) -> ValueWithContext | None:
+def _battery_low(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
     """Give the battery state: low with the energy message, not low with an alarm message.
 
     The profile gives no battery state with the alarm messages; taking them as "not low"
@@ -50,9 +50,9 @@ EEP_F6_05_02 = SimpleProfileSpecification(
             },
         ),
     ],
-    semantic_resolvers={
-        Observable.SMOKE_DETECTED: _resolve_smoke,
-        Observable.BATTERY_LOW: _resolve_battery_low,
+    computed_observables={
+        Observable.SMOKE_DETECTED: _smoke_detected,
+        Observable.BATTERY_LOW: _battery_low,
     },
     entities=[
         Entity.for_observable(Observable.SMOKE_DETECTED),

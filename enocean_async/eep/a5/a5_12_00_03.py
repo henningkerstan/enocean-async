@@ -35,7 +35,7 @@ tariff but 0 and 1.
 from ...semantics.observable import Observable
 from ...semantics.observer_factory import ObserverFactory
 from ...semantics.observers.pass_through import EntityByField, pass_through_factory
-from ...semantics.types import SemanticResolver
+from ...semantics.types import ValueFunction
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
@@ -101,26 +101,26 @@ def _datafields(number_id: str, number_name: str) -> list[EEPDataField]:
     ]
 
 
-def _cumulative_resolver(unit: str | None) -> SemanticResolver:
+def _cumulative_value_in(unit: str | None) -> ValueFunction:
     """The cumulative value of a meter, of the channel or tariff the telegram gives."""
 
-    def resolver(
-        raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+    def compute(
+        raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
     ) -> ValueWithContext | None:
         if raw.get("DT") != 0:
             return None
-        mr = scaled.get("MR")
+        mr = decoded.get("MR")
         return (
             ValueWithContext(value=mr.value, unit=unit, name="Cumulative value")
             if mr
             else None
         )
 
-    return resolver
+    return compute
 
 
-def _energy_resolver(
-    raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+def _energy(
+    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
 ) -> ValueWithContext | None:
     """The meter reading of an electricity meter, in Wh, of the tariff the telegram gives.
 
@@ -139,22 +139,22 @@ def _energy_resolver(
     )
 
 
-def _current_resolver(unit: str | None) -> SemanticResolver:
+def _current_value_in(unit: str | None) -> ValueFunction:
     """The current value of a meter, of the channel the telegram gives, or of the active tariff."""
 
-    def resolver(
-        raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+    def compute(
+        raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
     ) -> ValueWithContext | None:
         if raw.get("DT") != 1:
             return None
-        mr = scaled.get("MR")
+        mr = decoded.get("MR")
         return (
             ValueWithContext(value=mr.value, unit=unit, name="Current value")
             if mr
             else None
         )
 
-    return resolver
+    return compute
 
 
 def _numbered_id(prefix: str, number: int, observable: Observable) -> str:
@@ -182,7 +182,9 @@ def _numbered_observer(
 
 def _numbered_entity(prefix: str, number: int, observable: Observable) -> Entity:
     """The entity of a further channel or tariff, e.g. ``tariff2_energy``."""
-    return Entity(_numbered_id(prefix, number, observable), frozenset({observable}))
+    return Entity.for_observable(
+        observable, id=_numbered_id(prefix, number, observable)
+    )
 
 
 # ---------------------------------------------------------------------------------------------
@@ -193,17 +195,17 @@ EEP_A5_12_00 = SimpleProfileSpecification(
     eep=EEP("A5-12-00"),
     name="Automated meter reading (AMR), counter",
     datafields=_datafields("CH", "Measurement channel"),
-    semantic_resolvers={
-        Observable.COUNTER: _cumulative_resolver(None),
-        Observable.COUNTER_RATE: _current_resolver("1/s"),
+    computed_observables={
+        Observable.COUNTER: _cumulative_value_in(None),
+        Observable.COUNTER_RATE: _current_value_in("1/s"),
     },
     observers=[
         _numbered_observer(Observable.COUNTER, "CH", "ch"),
         _numbered_observer(Observable.COUNTER_RATE, "CH", "ch"),
     ],
     entities=[
-        Entity("counter", frozenset({Observable.COUNTER})),
-        Entity("counter_rate", frozenset({Observable.COUNTER_RATE})),
+        Entity.for_observable(Observable.COUNTER),
+        Entity.for_observable(Observable.COUNTER_RATE),
     ],
     optional_entities=[
         _numbered_entity("ch", number, observable)
@@ -222,23 +224,23 @@ def _tariff_meter(
     type_: str,
     kind: str,
     reading: Observable,
-    reading_resolver: SemanticResolver,
+    reading_fn: ValueFunction,
     current: Observable,
-    current_resolver: SemanticResolver,
+    current_fn: ValueFunction,
 ) -> SimpleProfileSpecification:
     """A meter with a reading per tariff, and one current value: that of the active tariff."""
     return SimpleProfileSpecification(
         eep=EEP(f"A5-12-{type_}"),
         name=f"Automated meter reading (AMR), {kind}",
         datafields=_datafields("TI", "Tariff info"),
-        semantic_resolvers={reading: reading_resolver, current: current_resolver},
+        computed_observables={reading: reading_fn, current: current_fn},
         observers=[
             _numbered_observer(reading, "TI", "tariff"),
             pass_through_factory(current),
         ],
         entities=[
-            Entity(reading.value, frozenset({reading})),
-            Entity(current.value, frozenset({current})),
+            Entity.for_observable(reading),
+            Entity.for_observable(current),
         ],
         optional_entities=[
             _numbered_entity("tariff", number, reading) for number in _FURTHER_NUMBERS
@@ -250,25 +252,25 @@ EEP_A5_12_01 = _tariff_meter(
     "01",
     "electricity",
     Observable.ENERGY,
-    _energy_resolver,
+    _energy,
     Observable.POWER,
-    _current_resolver("W"),
+    _current_value_in("W"),
 )
 EEP_A5_12_02 = _tariff_meter(
     "02",
     "gas",
     Observable.GAS_VOLUME,
-    _cumulative_resolver("m³"),
+    _cumulative_value_in("m³"),
     Observable.GAS_FLOW,
-    _current_resolver("L/s"),
+    _current_value_in("L/s"),
 )
 EEP_A5_12_03 = _tariff_meter(
     "03",
     "water",
     Observable.WATER_VOLUME,
-    _cumulative_resolver("m³"),
+    _cumulative_value_in("m³"),
     Observable.WATER_FLOW,
-    _current_resolver("L/s"),
+    _current_value_in("L/s"),
 )
 
 
@@ -289,25 +291,25 @@ def _eltako_datafields(meanings: dict[int, str], name: str) -> list[EEPDataField
     ]
 
 
-def _eltako_energy_resolver(
-    raw: dict[str, int], scaled: dict[str, ValueWithContext], config: dict
+def _eltako_energy(
+    raw: dict[str, int], decoded: dict[str, ValueWithContext], config: dict
 ) -> ValueWithContext | None:
     """The reading of tariff 0 or 1, in Wh."""
     if raw.get("TI") not in _ELTAKO_TARIFFS:
         return None
-    return _energy_resolver(raw, scaled, config)
+    return _energy(raw, decoded, config)
 
 
-_power_resolver = _current_resolver("W")
+_power = _current_value_in("W")
 
 
-def _eltako_power_resolver(
-    raw: dict[str, int], scaled: dict[str, ValueWithContext], config: dict
+def _eltako_power(
+    raw: dict[str, int], decoded: dict[str, ValueWithContext], config: dict
 ) -> ValueWithContext | None:
     """The power in W while tariff 0 or 1 is active."""
     if raw.get("TI") not in _ELTAKO_TARIFFS:
         return None
-    return _power_resolver(raw, scaled, config)
+    return _power(raw, decoded, config)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -320,17 +322,17 @@ EEP_A5_12_01_ELTAKO = SimpleProfileSpecification(
     datafields=_eltako_datafields(
         {0: "Normal rate", 1: "Off-peak rate"}, "Rate (tariff info)"
     ),
-    semantic_resolvers={
-        Observable.ENERGY: _eltako_energy_resolver,
-        Observable.POWER: _eltako_power_resolver,
+    computed_observables={
+        Observable.ENERGY: _eltako_energy,
+        Observable.POWER: _eltako_power,
     },
     observers=[
         _numbered_observer(Observable.ENERGY, "TI", "tariff"),
         pass_through_factory(Observable.POWER),
     ],
     entities=[
-        Entity("energy", frozenset({Observable.ENERGY})),
-        Entity("power", frozenset({Observable.POWER})),
+        Entity.for_observable(Observable.ENERGY),
+        Entity.for_observable(Observable.POWER),
     ],
     # the off-peak reading, under the entity ID the generic profile gives it; optional, as the
     # FWZ12-65A sends it only when wired the wrong way round
@@ -343,11 +345,11 @@ EEP_A5_12_01_ELTAKO = SimpleProfileSpecification(
 # ---------------------------------------------------------------------------------------------
 
 
-def _faswz_power_resolver(
-    raw: dict[str, int], scaled: dict[str, ValueWithContext], config: dict
+def _faswz_power(
+    raw: dict[str, int], decoded: dict[str, ValueWithContext], config: dict
 ) -> ValueWithContext | None:
     """The power in W, negative while the meter delivers."""
-    power = _eltako_power_resolver(raw, scaled, config)
+    power = _eltako_power(raw, decoded, config)
     if power is None or raw["TI"] == 0:
         return power
     # 0.0 - x, not -x: no delivery is 0 W, not -0 W
@@ -360,9 +362,9 @@ EEP_A5_12_01_ELTAKO_FASWZ = SimpleProfileSpecification(
     datafields=_eltako_datafields(
         {0: "Consumption", 1: "Delivery"}, "Direction (tariff info)"
     ),
-    semantic_resolvers={
-        Observable.ENERGY: _eltako_energy_resolver,
-        Observable.POWER: _faswz_power_resolver,
+    computed_observables={
+        Observable.ENERGY: _eltako_energy,
+        Observable.POWER: _faswz_power,
     },
     observers=[
         pass_through_factory(
@@ -372,8 +374,8 @@ EEP_A5_12_01_ELTAKO_FASWZ = SimpleProfileSpecification(
         pass_through_factory(Observable.POWER),
     ],
     entities=[
-        Entity("energy", frozenset({Observable.ENERGY})),
-        Entity("delivered_energy", frozenset({Observable.ENERGY})),
-        Entity("power", frozenset({Observable.POWER})),
+        Entity.for_observable(Observable.ENERGY),
+        Entity.for_observable(Observable.ENERGY, id="delivered_energy"),
+        Entity.for_observable(Observable.POWER),
     ],
 )

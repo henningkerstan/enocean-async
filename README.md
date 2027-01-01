@@ -116,7 +116,7 @@ A product of the device catalog can have config values of its own (`DeviceType.c
 
 A product can also lack entities of its EEP (`DeviceType.absent_entities`): it never sends a value for them, or one that means nothing for it. `device_spec()` leaves them out, and no observation of them is passed on. A motion sensor that marks its supply voltage as not supported, for example, has no `supply_voltage`.
 
-Config values are automatically applied in the send path (encoders) and the receive path (semantic resolvers).
+Config values are automatically applied in the send path (encoders) and the receive path (computed observables).
 
 `DeviceAddress` (`EURID | BaseAddress`) is the type of a device address throughout the gateway API: usually the device's own EURID, or a base address of another gateway which sends on behalf of the device (e.g. an actuator on a wired bus). `EURID`, `BaseAddress`, and `Address` all accept an `int`, a colon-separated hex string (`"01:23:45:67"`), or a 4-byte sequence (`bytes`, `bytearray`, `list[int]`). Use `int(addr)` and `str(addr)` for numeric/string conversion.
 

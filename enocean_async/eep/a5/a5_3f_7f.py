@@ -87,7 +87,7 @@ _LEARN_TELEGRAM_ENTITY = Entity(
     category=EntityCategory.CONFIG,
 )
 
-# --- Semantic resolvers -------------------------------------------------------
+# --- Computed observables ------------------------------------------------------
 
 
 _CONFIRMED_STATES = {
@@ -98,9 +98,7 @@ _CONFIRMED_STATES = {
 }
 
 
-def _resolve_cover_state(
-    raw: dict, _scaled: dict, _config: dict
-) -> ValueWithContext | None:
+def _cover_state(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
     """Derive the cover state from a confirmation or a status telegram.
 
     RPS confirmation: the movement has started (opening, closing) or an end position
@@ -230,7 +228,7 @@ EEP_A5_3F_7F_ELTAKO_FSB = SimpleProfileSpecification(
             range_enum={0: "Seconds", 1: "x 100 ms"},
         ),
     ],
-    semantic_resolvers={Observable.COVER_STATE: _resolve_cover_state},
+    computed_observables={Observable.COVER_STATE: _cover_state},
     encoders={
         Action.COVER_STOP: lambda i, _: _encode_cover_stop(i),
         Action.COVER_OPEN: _encode_cover_open,

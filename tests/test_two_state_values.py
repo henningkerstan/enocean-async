@@ -116,12 +116,12 @@ def test_no_two_state_field_reports_a_text():
     assert without == []
 
 
-def test_two_state_values_from_a_resolver_are_known():
-    """A resolver could report a text too; these return a bool, which their profiles' tests check."""
+def test_two_state_values_that_are_computed_are_known():
+    """A computed observable could be a text too; these return a bool, which their profiles' tests check."""
     resolved = {
         observable
         for spec in EEP_SPECIFICATIONS.values()
-        for observable in spec.semantic_resolvers
+        for observable in spec.computed_observables
         if observable.kind == ValueKind.BINARY
     }
 

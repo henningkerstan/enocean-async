@@ -21,7 +21,7 @@ from ...semantics.instructions.cover import (
 )
 from ...semantics.observable import Observable
 from ...semantics.observers.cover import cover_factory
-from ...semantics.types import SemanticResolver
+from ...semantics.types import ValueFunction
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
@@ -172,7 +172,7 @@ def _encode_set_parameters(instruction: CoverSetParameters) -> RawEEPMessage:
 _TELEGRAM_GOTO = EEPTelegram(
     name="Go to position and angle",
     datafields=[
-        # observed via _RESOLVERS: only 0-100 is a position or angle, 127 means do not change
+        # observed via _COMPUTED_OBSERVABLES: only 0-100 is a position or angle, 127 means do not change
         EEPDataField(
             id="POS",
             name="Vertical position",
@@ -243,7 +243,7 @@ _TELEGRAM_QUERY = EEPTelegram(
 _TELEGRAM_REPLY = EEPTelegram(
     name="Reply position and angle",
     datafields=[
-        # observed via _RESOLVERS: only 0-100 is a position or angle, 127 means unknown
+        # observed via _COMPUTED_OBSERVABLES: only 0-100 is a position or angle, 127 means unknown
         EEPDataField(
             id="POS",
             name="Vertical position",
@@ -329,21 +329,19 @@ _COVER_ACTIONS = frozenset(
 
 
 # ---------------------------------------------------------------------------
-# Semantic resolvers
+# Computed observables
 # ---------------------------------------------------------------------------
 
 
-def _percent_resolver(
-    field_id: str, name: str, *, inverted: bool = False
-) -> SemanticResolver:
-    """Resolve a POS or ANG field: 0-100 is a percentage; 127 (unknown, or do not change) and 101-126 (not used) give no value.
+def _percent_of(field_id: str, name: str, *, inverted: bool = False) -> ValueFunction:
+    """The value of a POS or ANG field: 0-100 is a percentage; 127 (unknown, or do not change) and 101-126 (not used) give no value.
 
     ``inverted`` turns the position around: D2-05 counts 0 % = up (open) and 100 % = down
     (closed), ``Observable.POSITION`` the other way round, as Home Assistant does.
     """
 
-    def resolve(
-        raw: dict[str, int], _scaled: dict, _config: dict
+    def compute(
+        raw: dict[str, int], _decoded: dict, _config: dict
     ) -> ValueWithContext | None:
         value = raw.get(field_id)
         if value is None or value > 100:
@@ -352,12 +350,12 @@ def _percent_resolver(
             name=name, value=100 - value if inverted else value, unit="%"
         )
 
-    return resolve
+    return compute
 
 
-_RESOLVERS = {
-    Observable.POSITION: _percent_resolver("POS", "Vertical position", inverted=True),
-    Observable.ANGLE: _percent_resolver("ANG", "Rotation angle"),
+_COMPUTED_OBSERVABLES = {
+    Observable.POSITION: _percent_of("POS", "Vertical position", inverted=True),
+    Observable.ANGLE: _percent_of("ANG", "Rotation angle"),
 }
 
 
@@ -445,7 +443,7 @@ def _spec(
         cmd_size=4,
         cmd_offset=-4,
         telegrams=telegrams,
-        semantic_resolvers=_RESOLVERS,
+        computed_observables=_COMPUTED_OBSERVABLES,
         observers=_observers(channels),
         encoders=encoders,
         entities=_entities(channels, supports_set_parameters=supports_set_parameters),

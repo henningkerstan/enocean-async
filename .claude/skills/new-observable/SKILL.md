@@ -17,7 +17,7 @@ Steps:
 1. **Look for an existing observable.**
    - Read `enocean_async/semantics/observable.py`. Reuse one only if the quantity, the unit and the meaning are the same: `angle` (slat angle of a cover, %) is not a wind direction (°); `energy_level` (reported in SIGNAL telegrams) is not a battery level of a profile.
    - Several fields of one telegram with the same quantity (the three axes of an acceleration, average and maximum wind speed, sun intensity of three directions) share one observable, with one entity per field: `pass_through_factory(observable, entity=..., value_field=...)` reads `field_values`, since `values` has no single value for a shared observable.
-   - A value that only counts under a condition (sensor available, ID of a VOC) comes from a semantic resolver, not from a new observable.
+   - A value that only counts under a condition (sensor available, ID of a VOC) is computed (`computed_observables`), not a new observable.
    - Decide against an observable when the profile leaves the meaning to the device's manual (e.g. a 4-step energy storage status, digital inputs), or when the field only describes the telegram (LRN bit, telegram type, message ID): decode it without an observable.
 
 2. **Choose the Home Assistant entity it becomes.** The kind of the observable follows from it:
@@ -50,7 +50,7 @@ Steps:
 
 6. **Implement** (after approval):
    - Add the member in the fitting section of `observable.py`, with a comment for the meaning of True, the reference point (e.g. `0 = north`) or what the enum values mean.
-   - Set `observable` (and `true_values` / `false_values` for a binary one) on the fields, or a semantic resolver; add the entities (entity ID = observable name, unless several fields share it). Observers are needed only in special cases, see `docs/IMPLEMENT_EEP.md` §10.
+   - Set `observable` (and `true_values` / `false_values` for a binary one) on the fields, or list it in `computed_observables`; add the entities (entity ID = observable name, unless several fields share it). Observers are needed only in special cases, see `docs/IMPLEMENT_EEP.md` §10.
    - Tests: values at the ends of the scale, reserved and error values (no value), and for a binary observable both states and the values that mean neither.
    - Changelog: under "New features", "the new observable `name` (unit, meaning)" in the entry of the profile that brings it.
    - Commit only after the maintainer has seen the diff; the pre-commit hook regenerates `docs/SUPPORTED_DEVICES.md`.

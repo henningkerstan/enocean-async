@@ -327,7 +327,7 @@ The `EEPHandler` runs four passes during decode:
 | **1 — Raw extraction** | Read every field's raw int from the telegram bitstring into a scratch dict. Done first so interdependent scale functions have full context. |
 | **2 — Value decoding** | Apply enum lookup or linear scaling per field → `EEPMessage.decoded[field.id]` as `ValueWithContext(value, unit, name)`. |
 | **3 — Observable propagation** | For each field with `observable` set: copy `decoded[field.id]` → `values[observable]` as `ValueWithContext`. Translates spec vocabulary to semantic vocabulary. The same value goes to `field_values[field.id]`. An observable that several fields of the telegram carry (e.g. the sun west, south and east of A5-13-02) has no single value: it is left out of `values`, and only `field_values` holds the value of each field. |
-| **4 — Semantic resolvers** | Run `SemanticResolver` callables that synthesise a single observable from multiple fields (e.g., A5-06: pick ILL1 or ILL2 based on range-select bit). A resolver is skipped for an observable that a field of the telegram carries: the field takes precedence. |
+| **4 — Computed observables** | Compute the observables that no field carries by itself, with the functions in `computed_observables` (e.g. A5-06: pick ILL1 or ILL2 based on the range-select bit). An observable that a field of the telegram carries is not computed: the field takes precedence. |
 
 Note: `EEPMessage.decoded` holds per-field `ValueWithContext` objects (decoded value + unit + name) keyed by EEP field ID. `EEPMessage.values` holds the same type keyed by `Observable` — the semantic vocabulary used by observers. Raw integer field values are in `EEPMessage.raw`.
 
@@ -391,15 +391,15 @@ Every supported EEP is a module-level `EEPSpecification` (or `SimpleProfileSpeci
 The two key types are:
 
 - **`EEP`** (`eep/id.py`): The 4-tuple identifier — `rorg`, `func`, `type_`, optional `manufacturer`. Used as the dict key in `EEP_SPECIFICATIONS` and as a reference in `EEPMessage.eep`.
-- **`EEPSpecification`** (`eep/profile.py`): The full profile — `cmd_size`, `cmd_offset`, `telegrams` dict, `semantic_resolvers`, `observers`, `encoders`, `entities`, and `uses_addressed_sending`. The simpler `SimpleProfileSpecification` is a convenience subclass for single-telegram EEPs (no CMD field; wraps datafields into a single `EEPTelegram` at key `0`).
+- **`EEPSpecification`** (`eep/profile.py`): The full profile — `cmd_size`, `cmd_offset`, `telegrams` dict, `computed_observables`, `observers`, `encoders`, `entities`, and `uses_addressed_sending`. The simpler `SimpleProfileSpecification` is a convenience subclass for single-telegram EEPs (no CMD field; wraps datafields into a single `EEPTelegram` at key `0`).
 
 `EEPDataField` is the atomic unit: bit offset, size, scale functions, unit function, enum map, and optional `observable` annotation that bridges the spec and semantic vocabularies.
 
-`EEPSpecification` carries five extension points: `telegrams`, `semantic_resolvers`, `observers` (receive path behaviour, only for profiles whose entities need others than pass-through observers), `encoders` (send path encoding), and `entities` (static declaration of physical entities).
+`EEPSpecification` carries five extension points: `telegrams`, `computed_observables`, `observers` (receive path behaviour, only for profiles whose entities need others than pass-through observers), `encoders` (send path encoding), and `entities` (static declaration of physical entities).
 
 The types referenced by `EEPSpecification` that belong conceptually to the semantics layer live in `semantics/` and are re-exported by `eep/profile.py` for convenience:
 - `ObserverFactory` (`semantics/observer_factory.py`) — wraps an observer constructor callable
-- `SemanticResolver`, `InstructionEncoder` (`semantics/types.py`) — type aliases for resolver and encoder callables
+- `ValueFunction`, `InstructionEncoder` (`semantics/types.py`) — type aliases for the functions that compute an observable and the encoders
 - `DeviceSpec` (`semantics/device_spec.py`) — setup-time description of a device's entities
 - `Entity`, `EntityType` (`semantics/entity.py`) — physical entity declaration and its classification
 
@@ -418,7 +418,7 @@ The semantics layer is the behavioural abstraction between raw EEP bytes and typ
 Key semantic types:
 - `entity.py` — `Entity` (physical entity declaration) and `EntityType` (sensor / actuator / combined classification)
 - `observer_factory.py` — `ObserverFactory` (wraps an observer constructor for `EEPSpecification.observers`)
-- `types.py` — `SemanticResolver` and `InstructionEncoder` type aliases
+- `types.py` — `ValueFunction` and `InstructionEncoder` type aliases
 - `device_spec.py` — `DeviceSpec` (setup-time snapshot of a device's EEP and entities)
 - `signal.py` — the readings of SIGNAL telegrams: `SIGNAL_ENTITIES` and `signal_reading()` (a `SignalMessage` to an `Observable` and its value)
 
@@ -547,9 +547,9 @@ A single telegram updates an entity's state. When a cover reports its position, 
 
 `EEPMessage.raw` holds the raw integer field view (spec field IDs: `"TMP"`, `"ILL1"`). `EEPMessage.decoded` holds per-field `ValueWithContext` objects (scaled value + unit + name) by the same field IDs. `EEPMessage.values` holds the semantic observable view keyed by `Observable` enum members, also as `ValueWithContext`. `EEPMessage.field_values` holds the same values by field ID, for a telegram with several fields of the same observable. The `PassThroughObserver` takes the values it reports only from `values` and `field_values`, which makes it EEP-agnostic: `PassThroughObserver(observable=TEMPERATURE)` works for A5-02, A5-04, A5-08, or any future temperature-bearing EEP without modification.
 
-### Semantic resolvers bridge multi-field observables
+### An observable comes from a field or is computed
 
-Some EEP profiles spread one observable across multiple fields (A5-06: two illumination ranges + a select bit). `SemanticResolver` callables live in the EEP definition module and run as pass 4 of the decoder. Observers remain oblivious to this complexity.
+Most observables are carried by one field (`EEPDataField.observable`). Some EEP profiles spread one observable across multiple fields (A5-06: two illumination ranges + a select bit): it is listed in `computed_observables` with a `ValueFunction`, which lives in the EEP definition module and runs in pass 4 of the decoder. Observers remain oblivious to this complexity.
 
 ---
 
@@ -557,7 +557,7 @@ Some EEP profiles spread one observable across multiple fields (A5-06: two illum
 
 1. Create a module under `eep/<rorg>/` with an `EEPSpecification` or `SimpleProfileSpecification` instance.
 2. Declare `entities` — one `Entity` per physical entity, with its `observables` and `actions`.
-3. Annotate fields with `observable` where a 1:1 mapping to an observable exists. Add a `SemanticResolver` for multi-field combinations.
+3. Annotate fields with `observable` where a 1:1 mapping to an observable exists. List the others, e.g. those that need several fields, in `computed_observables`.
 4. List `observers` only if an entity needs another one than a `PassThroughObserver` (e.g. `cover_factory`, `f6_button_factory`), then all of them. Otherwise each entity that reports observables gets one by itself.
 5. Set `uses_addressed_sending=False` if the device is sender-addressed (learns the gateway's BaseID+n at teach-in). Default is `True` (VLD / destination-addressed).
 5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `learn_telegram_payload: bytes` (4 bytes). The gateway's `send_instruction(address, LearnTelegram())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `learn_telegram` trigger entity in `DeviceSpec.entities`.

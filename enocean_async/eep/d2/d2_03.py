@@ -10,9 +10,7 @@ from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 _GESTURES = {1: "clicked", 2: "double_clicked", 3: "held", 4: "released"}
 
 
-def _resolve_gesture(
-    raw: dict, _scaled: dict, _config: dict
-) -> ValueWithContext | None:
+def _gesture(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
     """Give the press as the device classifies it; a reserved value gives none."""
     gesture = _GESTURES.get(raw.get("BA", 0))
     if gesture is None:
@@ -49,7 +47,7 @@ EEP_D2_03_0A = SimpleProfileSpecification(
             },
         ),
     ],
-    semantic_resolvers={Observable.BUTTON_EVENT: _resolve_gesture},
+    computed_observables={Observable.BUTTON_EVENT: _gesture},
     entities=[
         Entity(
             id=PUSH_BUTTON,

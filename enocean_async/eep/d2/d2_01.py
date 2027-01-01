@@ -18,7 +18,7 @@ from ...semantics.instructions.switch import (
 from ...semantics.observable import Observable
 from ...semantics.observer_factory import ObserverFactory
 from ...semantics.observers.pass_through import EntityByField, pass_through_factory
-from ...semantics.types import SemanticResolver
+from ...semantics.types import ValueFunction
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
@@ -582,7 +582,7 @@ _COMMAND_ENCODERS = {
 
 
 # ---------------------------------------------------------------------------
-# Semantic resolvers
+# Computed observables
 # ---------------------------------------------------------------------------
 
 # the factor from the unit a device reports in (UN) to the unit of the observable: energy in Wh,
@@ -595,8 +595,8 @@ _ENERGY_FACTOR: dict[int, float] = {
 _POWER_FACTOR: dict[int, float] = {0x03: 1.0, 0x04: 1000.0}  # W, kW
 
 
-def _resolve_switch_state(
-    raw: dict[str, int], _scaled: dict, _config: dict
+def _switch_state(
+    raw: dict[str, int], _decoded: dict, _config: dict
 ) -> ValueWithContext | None:
     ov = raw.get("OV")
     # 101–126 are not used, 127 is "not valid"
@@ -605,8 +605,8 @@ def _resolve_switch_state(
     return ValueWithContext(name="Switch state", value=ov > 0, unit=None)
 
 
-def _resolve_output_value(
-    raw: dict[str, int], _scaled: dict, _config: dict
+def _output_value(
+    raw: dict[str, int], _decoded: dict, _config: dict
 ) -> ValueWithContext | None:
     ov = raw.get("OV")
     if ov is None or ov > 100:
@@ -614,8 +614,8 @@ def _resolve_output_value(
     return ValueWithContext(name="Output value", value=ov, unit="%")
 
 
-def _resolve_energy(
-    raw: dict[str, int], _scaled: dict, _config: dict
+def _energy(
+    raw: dict[str, int], _decoded: dict, _config: dict
 ) -> ValueWithContext | None:
     mv = raw.get("MV")
     un = raw.get("UN")
@@ -624,8 +624,8 @@ def _resolve_energy(
     return ValueWithContext(name="Energy", value=mv * _ENERGY_FACTOR[un], unit="Wh")
 
 
-def _resolve_power(
-    raw: dict[str, int], _scaled: dict, _config: dict
+def _power(
+    raw: dict[str, int], _decoded: dict, _config: dict
 ) -> ValueWithContext | None:
     mv = raw.get("MV")
     un = raw.get("UN")
@@ -634,14 +634,14 @@ def _resolve_power(
     return ValueWithContext(name="Power", value=mv * _POWER_FACTOR[un], unit="W")
 
 
-_BASE_RESOLVERS: dict[Observable, SemanticResolver] = {
-    Observable.SWITCH_STATE: _resolve_switch_state,
-    Observable.ENERGY: _resolve_energy,
-    Observable.POWER: _resolve_power,
+_BASE_COMPUTED: dict[Observable, ValueFunction] = {
+    Observable.SWITCH_STATE: _switch_state,
+    Observable.ENERGY: _energy,
+    Observable.POWER: _power,
 }
-_DIMMER_RESOLVERS: dict[Observable, SemanticResolver] = {
-    **_BASE_RESOLVERS,
-    Observable.OUTPUT_VALUE: _resolve_output_value,
+_DIMMER_COMPUTED: dict[Observable, ValueFunction] = {
+    **_BASE_COMPUTED,
+    Observable.OUTPUT_VALUE: _output_value,
 }
 
 
@@ -758,7 +758,7 @@ def _spec(
         cmd_offset=4,
         telegrams=EEP_D2_01_TELEGRAMS,
         encoders=_COMMAND_ENCODERS,
-        semantic_resolvers=_DIMMER_RESOLVERS if dimming else _BASE_RESOLVERS,
+        computed_observables=_DIMMER_COMPUTED if dimming else _BASE_COMPUTED,
         observers=_factories(dimming=dimming, metering=metering, pilot_wire=pilot_wire),
         entities=_entities(
             channels, dimming=dimming, metering=metering, pilot_wire=pilot_wire

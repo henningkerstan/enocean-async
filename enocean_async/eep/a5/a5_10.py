@@ -13,8 +13,8 @@ from ..profile import (
     EEPDataField,
     EEPTelegram,
     Entity,
-    SemanticResolver,
     SimpleProfileSpecification,
+    ValueFunction,
 )
 from ._supply_voltage import SUPPLY_VOLTAGE_MAX
 
@@ -442,8 +442,8 @@ def _ob(offset: int) -> EEPDataField:
     )
 
 
-def _resolve_occupancy_button(
-    raw: dict[str, int], _scaled: dict[str, ValueWithContext], _config: dict
+def _occupancy_button(
+    raw: dict[str, int], _decoded: dict[str, ValueWithContext], _config: dict
 ) -> ValueWithContext | None:
     """Give the press of the occupancy button of types 18–1E, unless OED disables the button."""
     if raw.get("OED") != 0 or raw.get("OB") != 0:
@@ -451,8 +451,8 @@ def _resolve_occupancy_button(
     return ValueWithContext(name="Occupancy button", value="pressed", unit=None)
 
 
-_OB_RESOLVER: dict[Observable, SemanticResolver] = {
-    Observable.BUTTON_EVENT: _resolve_occupancy_button
+_OB_IF_ENABLED: dict[Observable, ValueFunction] = {
+    Observable.BUTTON_EVENT: _occupancy_button
 }
 
 
@@ -538,38 +538,38 @@ def _fan_f() -> EEPDataField:
 
 
 # ---------------------------------------------------------------------------
-# Semantic resolvers
+# Semantic computed
 # ---------------------------------------------------------------------------
 
 
-def _resolve_fan_stage(
-    raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+def _fan_stage(
+    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
 ) -> ValueWithContext | None:
     """Fan stage from the fan speed field; none for a reserved value, or if the fan speed flag (type 1F) says it is absent."""
     if raw.get("FAN_F") == 0:
         return None
-    fan = scaled.get("FAN")
+    fan = decoded.get("FAN")
     stage = _FAN_STAGE_OF_TEXT.get(fan.value) if fan is not None else None
     if stage is None:
         return None
     return ValueWithContext(name="Fan stage", value=stage, unit=None)
 
 
-def _when(field_id: str, condition_id: str, raw_value: int) -> SemanticResolver:
+def _when(field_id: str, condition_id: str, raw_value: int) -> ValueFunction:
     """A field's value, only while another field (a flag or a mode) has the given raw value."""
 
-    def resolve(
-        raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+    def compute(
+        raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
     ) -> ValueWithContext | None:
         if raw.get(condition_id) != raw_value:
             return None
-        return scaled.get(field_id)
+        return decoded.get(field_id)
 
-    return resolve
+    return compute
 
 
 def _without_observable(field: EEPDataField) -> EEPDataField:
-    """The field without its observable, for an observable that a resolver gives instead."""
+    """The field without its observable, for an observable that is computed instead."""
     return replace(field, observable=None)
 
 
@@ -610,20 +610,20 @@ def _spec(
     name: str,
     datafields: list[EEPDataField],
     entities: list[Entity] | None = None,
-    semantic_resolvers: dict[Observable, SemanticResolver] | None = None,
+    computed_observables: dict[Observable, ValueFunction] | None = None,
     observers: list[ObserverFactory] | None = None,
 ) -> SimpleProfileSpecification:
-    resolvers = dict(semantic_resolvers or {})
+    computed = dict(computed_observables or {})
     entities = list(entities or [])
     fan = next((field for field in datafields if field.id == "FAN"), None)
     if fan is not None:
-        resolvers[Observable.FAN_STAGE] = _resolve_fan_stage
+        computed[Observable.FAN_STAGE] = _fan_stage
         entities = [_fan_stage_entity(fan) if e is _E_FAN else e for e in entities]
     return SimpleProfileSpecification(
         eep=EEP(f"A5-10-{type_id:02X}"),
         name=name,
         datafields=datafields,
-        semantic_resolvers=resolvers,
+        computed_observables=computed,
         observers=observers,
         entities=entities,
     )
@@ -721,8 +721,8 @@ _NIGHT_SETBACK_OF_CODE: dict[int, int] = {
 }
 
 
-def _resolve_night_setback(
-    raw: dict[str, int], _scaled: dict[str, ValueWithContext], _config: dict
+def _night_setback(
+    raw: dict[str, int], _decoded: dict[str, ValueWithContext], _config: dict
 ) -> ValueWithContext | None:
     """Night setback in whole kelvin from its code; none for a code the telegram list does not give."""
     code = raw.get("NSB")
@@ -755,7 +755,7 @@ EEP_A5_10_06_ELTAKO_FTAF = SimpleProfileSpecification(
         Entity.for_observable(Observable.NIGHT_SETBACK),
         Entity.for_observable(Observable.SWITCH_STATE, id="heating"),
     ],
-    semantic_resolvers={Observable.NIGHT_SETBACK: _resolve_night_setback},
+    computed_observables={Observable.NIGHT_SETBACK: _night_setback},
     other_rorg_telegrams={
         RORG.RORG_RPS: EEPTelegram(
             name="Confirmation",
@@ -896,7 +896,7 @@ EEP_A5_10_18 = _spec(
     "Room operating panel – illumination, temperature set point, temperature, fan speed, occupancy",
     [_ill(), _tmpsp_inv250(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_E_ILL, _E_TMPSP, _E_TMP, _E_FAN, _E_OCC],
-    _OB_RESOLVER,
+    _OB_IF_ENABLED,
 )
 
 EEP_A5_10_19 = _spec(
@@ -904,7 +904,7 @@ EEP_A5_10_19 = _spec(
     "Room operating panel – humidity, temperature set point, temperature, fan speed, occupancy",
     [_hum_db3(), _tmpsp_inv250(), _tmp_inv250(), _fan3(25), _lrnb(), _ob(30), _oed(31)],
     [_E_HUM, _E_TMPSP, _E_TMP, _E_FAN, _E_OCC],
-    _OB_RESOLVER,
+    _OB_IF_ENABLED,
 )
 
 EEP_A5_10_1A = _spec(
@@ -912,7 +912,7 @@ EEP_A5_10_1A = _spec(
     "Room operating panel – supply voltage, temperature set point, temperature, fan speed, occupancy",
     [_sv(), _tmpsp_inv250(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_E_VOLT, _E_TMPSP, _E_TMP, _E_FAN, _E_OCC],
-    _OB_RESOLVER,
+    _OB_IF_ENABLED,
 )
 
 EEP_A5_10_1B = _spec(
@@ -920,7 +920,7 @@ EEP_A5_10_1B = _spec(
     "Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy",
     [_sv(), _ill(offset=8), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_E_VOLT, _E_ILL, _E_TMP, _E_FAN, _E_OCC],
-    _OB_RESOLVER,
+    _OB_IF_ENABLED,
 )
 
 EEP_A5_10_1C = _spec(
@@ -928,7 +928,7 @@ EEP_A5_10_1C = _spec(
     "Room operating panel – illumination, illumination set point, temperature, fan speed, occupancy",
     [_ill(), _illsp(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_E_ILL, _E_TMP, _E_FAN, _E_OCC],
-    _OB_RESOLVER,
+    _OB_IF_ENABLED,
 )
 
 EEP_A5_10_1D = _spec(
@@ -936,7 +936,7 @@ EEP_A5_10_1D = _spec(
     "Room operating panel – humidity, humidity set point, temperature, fan speed, occupancy",
     [_hum_db3(), _humsp(), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_E_HUM, _E_TMP, _E_FAN, _E_OCC],
-    _OB_RESOLVER,
+    _OB_IF_ENABLED,
 )
 
 EEP_A5_10_1E = _spec(
@@ -944,7 +944,7 @@ EEP_A5_10_1E = _spec(
     "Room operating panel – supply voltage, illumination, temperature, fan speed, occupancy (alias for 1B)",
     [_sv(), _ill(offset=8), _tmp_inv250(), _fan3(25), _lrnb(), _oed(30), _ob(31)],
     [_E_VOLT, _E_ILL, _E_TMP, _E_FAN, _E_OCC],
-    _OB_RESOLVER,
+    _OB_IF_ENABLED,
 )
 
 # ---------------------------------------------------------------------------
@@ -991,7 +991,7 @@ EEP_A5_10_1F = _spec(
 
 # the set point is the one in effect only in set point mode 0 ("room temperature defined by
 # SP"), not in frost protection or automatic control
-_SP_IN_USE: dict[Observable, SemanticResolver] = {
+_SP_IN_USE: dict[Observable, ValueFunction] = {
     Observable.SETPOINT: _when("SP", "SPM", 0)
 }
 

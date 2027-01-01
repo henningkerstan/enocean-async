@@ -22,7 +22,7 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 """
 
 from ...semantics.observable import Observable
-from ...semantics.types import SemanticResolver
+from ...semantics.types import ValueFunction
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
@@ -31,22 +31,18 @@ _HUM_MAX = 200
 _AVAILABILITY = {0: "Not available", 1: "Available"}
 
 
-def _resolve_humidity(
-    raw: dict, scaled: dict, _config: dict
-) -> ValueWithContext | None:
+def _humidity(raw: dict, decoded: dict, _config: dict) -> ValueWithContext | None:
     """Give the humidity only if the device has a humidity sensor."""
     if raw.get("HSN") != 1 or raw.get("HUM", _HUM_MAX + 1) > _HUM_MAX:
         return None
-    return scaled.get("HUM")
+    return decoded.get("HUM")
 
 
-def _resolve_temperature(
-    raw: dict, scaled: dict, _config: dict
-) -> ValueWithContext | None:
+def _temperature(raw: dict, decoded: dict, _config: dict) -> ValueWithContext | None:
     """Give the temperature only if the device has a temperature sensor."""
     if raw.get("TSN") != 1:
         return None
-    return scaled.get("TMP")
+    return decoded.get("TMP")
 
 
 EEP_A5_09_04 = SimpleProfileSpecification(
@@ -104,9 +100,9 @@ EEP_A5_09_04 = SimpleProfileSpecification(
             range_enum=_AVAILABILITY,
         ),
     ],
-    semantic_resolvers={
-        Observable.HUMIDITY: _resolve_humidity,
-        Observable.TEMPERATURE: _resolve_temperature,
+    computed_observables={
+        Observable.HUMIDITY: _humidity,
+        Observable.TEMPERATURE: _temperature,
     },
     entities=[
         Entity.for_observable(Observable.CO2),
@@ -186,12 +182,12 @@ _PPB = 0
 _MICROGRAMS = 1
 
 
-def _voc_resolver(
+def _concentration_of(
     voc_id: int, unit: int, name: str, unit_text: str | None
-) -> SemanticResolver:
+) -> ValueFunction:
     """Give the concentration if the telegram is about this VOC in this unit."""
 
-    def resolve(raw: dict, _scaled: dict, _config: dict) -> ValueWithContext | None:
+    def compute(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
         # A5-09-05 has no unit field: it is always ppb
         if raw.get("VOC_ID") != voc_id or raw.get("UNIT", _PPB) != unit:
             return None
@@ -203,7 +199,7 @@ def _voc_resolver(
             name=name, value=conc * multiplier / divisor, unit=unit_text
         )
 
-    return resolve
+    return compute
 
 
 def _voc_fields(voc_ids: dict[int, str], *, unit: bool) -> list[EEPDataField]:
@@ -246,15 +242,15 @@ def _voc_fields(voc_ids: dict[int, str], *, unit: bool) -> list[EEPDataField]:
     ]
 
 
-_TVOC_PPB = _voc_resolver(_TOTAL_VOC, _PPB, "Total VOC", "ppb")
+_TVOC_PPB = _concentration_of(_TOTAL_VOC, _PPB, "Total VOC", "ppb")
 
 EEP_A5_09_05 = SimpleProfileSpecification(
     eep=EEP("A5-09-05"),
     name="VOC sensor",
     datafields=_voc_fields(_VOC_IDS_A5_09_05, unit=False),
-    semantic_resolvers={
+    computed_observables={
         Observable.TVOC: _TVOC_PPB,
-        Observable.VOC_INDEX: _voc_resolver(_VOC_INDEX, _PPB, "VOC index", None),
+        Observable.VOC_INDEX: _concentration_of(_VOC_INDEX, _PPB, "VOC index", None),
     },
     entities=[
         Entity.for_observable(Observable.TVOC),
@@ -266,9 +262,9 @@ EEP_A5_09_0C = SimpleProfileSpecification(
     eep=EEP("A5-09-0C"),
     name="VOC sensor, ppb or μg/m³",
     datafields=_voc_fields(_VOC_IDS_A5_09_0C, unit=True),
-    semantic_resolvers={
+    computed_observables={
         Observable.TVOC: _TVOC_PPB,
-        Observable.TVOC_MASS: _voc_resolver(
+        Observable.TVOC_MASS: _concentration_of(
             _TOTAL_VOC, _MICROGRAMS, "Total VOC", "μg/m³"
         ),
     },

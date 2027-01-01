@@ -203,7 +203,7 @@ Some EEPs use a two-level dispatch: an outer CMD field and an inner ECID field, 
 - **Reuse an existing constant** if the concept is the same (e.g. `Observable.TEMPERATURE`, `Observable.POSITION`).
 - **Add a new constant** only if no existing constant fits. Add it to `Observable` with the appropriate `(name, unit, kind)` tuple and group it with related constants.
 
-Annotate fields with `observable=Observable.XXX` where there is a clear 1:1 mapping from one EEP field to one observable. For a multi-field observable (e.g. combining a raw value with a range-select bit), use a `SemanticResolver` in `semantic_resolvers` instead.
+Annotate fields with `observable=Observable.XXX` where there is a clear 1:1 mapping from one EEP field to one observable. For a multi-field observable (e.g. combining a raw value with a range-select bit), list it in `computed_observables` instead (see §8).
 
 A raw value that `range_enum` does not list, or that lies outside `range_min`…`range_max`, gives no observable value: it is reserved or not used. So declare the valid range of the spec, e.g. `range_max=250` for a field of 8 bits valid for 0…250, and its reserved values 251…255 are filtered out. A test in `tests/test_enum_values.py` decodes random data for every profile and fails if an observable gets an `Unknown(n)` text.
 
@@ -217,23 +217,23 @@ An entity that reports an `ENUM` observable only in part declares the values it 
 
 ---
 
-## 8. Semantic resolvers
+## 8. Computed observables
 
-Use `semantic_resolvers` only for an observable that a field cannot carry by itself:
+An observable comes from a field (`EEPDataField.observable`) or is computed. List it in `computed_observables` only if a field cannot carry it by itself:
 
 - its value needs several fields, e.g. a range selector that says which of two illumination fields counts (A5-06), or a value and its unit (D2-01);
 - its value depends on the device's config, e.g. the slat angle range (A5-38-08);
 - one field gives several observables, e.g. the output value of D2-01: on or off, and the percentage;
 - its value is another one than the field's, and none of the field's options (`scale_min_fn` / `scale_max_fn`, `true_values`, `observable_values`) can express it, e.g. an inverted position.
 
-A field whose reserved values must give no value needs no resolver: declare its valid range (see §7).
+A field whose reserved values must give no value needs no function: declare its valid range (see §7).
 
-A resolver is a callable with signature:
+The function that computes it (`ValueFunction`) has the signature:
 
 ```python
-def my_resolver(
+def _temperature(
     raw: dict[str, int],
-    scaled: dict[str, ValueWithContext],
+    decoded: dict[str, ValueWithContext],
     config: dict,
 ) -> ValueWithContext | None:
     ...
@@ -244,13 +244,13 @@ Register it in the spec:
 ```python
 EEPSpecification(
     ...
-    semantic_resolvers={Observable.TEMPERATURE: my_resolver},
+    computed_observables={Observable.TEMPERATURE: _temperature},
 )
 ```
 
-`config` contains the device's per-device config (see §10). Return `None` to suppress the observable for this telegram.
+`config` contains the device's per-device config (see §10). Return `None` to suppress the observable for this telegram. Name the function after the value it returns (`_temperature`, `_cover_position`), and one that builds such a function so that the entry reads well, e.g. `_percent_of("ANG", ...)` in `eep/d2/d2_05.py`.
 
-A field takes precedence over a resolver: the handler skips the resolver of an observable that a field of the received telegram carries, so that `EEPMessage.values` and `EEPMessage.field_values` never disagree. A profile may therefore take an observable from a field in one telegram and from a resolver in another (e.g. the switch state of A5-38-08.ELTAKO: the `CONF` field of the RPS confirmation, a resolver of the 4BS status). Leave the observable off the fields a resolver reads (`EEPDataField.observable=None`).
+A field takes precedence: the handler does not compute an observable that a field of the received telegram carries, so that `EEPMessage.values` and `EEPMessage.field_values` never disagree. A profile may therefore take an observable from a field in one telegram and compute it in another (e.g. the switch state of A5-38-08.ELTAKO: the `CONF` field of the RPS confirmation, computed from the 4BS status). Leave the observable off the fields the function reads (`EEPDataField.observable=None`).
 
 ---
 
@@ -426,7 +426,7 @@ New EEPs are picked up by the tests that run over every profile in `EEP_SPECIFIC
 
 - telegrams captured from a real device, if you have one (with its sender ID replaced), checked as the observations users get;
 - the boundaries of the fields, and the values the profile reserves for errors or out of range;
-- encoders and resolvers with logic of their own.
+- encoders and computed observables with logic of their own.
 
 Tests that only repeat the field table or the catalog entry add nothing.
 

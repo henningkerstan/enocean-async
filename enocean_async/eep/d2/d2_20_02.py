@@ -8,8 +8,8 @@ from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
 
 
-def _fan_speed_resolver(
-    raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+def _fan_speed(
+    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
 ) -> ValueWithContext | None:
     """Return a numeric fan-speed value (0–100 %) from the fan status telegram.
 
@@ -165,7 +165,7 @@ EEP_D2_20_02 = EEPSpecification(
     encoders={
         Action.SET_FAN_SPEED: lambda i, _: _encode_set_fan_speed(i),
     },
-    semantic_resolvers={Observable.FAN_SPEED: _fan_speed_resolver},
+    computed_observables={Observable.FAN_SPEED: _fan_speed},
     entities=[
         Entity(
             id="fan",

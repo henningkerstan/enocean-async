@@ -7,28 +7,28 @@ from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
 
-def _a5_06_illumination_resolver(
-    raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+def _illumination(
+    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
 ) -> ValueWithContext | None:
     """Select the illumination value for standard A5-06 variants using the RS range-select field."""
     rs = raw.get("RS")
-    ill1 = scaled.get("ILL1")
-    ill2 = scaled.get("ILL2")
+    ill1 = decoded.get("ILL1")
+    ill2 = decoded.get("ILL2")
     if rs is not None:
         return ill1 if rs == 0 else ill2
 
     return ill2 or ill1
 
 
-def _a5_06_eltako_illumination_resolver(
-    raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+def _eltako_illumination(
+    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
 ) -> ValueWithContext | None:
     """Select the illumination value for the Eltako A5-06-01 variant.
 
     Uses ILL1 (low range) when ILL2 is at its minimum raw value (0), otherwise ILL2 (high range).
     """
-    ill1 = scaled.get("ILL1")
-    ill2 = scaled.get("ILL2")
+    ill1 = decoded.get("ILL1")
+    ill2 = decoded.get("ILL2")
     if ill2 is not None and raw.get("ILL2", 1) == 0:
         return ill1
     return ill2 or ill1
@@ -93,7 +93,7 @@ class _EEP_A5_06(SimpleProfileSpecification):
                     },
                 ),
             ],
-            semantic_resolvers={Observable.ILLUMINATION: _a5_06_illumination_resolver},
+            computed_observables={Observable.ILLUMINATION: _illumination},
             entities=_SVC_ILL_ENTITY,
         )
 
@@ -226,7 +226,7 @@ EEP_A5_06_01_ELTAKO = SimpleProfileSpecification(
             unit_fn=lambda _: "lx",
         ),
     ],
-    semantic_resolvers={Observable.ILLUMINATION: _a5_06_eltako_illumination_resolver},
+    computed_observables={Observable.ILLUMINATION: _eltako_illumination},
     entities=_ILL_ENTITY,
 )
 

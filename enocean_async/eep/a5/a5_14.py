@@ -39,15 +39,13 @@ Telegram layout (4 data bytes = 32 bits, DB3…DB0):
 from ...semantics.observable import Observable
 from ..id import EEP
 from ..message import ValueWithContext
-from ..profile import EEPDataField, Entity, SemanticResolver, SimpleProfileSpecification
+from ..profile import EEPDataField, Entity, SimpleProfileSpecification, ValueFunction
 from ._supply_voltage import SUPPLY_VOLTAGE_MAX
 
 _WINDOW_STATES = {0: "closed", 1: "tilted", 3: "open"}
 
 
-def _resolve_window_state(
-    raw: dict, _scaled: dict, _config: dict
-) -> ValueWithContext | None:
+def _window_state(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
     """Derive the window state from the contact field; the reserved value gives none."""
     if raw.get("LRNB") == 0:
         return None  # teach-in telegram, ignore
@@ -100,8 +98,8 @@ _DATAFIELDS = [
         range_enum={0: "Closed", 1: "Tilt", 2: "Reserved", 3: "Open"},
     ),
 ]
-_RESOLVERS: dict[Observable, SemanticResolver] = {
-    Observable.WINDOW_STATE: _resolve_window_state
+_COMPUTED_OBSERVABLES: dict[Observable, ValueFunction] = {
+    Observable.WINDOW_STATE: _window_state
 }
 _SUPPLY_VOLTAGE_ENTITY = Entity.for_observable(Observable.VOLTAGE, id="supply_voltage")
 _VIBRATION_ENTITY = Entity.for_observable(Observable.VIBRATION)
@@ -245,7 +243,7 @@ EEP_A5_14_09 = SimpleProfileSpecification(
     eep=EEP("A5-14-09"),
     name="Window/door sensor with states open/closed/tilt, supply voltage monitor",
     datafields=_DATAFIELDS,
-    semantic_resolvers=_RESOLVERS,
+    computed_observables=_COMPUTED_OBSERVABLES,
     entities=_ENTITIES,
 )
 
@@ -253,7 +251,7 @@ EEP_A5_14_0A = SimpleProfileSpecification(
     eep=EEP("A5-14-0A"),
     name="Window/door sensor with states open/closed/tilt, supply voltage monitor and vibration detection",
     datafields=[*_DATAFIELDS, _vibration(offset=31)],
-    semantic_resolvers=_RESOLVERS,
+    computed_observables=_COMPUTED_OBSERVABLES,
     entities=[*_ENTITIES, _VIBRATION_ENTITY],
 )
 

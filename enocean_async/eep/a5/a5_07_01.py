@@ -26,13 +26,13 @@ from ._supply_voltage import SUPPLY_VOLTAGE_MAX
 _PIR_ON = frozenset(range(128, 256))
 
 
-def _resolve_supply_voltage(
-    raw: dict[str, int], scaled: dict[str, ValueWithContext], _config: dict
+def _voltage_if_supported(
+    raw: dict[str, int], decoded: dict[str, ValueWithContext], _config: dict
 ) -> ValueWithContext | None:
     """Give the supply voltage only if the device supports it and reports no error code."""
     if raw["SVA"] != 1 or raw["SVC"] > SUPPLY_VOLTAGE_MAX:
         return None
-    return scaled["SVC"]
+    return decoded["SVC"]
 
 
 EEP_A5_07_01 = SimpleProfileSpecification(
@@ -75,7 +75,7 @@ EEP_A5_07_01 = SimpleProfileSpecification(
             },
         ),
     ],
-    semantic_resolvers={Observable.VOLTAGE: _resolve_supply_voltage},
+    computed_observables={Observable.VOLTAGE: _voltage_if_supported},
     entities=[
         Entity.for_observable(Observable.VOLTAGE, id="supply_voltage"),
         Entity.for_observable(Observable.MOTION),

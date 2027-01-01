@@ -41,7 +41,7 @@ def _edim_to_value(scaled_pct: float, config: dict) -> ValueWithContext:
     return ValueWithContext(name="Dimming value", value=round(dim_value, 1), unit="%")
 
 
-def _resolve_edim(raw: dict, _scaled: dict, config: dict) -> ValueWithContext | None:
+def _output_value(raw: dict, _decoded: dict, config: dict) -> ValueWithContext | None:
     """EDIMR=0 (absolute): raw 0–255 → 0–100 %; EDIMR=1 (relative): raw 0–100 → 0–100 %."""
     edim = raw.get("EDIM")
     edimr = raw.get("EDIMR")
@@ -51,8 +51,8 @@ def _resolve_edim(raw: dict, _scaled: dict, config: dict) -> ValueWithContext | 
     return _edim_to_value(scaled_pct, config)
 
 
-def _resolve_eltako_edim(
-    raw: dict, _scaled: dict, config: dict
+def _eltako_output_value(
+    raw: dict, _decoded: dict, config: dict
 ) -> ValueWithContext | None:
     """Eltako: EDIM is always 0–100 %; EDIMR is repurposed as lock bit, not a range selector."""
     edim = raw.get("EDIM")
@@ -61,9 +61,7 @@ def _resolve_eltako_edim(
     return _edim_to_value(float(edim), config)
 
 
-def _resolve_switch_state(
-    raw: dict, _scaled: dict, _config: dict
-) -> ValueWithContext | None:
+def _switch_state(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
     """Whether a dimmer is on, from the SW bit of its status; independent of its dimming
     value, which an Eltako dimmer reports also while it is off."""
     sw = raw.get("SW")
@@ -72,9 +70,7 @@ def _resolve_switch_state(
     return ValueWithContext(name="Dimmer on/off", value=bool(sw), unit=None)
 
 
-def _resolve_twilight_daylight(
-    raw: dict, _scaled: dict, _config: dict
-) -> ValueWithContext | None:
+def _daylight(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
     # the twilight switch is on when it is dark: day is the switch off
     sw = raw.get("SW")
     if sw is None or raw.get("UNL"):
@@ -82,8 +78,8 @@ def _resolve_twilight_daylight(
     return ValueWithContext(name="Day / Night", value=not sw, unit=None)
 
 
-def _resolve_eltako_dimmer_output(
-    raw: dict, _scaled: dict, _config: dict
+def _eltako_dimmer_output(
+    raw: dict, _decoded: dict, _config: dict
 ) -> ValueWithContext | None:
     edim = raw.get("EDIM")
     if edim is None or edim > 100:
@@ -287,8 +283,8 @@ def _encode_set_cover_position(
     return msg
 
 
-def _resolve_cover_position(
-    raw: dict, _scaled: dict, _config: dict
+def _cover_position(
+    raw: dict, _decoded: dict, _config: dict
 ) -> ValueWithContext | None:
     """Extract position from incoming CMD=7 status (FUNC=0, PAF=1).
 
@@ -303,9 +299,7 @@ def _resolve_cover_position(
     return ValueWithContext(name="Position", value=float(100 - p1), unit="%")
 
 
-def _resolve_cover_angle(
-    raw: dict, _scaled: dict, config: dict
-) -> ValueWithContext | None:
+def _cover_angle(raw: dict, _decoded: dict, config: dict) -> ValueWithContext | None:
     """Extract angle from incoming CMD=7 status (FUNC=0, PAF=1).
 
     P2 bit 7 is the sign, bits 6–0 the angle in 2° steps, −180° to 180°. It is scaled linearly
@@ -517,7 +511,7 @@ EEP_A5_38_08 = EEPSpecification(
                     size=8,
                     range_min=0,
                     range_max=255,
-                    # actual scaling done by semantic resolver
+                    # the scaling is done by _output_value()
                     scale_min_fn=lambda _: 0.0,
                 ),
                 EEPDataField(
@@ -703,7 +697,7 @@ EEP_A5_38_08 = EEPSpecification(
                     size=8,
                     range_enum={7: "Shutters / Blinds"},
                 ),
-                # P1/P2 depend on FUNC; position and angle come from _resolve_cover_position/_angle
+                # P1/P2 depend on FUNC; position and angle come from _cover_position/_angle
                 EEPDataField(
                     id="P1",
                     name="Parameter 1",
@@ -782,11 +776,11 @@ EEP_A5_38_08 = EEPSpecification(
         ),
         cover_factory(message_type_id=7),
     ],
-    semantic_resolvers={
-        Observable.OUTPUT_VALUE: _resolve_edim,
-        Observable.SWITCH_STATE: _resolve_switch_state,
-        Observable.POSITION: _resolve_cover_position,
-        Observable.ANGLE: _resolve_cover_angle,
+    computed_observables={
+        Observable.OUTPUT_VALUE: _output_value,
+        Observable.SWITCH_STATE: _switch_state,
+        Observable.POSITION: _cover_position,
+        Observable.ANGLE: _cover_angle,
     },
     encoders={
         Action.CENTRAL_SWITCH: lambda i, _: _encode_central_switch(i),
@@ -836,12 +830,12 @@ EEP_A5_38_08_ELTAKO = EEPSpecification(
         _LEARN_TELEGRAM_ENTITY,
         _ELTAKO_DIMMER_OUTPUT,
     ],
-    # a dimmer: not the cover observer and resolvers of the generic profile, which would
+    # a dimmer: not the cover observer and computed observables of the generic profile, which would
     # report a cover the dimmer does not have for a telegram with command 7
-    semantic_resolvers={
-        Observable.OUTPUT_VALUE: _resolve_eltako_edim,
-        Observable.SWITCH_STATE: _resolve_switch_state,
-        Observable.DIMMER_OUTPUT: _resolve_eltako_dimmer_output,
+    computed_observables={
+        Observable.OUTPUT_VALUE: _eltako_output_value,
+        Observable.SWITCH_STATE: _switch_state,
+        Observable.DIMMER_OUTPUT: _eltako_dimmer_output,
     },
     # a dimmer: no blinds commands (command 7) of the generic profile
     encoders={
@@ -919,5 +913,5 @@ EEP_A5_38_08_ELTAKO_TF = EEPSpecification(
         )
     },
     entities=[Entity.for_observable(Observable.DAYLIGHT)],
-    semantic_resolvers={Observable.DAYLIGHT: _resolve_twilight_daylight},
+    computed_observables={Observable.DAYLIGHT: _daylight},
 )

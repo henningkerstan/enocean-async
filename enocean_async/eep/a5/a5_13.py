@@ -155,8 +155,8 @@ _MPH = 0.44704  # m/s
 _COMPASS_POINTS = "NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW N".split()
 
 
-def _resolve_wind_direction(
-    raw: dict, _scaled: dict, _config: dict
+def _wind_direction(
+    raw: dict, _decoded: dict, _config: dict
 ) -> ValueWithContext | None:
     """Give the compass point of the wind direction in degrees: NNE 22.5° ... NNW 337.5°, N 0°."""
     return ValueWithContext(
@@ -203,7 +203,7 @@ EEP_A5_13_07 = SimpleProfileSpecification(
             true_values=frozenset({1}),
         ),
     ],
-    semantic_resolvers={Observable.WIND_DIRECTION: _resolve_wind_direction},
+    computed_observables={Observable.WIND_DIRECTION: _wind_direction},
     observers=[
         pass_through_factory(
             Observable.WIND_SPEED, entity="wind_speed", value_field="AWS"
@@ -229,9 +229,7 @@ _MM_PER_DROP = 0.6875
 _RAINFALL_ADJUST_MAX = 39  # 3.9 %
 
 
-def _resolve_precipitation(
-    raw: dict, _scaled: dict, _config: dict
-) -> ValueWithContext | None:
+def _precipitation(raw: dict, _decoded: dict, _config: dict) -> ValueWithContext | None:
     """Give the rainfall in mm from the drop count and its correction."""
     adjust = raw.get("RFA", _RAINFALL_ADJUST_MAX + 1)
     if adjust > _RAINFALL_ADJUST_MAX:
@@ -286,7 +284,7 @@ EEP_A5_13_08 = SimpleProfileSpecification(
             true_values=frozenset({1}),
         ),
     ],
-    semantic_resolvers={Observable.PRECIPITATION: _resolve_precipitation},
+    computed_observables={Observable.PRECIPITATION: _precipitation},
     entities=[
         Entity.for_observable(Observable.PRECIPITATION),
         Entity.for_observable(Observable.BATTERY_LOW),

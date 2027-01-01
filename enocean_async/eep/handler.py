@@ -82,7 +82,7 @@ class EEPHandler:
         datafields: list[EEPDataField],
         config: dict[str, Any] | None,
     ) -> None:
-        """Decode the given fields of a telegram into the message and resolve its observables."""
+        """Decode the given fields of a telegram into the message, with the values of its observables."""
 
         # First pass: collect all raw values
         for field in datafields:
@@ -95,7 +95,7 @@ class EEPHandler:
                 offset=field.offset, size=field.size
             )
 
-        # Second pass: decode scaled values with context (for field interdependencies)
+        # Second pass: decode the values with context (for field interdependencies)
         for field in datafields:
             raw_value = msg.raw[field.id]
             value: Any = None
@@ -121,7 +121,7 @@ class EEPHandler:
                 name=field.name or field.id, value=value, unit=unit
             )
 
-        # Third pass: entity observable propagation — copy scaled values to semantic entity keys.
+        # Third pass: observables from fields — copy the decoded values of fields to their observables.
         # An observable that several fields of the telegram carry (e.g. the sun intensity west,
         # south and east of A5-13-02) has no single value: only field_values holds those.
         observables = [f.observable for f in datafields if f.observable is not None]
@@ -166,15 +166,15 @@ class EEPHandler:
                 if field.observable not in shared:
                     msg.values[field.observable] = value
 
-        # Fourth pass: semantic resolvers — combine multiple fields into a single entity value.
+        # Fourth pass: computed observables, e.g. from several fields.
         # A field of this telegram that carries the observable is its only source here (e.g. the
         # switch state of the RPS confirmation of A5-38-08.ELTAKO), so that values and
         # field_values never disagree.
         cfg = config or {}
-        for observable, resolver in self.__eep.semantic_resolvers.items():
+        for observable, compute in self.__eep.computed_observables.items():
             if observable in observables:
                 continue
-            result = resolver(msg.raw, msg.decoded, cfg)
+            result = compute(msg.raw, msg.decoded, cfg)
             if result is not None:
                 msg.values[observable] = result
 
