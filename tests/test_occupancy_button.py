@@ -63,7 +63,7 @@ async def observe(eep: str, data: str) -> dict[str, object]:
 async def test_a_press_is_reported_on_the_occupancy_button(eep: str):
     observations = await observe(eep, "00000008")
 
-    assert observations["occupancy_button"] == "pressed"
+    assert observations["occupancy_button"] == "press_start"
 
 
 @pytest.mark.parametrize("eep", OCC_PROFILES)
@@ -95,7 +95,7 @@ async def test_the_occupancy_button_counts_only_while_enabled(
     db0 = 0x08 | (ob << 1 | oed if eep == "A5-10-19" else oed << 1 | ob)
     data = f"000000{db0:02X}"
 
-    assert (values(eep, data).get(Observable.BUTTON_EVENT) == "pressed") is pressed
+    assert (values(eep, data).get(Observable.BUTTON_EVENT) == "press_start") is pressed
     assert ("occupancy_button" in await observe(eep, data)) is pressed
 
 
@@ -105,11 +105,11 @@ async def test_the_occupancy_button_counts_only_while_enabled(
     [
         pytest.param(
             0x08,
-            {"occupancy_button": "pressed", "unoccupancy_button": "pressed"},
+            {"occupancy_button": "press_start", "unoccupancy_button": "press_start"},
             id="both",
         ),
-        pytest.param(0x0A, {"occupancy_button": "pressed"}, id="occupancy"),
-        pytest.param(0x09, {"unoccupancy_button": "pressed"}, id="unoccupancy"),
+        pytest.param(0x0A, {"occupancy_button": "press_start"}, id="occupancy"),
+        pytest.param(0x09, {"unoccupancy_button": "press_start"}, id="unoccupancy"),
         pytest.param(0x0B, {}, id="none"),
     ],
 )

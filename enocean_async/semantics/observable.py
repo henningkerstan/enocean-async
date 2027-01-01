@@ -128,15 +128,23 @@ class Observable(str, Enum):
         "button_event",
         None,
         _E,
-        ["pressed", "clicked", "double_clicked", "held", "released"],
+        [
+            "press_start",
+            "single_press",
+            "multi_press",
+            "long_press_start",
+            "long_press_end",
+        ],
     )
-    """What happens at a button: pressed = it goes down; clicked = a short press, which a rocker
-    reports when it is let go before it counts as held; double_clicked = two short presses;
-    held = a long press begins; released = a long press ends.
+    """What happens at a button, named as Home Assistant's standard event types for buttons:
+    press_start = it goes down; single_press = a short press, which a rocker reports when it is
+    let go before it counts as held; multi_press = two short presses; long_press_start = a long
+    press begins; long_press_end = a long press ends. Letting go after a short press is no event
+    of its own.
 
-    Not every button reports all of them: a rocker infers clicked and held from the time between
+    Not every button reports all of them: a rocker infers short and long presses from the time between
     its press and release telegrams, a push button like D2-03-0A classifies the press itself,
-    and an occupancy button only reports pressed."""
+    and an occupancy button only reports press_start."""
     CONTACT_STATE = ("contact_state", None, _B)
     """True = open."""
     OCCUPANCY = ("occupancy", None, _B)

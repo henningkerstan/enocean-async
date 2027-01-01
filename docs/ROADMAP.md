@@ -24,10 +24,6 @@ Home Assistant's EnOcean integration turns observables into entities through a t
 a profile only once it can map all of its observables. So the observables come first now, before
 more profiles:
 
-- The values of `button_event` get the names of Home Assistant's standard event types for buttons,
-  which mean the same: `pressed` becomes `press_start`, `clicked` `single_press`, `double_clicked`
-  `multi_press`, `held` `long_press_start` and `released` `long_press_end`. This is a breaking
-  change, for 0.25.0.
 - Contract tests for all of the API the integration uses, then deprecations instead of breaking
   changes, towards 1.0.
 

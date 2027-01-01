@@ -69,9 +69,9 @@ _FAN_STAGE_OF_TEXT: dict[str, str] = {
 """Fan stage (``Observable.FAN_STAGE``) of each text of the fan speed enumerations above."""
 
 _BUTTON_ENUM = {0: "Pressed", 1: "Released"}  # OCC, OB, UNOCC — all active-low buttons
-_PRESSED = {0: "pressed"}  # the button's value of Observable.BUTTON_EVENT
+_PRESSED = {0: "press_start"}  # the button's value of Observable.BUTTON_EVENT
 # an occupancy button reports a press, no release
-_ONLY_PRESSED = {Observable.BUTTON_EVENT: frozenset({"pressed"})}
+_ONLY_PRESSED = {Observable.BUTTON_EVENT: frozenset({"press_start"})}
 _PRESENT_ENUM = {0: "Absent", 1: "Present"}  # TMP_F, SP_F, FAN_F presence flags
 _OCC23_ENUM = {0: "Unoccupied", 1: "Occupied"}  # type 23: occupancy state, not button
 _SLSW_ENUM = {0: "Night/Off", 1: "Day/On"}
@@ -448,7 +448,7 @@ def _occupancy_button(
     """Give the press of the occupancy button of types 18–1E, unless OED disables the button."""
     if raw.get("OED") != 0 or raw.get("OB") != 0:
         return None
-    return ValueWithContext(name="Occupancy button", value="pressed", unit=None)
+    return ValueWithContext(name="Occupancy button", value="press_start", unit=None)
 
 
 _OB_IF_ENABLED: dict[Observable, ValueFunction] = {

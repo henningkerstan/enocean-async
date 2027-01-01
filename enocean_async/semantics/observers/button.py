@@ -20,15 +20,21 @@ _logger = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from ...eep.message import EEPMessage
 
-PRESSED = "pressed"
-RELEASED = "released"
-CLICKED = "clicked"
-HELD = "held"
+# The values of Observable.BUTTON_EVENT that a button infers from its press and release telegrams.
+# They are not the texts "pressed" and "released" to which the fields of those telegrams decode.
+PRESS_START = "press_start"
+SINGLE_PRESS = "single_press"
+LONG_PRESS_START = "long_press_start"
+LONG_PRESS_END = "long_press_end"
 PRESS_RELEASE_EVENTS = MappingProxyType(
-    {Observable.BUTTON_EVENT: frozenset({PRESSED, CLICKED, HELD, RELEASED})}
+    {
+        Observable.BUTTON_EVENT: frozenset(
+            {PRESS_START, SINGLE_PRESS, LONG_PRESS_START, LONG_PRESS_END}
+        )
+    }
 )
 """``Entity.possible_enum_values`` of a button whose telegrams report its press and release, e.g. a button
-of a rocker switch: clicked and held are inferred from the time between the two."""
+of a rocker switch: single and long presses are inferred from the time between the two."""
 
 HOLD_THRESHOLD = "hold_threshold"
 """Config entity: seconds after which a press is a hold; 0 for no hold."""
@@ -67,7 +73,7 @@ BUTTON_CONFIG_ENTITIES = (
 
 A ``hold_threshold`` of 0 means no hold: a press is never held, its release telegram makes it a click,
 and the release timeout does not apply, as it ends a hold. A switch whose rocker stays where it is put
-and that sends no release telegram then reports one ``pressed`` per switching.
+and that sends no release telegram then reports one ``press_start`` per switching.
 
 A ``release_timeout`` of 0 means no timeout: a button stays pressed until its release telegram comes,
 as needed for a switch or contact that stays closed, such as a key card in a card switch.
@@ -85,10 +91,10 @@ class ButtonObserver(Observer):
     """Base observer for button devices.
 
     Provides timing-based state machine behavior for:
-    - pressed: Initial press event (fires immediately on button press)
-    - clicked: Short press (fires upon release if the hold threshold has not elapsed yet)
-    - held: Long press — emitted when hold threshold is exceeded while button is still pressed (never with a threshold of 0)
-    - released: Button released after a hold (fires on release telegram, or ``release_timeout``
+    - press_start: Initial press event (fires immediately on button press)
+    - single_press: Short press (fires upon release if the hold threshold has not elapsed yet)
+    - long_press_start: Long press — emitted when hold threshold is exceeded while button is still pressed (never with a threshold of 0)
+    - long_press_end: Button released after a hold (fires on release telegram, or ``release_timeout``
       after the hold)
     """
 
@@ -105,10 +111,10 @@ class ButtonObserver(Observer):
     """Indicates whether the button was held (for each button ID)."""
 
     _hold_timers: dict[str, asyncio.TimerHandle] = field(default_factory=dict)
-    """Hold timers for each button ID, to track when to emit `held` events (after hold threshold elapses)."""
+    """Hold timers for each button ID, to track when to emit `long_press_start` events (after hold threshold elapses)."""
 
     _release_timers: dict[str, asyncio.TimerHandle] = field(default_factory=dict)
-    """Release timers for each held button ID, to emit `released` events if no release telegram comes (timeout)."""
+    """Release timers for each held button ID, to emit `long_press_end` events if no release telegram comes (timeout)."""
 
     def apply_config(self, config: DeviceConfig) -> None:
         """Take over the thresholds; they apply from the next press on."""
@@ -118,7 +124,7 @@ class ButtonObserver(Observer):
             self._release_timeout = float(config[RELEASE_TIMEOUT])
 
     def _emit_held(self, button_id: str) -> None:
-        """Emit held event (called by hold timer), and start the release timeout."""
+        """Emit long_press_start event (called by hold timer), and start the release timeout."""
         if button_id not in self._last_pressed_timestamps:
             return
 
@@ -136,14 +142,14 @@ class ButtonObserver(Observer):
             Observation(
                 device=self.device,
                 entity=button_id,
-                values={Observable.BUTTON_EVENT: HELD},
+                values={Observable.BUTTON_EVENT: LONG_PRESS_START},
                 timestamp=time(),
                 source=ObservationSource.TIMER,
             )
         )
 
     def _emit_released(self, button_id: str) -> None:
-        """Emit released event (called by release-timeout timer)."""
+        """Emit long_press_end event (called by release-timeout timer)."""
         if button_id not in self._last_pressed_timestamps:
             return
 
@@ -155,7 +161,7 @@ class ButtonObserver(Observer):
             Observation(
                 device=self.device,
                 entity=button_id,
-                values={Observable.BUTTON_EVENT: RELEASED},
+                values={Observable.BUTTON_EVENT: LONG_PRESS_END},
                 timestamp=time(),
                 source=ObservationSource.TIMER,
             )
@@ -180,25 +186,25 @@ class ButtonObserver(Observer):
             _logger.error("Cannot schedule button timers: no running event loop.")
             return
 
-        # if button was held, emit a `released` event before emitting the new `pressed` event;
+        # if button was held, emit a `long_press_end` event before emitting the new `press_start` event;
         # this can only happen if the release telegram got lost
         if self._button_was_held.get(button_id, False):
             self._emit(
                 Observation(
                     device=self.device,
                     entity=button_id,
-                    values={Observable.BUTTON_EVENT: RELEASED},
+                    values={Observable.BUTTON_EVENT: LONG_PRESS_END},
                     timestamp=current_time,
                     source=ObservationSource.TELEGRAM,
                 )
             )
 
-        # emit pressed event
+        # emit press_start event
         self._emit(
             Observation(
                 device=self.device,
                 entity=button_id,
-                values={Observable.BUTTON_EVENT: PRESSED},
+                values={Observable.BUTTON_EVENT: PRESS_START},
                 timestamp=current_time,
                 source=ObservationSource.TELEGRAM,
             )
@@ -247,7 +253,7 @@ class ButtonObserver(Observer):
                 Observation(
                     device=self.device,
                     entity=button_id,
-                    values={Observable.BUTTON_EVENT: RELEASED},
+                    values={Observable.BUTTON_EVENT: LONG_PRESS_END},
                     timestamp=current_time,
                     source=ObservationSource.TELEGRAM,
                 )
@@ -257,7 +263,7 @@ class ButtonObserver(Observer):
                 Observation(
                     device=self.device,
                     entity=button_id,
-                    values={Observable.BUTTON_EVENT: CLICKED},
+                    values={Observable.BUTTON_EVENT: SINGLE_PRESS},
                     timestamp=current_time,
                     source=ObservationSource.TELEGRAM,
                 )
@@ -348,8 +354,8 @@ def rocker_factory() -> ObserverFactory:
     """Return an ``ObserverFactory`` that creates a ``RockerObserver``.
 
     Emits observations of ``Observable.BUTTON_EVENT`` with the button ID (``"a0"``, ``"b1"``, …)
-    as ``Observation.entity`` and the event type (``"clicked"``, ``"held"``, ``"pressed"``,
-    ``"released"``) as the value in ``values``. Simultaneous two-button presses fire two
+    as ``Observation.entity`` and the event type (``"press_start"``, ``"single_press"``,
+    ``"long_press_start"``, ``"long_press_end"``) as the value in ``values``. Simultaneous two-button presses fire two
     separate atomic events with the same timestamp.
     """
     return lambda device, on_observation: RockerObserver(

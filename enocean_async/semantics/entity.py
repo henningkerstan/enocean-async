@@ -186,7 +186,7 @@ class Entity:
     )
     """For an observable of kind ``ENUM`` that this entity reports only in part: the values it
     reports, out of the observable's ``possible_values``, e.g.
-    ``{Observable.BUTTON_EVENT: frozenset({"pressed"})}`` for an occupancy button. An ENUM
+    ``{Observable.BUTTON_EVENT: frozenset({"press_start"})}`` for an occupancy button. An ENUM
     observable of the entity that is not listed can take all of its values. Read-only; to read
     the values of an observable, use ``possible_values()``."""
 
@@ -215,7 +215,7 @@ class Entity:
         """The values this entity can report for an observable of kind ``ENUM``.
 
         The observable's ``possible_values``, in their order, as far as
-        ``possible_enum_values`` lists them for this entity, e.g. ``["pressed"]`` of
+        ``possible_enum_values`` lists them for this entity, e.g. ``["press_start"]`` of
         ``button_event`` for an occupancy button.
 
         Raises:

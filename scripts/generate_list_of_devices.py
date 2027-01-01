@@ -10,9 +10,16 @@ from pathlib import Path
 
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.semantics.observable import Observable
-from enocean_async.semantics.observers.button import CLICKED, HELD, PRESSED, RELEASED
+from enocean_async.semantics.observers.button import (
+    LONG_PRESS_END,
+    LONG_PRESS_START,
+    PRESS_START,
+    SINGLE_PRESS,
+)
 
-_BUTTON_EVENT_VALUES = ", ".join(f"`{v}`" for v in [PRESSED, CLICKED, HELD, RELEASED])
+_BUTTON_EVENT_VALUES = ", ".join(
+    f"`{v}`" for v in [PRESS_START, SINGLE_PRESS, LONG_PRESS_START, LONG_PRESS_END]
+)
 
 OUT = Path(__file__).parent.parent / "docs" / "SUPPORTED_DEVICES.md"
 

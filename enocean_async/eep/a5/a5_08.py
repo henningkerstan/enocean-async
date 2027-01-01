@@ -13,7 +13,7 @@ _FULL_ENTITIES = [
     Entity(
         id="occupancy_button",
         observables=frozenset({Observable.BUTTON_EVENT}),
-        possible_enum_values={Observable.BUTTON_EVENT: frozenset({"pressed"})},
+        possible_enum_values={Observable.BUTTON_EVENT: frozenset({"press_start"})},
     ),
 ]
 
@@ -85,7 +85,7 @@ class _EEP_A5_08(SimpleProfileSpecification):
                     },
                     # a press is reported in the telegram it triggers
                     observable=Observable.BUTTON_EVENT,
-                    observable_values={0: "pressed"},
+                    observable_values={0: "press_start"},
                 ),
             ],
             entities=_FULL_ENTITIES,

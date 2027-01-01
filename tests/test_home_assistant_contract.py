@@ -429,18 +429,31 @@ def test_buttons_are_entities_of_type_event() -> None:
     assert EntityType.EVENT == "event"
 
 
-def test_rocker_buttons_report_the_mapped_events() -> None:
-    """event.py maps pressed, clicked, held and released to event types."""
+def test_button_events_have_the_names_of_home_assistant() -> None:
+    """event.py offers them as event types: the members of core's ButtonEventType
+    (components/event/const.py) that are not deprecated, without press_end, which the library
+    does not report."""
+    assert Observable.BUTTON_EVENT.possible_values == [
+        "press_start",
+        "single_press",
+        "multi_press",
+        "long_press_start",
+        "long_press_end",
+    ]
+
+
+def test_rocker_buttons_report_their_events() -> None:
+    """event.py offers the event types a button reports, here those of a rocker switch."""
     spec = EEP_SPECIFICATIONS[EEP("F6-02-01")]
     buttons = [e for e in spec.entities if Observable.BUTTON_EVENT in e.observables]
 
     assert [e.id for e in buttons] == ["a0", "a1", "b0", "b1"]
     for button in buttons:
         assert button.possible_values(Observable.BUTTON_EVENT) == [
-            "pressed",
-            "clicked",
-            "held",
-            "released",
+            "press_start",
+            "single_press",
+            "long_press_start",
+            "long_press_end",
         ]
 
 

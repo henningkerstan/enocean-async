@@ -49,7 +49,7 @@ def test_captured_telegrams_of_an_fbht55esb(
 def test_no_occupancy_button_is_reported():
     # protocol "A5-08-01 EnOcean" leaves DB0.0 at 0, which A5-08-01 reads as "pressed"
     assert Observable.BUTTON_EVENT not in values(FBHT55ESB, "97006508")
-    assert values(EEP("A5-08-01"), "97006508")[Observable.BUTTON_EVENT] == "pressed"
+    assert values(EEP("A5-08-01"), "97006508")[Observable.BUTTON_EVENT] == "press_start"
 
 
 def test_the_eltako_variant_of_a5_08_01_has_no_temperature():

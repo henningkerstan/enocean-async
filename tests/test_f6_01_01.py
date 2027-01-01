@@ -107,7 +107,7 @@ async def test_short_press_is_a_click(push_button):
     await push_button.receive(PRESSED)
     await push_button.receive(RELEASED)
 
-    assert push_button.events == [("button", "pressed"), ("button", "clicked")]
+    assert push_button.events == [("button", "press_start"), ("button", "single_press")]
 
 
 async def test_long_press_is_held_and_released(push_button):
@@ -116,9 +116,9 @@ async def test_long_press_is_held_and_released(push_button):
     await push_button.receive(RELEASED)
 
     assert push_button.events == [
-        ("button", "pressed"),
-        ("button", "held"),
-        ("button", "released"),
+        ("button", "press_start"),
+        ("button", "long_press_start"),
+        ("button", "long_press_end"),
     ]
 
 
@@ -177,7 +177,7 @@ async def test_hand_in_front_of_an_fnsn55eb_is_a_click(gateway, module):
     module.receive(telegram(RELEASED))
     await settle()
 
-    assert events == [("button", "pressed"), ("button", "clicked")]
+    assert events == [("button", "press_start"), ("button", "single_press")]
 
 
 async def test_fnsn55eb_takes_the_hold_threshold_of_its_config(gateway, module):
@@ -192,7 +192,11 @@ async def test_fnsn55eb_takes_the_hold_threshold_of_its_config(gateway, module):
     module.receive(telegram(RELEASED))
     await settle()
 
-    assert events == [("button", "pressed"), ("button", "held"), ("button", "released")]
+    assert events == [
+        ("button", "press_start"),
+        ("button", "long_press_start"),
+        ("button", "long_press_end"),
+    ]
 
 
 # --- Eltako F1T55E ------------------------------------------------------------------------
@@ -210,7 +214,7 @@ async def test_captured_short_press_of_an_f1t55e_is_a_click(gateway, module):
     module.receive(telegram(0x00, 0x20))
     await settle()
 
-    assert events == [("button", "pressed"), ("button", "clicked")]
+    assert events == [("button", "press_start"), ("button", "single_press")]
 
 
 async def test_captured_long_press_of_an_f1t55e_is_held_and_released(gateway, module):
@@ -224,7 +228,11 @@ async def test_captured_long_press_of_an_f1t55e_is_held_and_released(gateway, mo
     module.receive(telegram(0x00, 0x20))
     await settle()
 
-    assert events == [("button", "pressed"), ("button", "held"), ("button", "released")]
+    assert events == [
+        ("button", "press_start"),
+        ("button", "long_press_start"),
+        ("button", "long_press_end"),
+    ]
 
 
 async def test_push_button_without_hold_threshold_gives_pressed_and_clicked(
@@ -241,7 +249,7 @@ async def test_push_button_without_hold_threshold_gives_pressed_and_clicked(
     module.receive(telegram(0x00, 0x20))
     await settle()
 
-    assert events == [("button", "pressed"), ("button", "clicked")]
+    assert events == [("button", "press_start"), ("button", "single_press")]
 
 
 # --- Eltako FNSN55EB, captured from a device on 2026-12-08 --------------------------------
@@ -260,7 +268,7 @@ async def test_captured_hand_in_front_of_an_fnsn55eb_is_a_click(gateway, module)
     module.receive(telegram(0x00, 0x20))
     await settle()
 
-    assert events == [("button", "pressed"), ("button", "clicked")]
+    assert events == [("button", "press_start"), ("button", "single_press")]
 
 
 async def test_captured_press_after_a_press_of_an_fnsn55eb_releases_it_first(
@@ -280,10 +288,10 @@ async def test_captured_press_after_a_press_of_an_fnsn55eb_releases_it_first(
     await settle()
 
     assert events == [
-        ("button", "pressed"),
-        ("button", "held"),
-        ("button", "released"),
-        ("button", "pressed"),
+        ("button", "press_start"),
+        ("button", "long_press_start"),
+        ("button", "long_press_end"),
+        ("button", "press_start"),
     ]
 
 
@@ -302,4 +310,8 @@ async def test_a_missed_release_of_an_fnsn55eb_is_ended_by_the_release_timeout(
     await asyncio.sleep(0.5)
     await settle()
 
-    assert events == [("button", "pressed"), ("button", "held"), ("button", "released")]
+    assert events == [
+        ("button", "press_start"),
+        ("button", "long_press_start"),
+        ("button", "long_press_end"),
+    ]

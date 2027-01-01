@@ -25,9 +25,7 @@ async def events(eep: str, *telegrams: tuple[int, int]) -> list[tuple[str, str]]
     """The button events (entity, event) for telegrams of (data, status), in order."""
     spec = EEP_SPECIFICATIONS[EEP(eep)]
     observations: list[Observation] = []
-    observer = RockerObserver(
-        device=SENDER, on_observation=observations.append
-    )
+    observer = RockerObserver(device=SENDER, on_observation=observations.append)
     handler = EEPHandler(spec)
     try:
         for data, status in telegrams:
@@ -54,7 +52,7 @@ async def events(eep: str, *telegrams: tuple[int, int]) -> list[tuple[str, str]]
 async def test_f6_02_03_codes_are_buttons(data: int, button: str):
     assert await events(
         "F6-02-03", (data, F6_02_N_MESSAGE), (0x00, F6_02_U_MESSAGE)
-    ) == [(button, "pressed"), (button, "clicked")]
+    ) == [(button, "press_start"), (button, "single_press")]
 
 
 # --- F6-03-01 and F6-03-02 ----------------------------------------------------------------
@@ -76,18 +74,18 @@ async def test_f6_02_03_codes_are_buttons(data: int, button: str):
 )
 async def test_f6_03_each_button(eep: str, data: int, button: str):
     assert await events(eep, (data, N_MESSAGE), (0x00, U_MESSAGE)) == [
-        (button, "pressed"),
-        (button, "clicked"),
+        (button, "press_start"),
+        (button, "single_press"),
     ]
 
 
 async def test_f6_03_second_action():
     # R1 = d1 (6), EB = 1, R2 = a0 (1), SA = 1: 110 1 001 1
     assert await events("F6-03-01", (0xD3, N_MESSAGE), (0x00, U_MESSAGE)) == [
-        ("d1", "pressed"),
-        ("a0", "pressed"),
-        ("d1", "clicked"),
-        ("a0", "clicked"),
+        ("d1", "press_start"),
+        ("a0", "press_start"),
+        ("d1", "single_press"),
+        ("a0", "single_press"),
     ]
 
 
@@ -99,7 +97,7 @@ async def test_f6_03_pressed_u_message_tells_no_button():
 async def test_f6_03_u_message_release_ends_the_press():
     assert await events(
         "F6-03-01", (0x90, N_MESSAGE), (0x30, U_MESSAGE), (0x00, U_MESSAGE)
-    ) == [("c1", "pressed"), ("c1", "clicked")]
+    ) == [("c1", "press_start"), ("c1", "single_press")]
 
 
 def test_f6_03_entities_are_the_eight_buttons():

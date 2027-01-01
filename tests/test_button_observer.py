@@ -1,4 +1,5 @@
-"""Timing of button events (pressed, clicked, held, released) for an F6-02-01 rocker switch."""
+"""Timing of the button events of an F6-02-01 rocker switch: press_start, single_press,
+long_press_start and long_press_end."""
 
 import asyncio
 import time
@@ -65,7 +66,7 @@ async def test_short_press_is_a_click(rocker):
     await rocker.press()
     await rocker.release()
 
-    assert rocker.events == ["pressed", "clicked"]
+    assert rocker.events == ["press_start", "single_press"]
 
 
 async def test_pressed_u_message_tells_no_button(rocker):
@@ -92,8 +93,8 @@ async def test_second_action_of_no_f6_02_button_adds_no_press(rocker, r2: int):
     await rocker.release()
 
     assert [(o.entity, e) for o, e in zip(rocker.observations, rocker.events)] == [
-        ("a0", "pressed"),
-        ("a0", "clicked"),
+        ("a0", "press_start"),
+        ("a0", "single_press"),
     ]
 
 
@@ -111,7 +112,7 @@ async def test_f6_03_rocker_has_buttons_c_and_d():
     observer.stop()
 
     assert [(o.entity, o.values[Observable.BUTTON_EVENT]) for o in observations] == [
-        ("c0", "pressed")
+        ("c0", "press_start")
     ]
 
 
@@ -121,8 +122,8 @@ async def test_pressed_u_message_during_a_press_adds_no_button(rocker):
     await rocker.release()
 
     assert [(o.entity, e) for o, e in zip(rocker.observations, rocker.events)] == [
-        ("a0", "pressed"),
-        ("a0", "clicked"),
+        ("a0", "press_start"),
+        ("a0", "single_press"),
     ]
 
 
@@ -131,14 +132,14 @@ async def test_long_press_is_held_and_released(rocker):
     await asyncio.sleep(2 * HOLD)
     await rocker.release()
 
-    assert rocker.events == ["pressed", "held", "released"]
+    assert rocker.events == ["press_start", "long_press_start", "long_press_end"]
 
 
 async def test_button_is_released_after_the_timeout(rocker):
     await rocker.press()
     await asyncio.sleep(HOLD + TIMEOUT + 0.05)
 
-    assert rocker.events == ["pressed", "held", "released"]
+    assert rocker.events == ["press_start", "long_press_start", "long_press_end"]
 
 
 async def test_release_timeout_counts_from_the_hold():
@@ -146,7 +147,7 @@ async def test_release_timeout_counts_from_the_hold():
     try:
         await rocker.press()
         await asyncio.sleep(0.15)
-        assert rocker.events == ["pressed", "held"]
+        assert rocker.events == ["press_start", "long_press_start"]
     finally:
         rocker.observer.stop()
 
@@ -157,10 +158,10 @@ async def test_release_timeout_shorter_than_the_hold_threshold_releases_only_a_h
     try:
         await rocker.press()
         await asyncio.sleep(0.15)
-        assert rocker.events == ["pressed"]
+        assert rocker.events == ["press_start"]
 
         await asyncio.sleep(0.25)
-        assert rocker.events == ["pressed", "held", "released"]
+        assert rocker.events == ["press_start", "long_press_start", "long_press_end"]
     finally:
         rocker.observer.stop()
 
@@ -172,10 +173,10 @@ async def test_without_timeout_the_button_waits_for_its_release_telegram():
     try:
         await rocker.press()
         await asyncio.sleep(TIMEOUT + HOLD)
-        assert rocker.events == ["pressed", "held"]
+        assert rocker.events == ["press_start", "long_press_start"]
 
         await rocker.release()
-        assert rocker.events == ["pressed", "held", "released"]
+        assert rocker.events == ["press_start", "long_press_start", "long_press_end"]
     finally:
         rocker.observer.stop()
 
@@ -185,7 +186,7 @@ async def test_release_telegram_after_the_timeout_releases_no_more(rocker):
     await asyncio.sleep(TIMEOUT + HOLD)
     await rocker.release()
 
-    assert rocker.events == ["pressed", "held", "released"]
+    assert rocker.events == ["press_start", "long_press_start", "long_press_end"]
 
 
 async def test_press_after_the_timeout_is_only_a_press(rocker):
@@ -193,7 +194,12 @@ async def test_press_after_the_timeout_is_only_a_press(rocker):
     await asyncio.sleep(TIMEOUT + HOLD)
     await rocker.press()
 
-    assert rocker.events == ["pressed", "held", "released", "pressed"]
+    assert rocker.events == [
+        "press_start",
+        "long_press_start",
+        "long_press_end",
+        "press_start",
+    ]
 
 
 async def test_press_after_a_lost_release_telegram_releases_first(rocker):
@@ -202,7 +208,12 @@ async def test_press_after_a_lost_release_telegram_releases_first(rocker):
     await asyncio.sleep(2 * HOLD)
     await rocker.press()
 
-    assert rocker.events == ["pressed", "held", "released", "pressed"]
+    assert rocker.events == [
+        "press_start",
+        "long_press_start",
+        "long_press_end",
+        "press_start",
+    ]
 
 
 async def test_release_while_the_loop_was_busy_is_a_click(rocker):
@@ -211,7 +222,7 @@ async def test_release_while_the_loop_was_busy_is_a_click(rocker):
     time.sleep(2 * HOLD)  # blocks the event loop: the hold timer cannot fire
     await rocker.release()
 
-    assert rocker.events == ["pressed", "clicked"]
+    assert rocker.events == ["press_start", "single_press"]
 
 
 # --- stop ---------------------------------------------------------------------------------
@@ -224,7 +235,7 @@ async def test_stop_ends_the_timers(rocker):
     rocker.observer.stop()
     await asyncio.sleep(TIMEOUT + HOLD)
 
-    assert rocker.events == ["pressed", "held"]
+    assert rocker.events == ["press_start", "long_press_start"]
 
 
 async def test_stop_cancels_the_hold_timer(rocker):
@@ -254,7 +265,7 @@ async def test_stop_forgets_a_pressed_button(rocker):
     rocker.observer.stop()
     await rocker.release()
 
-    assert rocker.events == ["pressed"]
+    assert rocker.events == ["press_start"]
 
 
 async def test_stop_forgets_a_held_button(rocker):
@@ -264,7 +275,7 @@ async def test_stop_forgets_a_held_button(rocker):
     rocker.observer.stop()
     await rocker.press()
 
-    assert rocker.events == ["pressed", "held", "pressed"]
+    assert rocker.events == ["press_start", "long_press_start", "press_start"]
 
 
 # --- a hold threshold of 0: no hold ---------------------------------------------------------
@@ -277,19 +288,19 @@ async def test_press_without_hold_threshold_is_neither_held_nor_timed_out_but_cl
     await asyncio.sleep(TIMEOUT * 2)
     await rocker.release()
 
-    assert rocker.events == ["pressed", "clicked"]
+    assert rocker.events == ["press_start", "single_press"]
     assert rocker.observer._release_timers == {}
 
 
 async def test_switch_without_hold_and_timeout_reports_only_its_presses():
-    """A switch that stays where it is put and sends no release: one pressed per switching."""
+    """A switch that stays where it is put and sends no release: one press_start per switching."""
     rocker = Rocker(hold=0, timeout=0)
     await rocker.press()
     await asyncio.sleep(HOLD * 3)
     await rocker.press()
     await asyncio.sleep(HOLD * 3)
 
-    assert rocker.events == ["pressed", "pressed"]
+    assert rocker.events == ["press_start", "press_start"]
     assert rocker.observer._hold_timers == {}
     assert rocker.observer._release_timers == {}
 
@@ -350,7 +361,7 @@ async def long_press(gateway: Gateway, module: FakeESP3Module, seconds: float) -
 async def test_gateway_uses_the_default_hold_threshold(gateway, module):
     gateway.add_device(SENDER, DeviceType.generic(EEP("F6-02-01")))
 
-    assert await long_press(gateway, module, 0.2) == ["pressed", "clicked"]
+    assert await long_press(gateway, module, 0.2) == ["press_start", "single_press"]
 
 
 async def test_gateway_applies_the_hold_threshold_given_with_the_device(
@@ -360,7 +371,11 @@ async def test_gateway_applies_the_hold_threshold_given_with_the_device(
         SENDER, DeviceType.generic(EEP("F6-02-01")), config={"hold_threshold": 0.1}
     )
 
-    assert await long_press(gateway, module, 0.2) == ["pressed", "held", "released"]
+    assert await long_press(gateway, module, 0.2) == [
+        "press_start",
+        "long_press_start",
+        "long_press_end",
+    ]
 
 
 async def test_gateway_applies_a_changed_hold_threshold(gateway, module):
@@ -368,7 +383,11 @@ async def test_gateway_applies_a_changed_hold_threshold(gateway, module):
 
     gateway.set_device_config(SENDER, "hold_threshold", 0.1)
 
-    assert await long_press(gateway, module, 0.2) == ["pressed", "held", "released"]
+    assert await long_press(gateway, module, 0.2) == [
+        "press_start",
+        "long_press_start",
+        "long_press_end",
+    ]
 
 
 # --- the gateway stops and starts again ---------------------------------------------------
@@ -386,7 +405,7 @@ async def test_stopped_gateway_reports_nothing_for_a_pressed_button(gateway, mod
     await gateway.stop()
     await asyncio.sleep(0.2)
 
-    assert events == ["pressed"]
+    assert events == ["press_start"]
 
 
 async def test_pressed_button_reports_nothing_while_the_gateway_stops(
@@ -407,7 +426,7 @@ async def test_pressed_button_reports_nothing_while_the_gateway_stops(
     stopping = asyncio.create_task(gateway.stop())
     await asyncio.sleep(0.2)
 
-    assert events == ["pressed"]
+    assert events == ["press_start"]
     await stopping
 
 
@@ -423,7 +442,7 @@ async def test_press_while_the_gateway_stops_reports_no_hold(gateway, module):
     await gateway.stop()
     await asyncio.sleep(0.2)
 
-    assert events == ["pressed"]
+    assert events == ["press_start"]
 
 
 async def test_button_pressed_before_a_restart_is_forgotten(gateway, module):
@@ -440,7 +459,7 @@ async def test_button_pressed_before_a_restart_is_forgotten(gateway, module):
     module.receive(ERP1Telegram(RORG.RORG_RPS, bytes([0x00]), SENDER, 0x20))
     await settle()
 
-    assert events == ["pressed", "pressed", "clicked"]
+    assert events == ["press_start", "press_start", "single_press"]
 
 
 async def test_gateway_reports_button_events_again_after_a_restart(gateway, module):
@@ -451,4 +470,8 @@ async def test_gateway_reports_button_events_again_after_a_restart(gateway, modu
     await gateway.stop()
     await gateway.start(auto_reconnect=False)
 
-    assert await long_press(gateway, module, 0.2) == ["pressed", "held", "released"]
+    assert await long_press(gateway, module, 0.2) == [
+        "press_start",
+        "long_press_start",
+        "long_press_end",
+    ]

@@ -83,7 +83,7 @@ def test_bit_order() -> None:
     assert sorted(observe(telegram)) == [
         ("battery_level", Observable.BATTERY_LEVEL, pytest.approx(50)),
         ("burglary_alarm", Observable.TAMPER_DETECTED, True),
-        ("button_left", Observable.BUTTON_EVENT, "pressed"),
+        ("button_left", Observable.BUTTON_EVENT, "press_start"),
         ("humidity", Observable.HUMIDITY, pytest.approx(45)),
         ("illumination", Observable.ILLUMINATION, pytest.approx(500)),
         ("motion", Observable.MOTION, True),
@@ -179,8 +179,8 @@ def test_short_press_is_a_click(field: str, entity: str) -> None:
     reported = observe(*(sensor_values(**{field: raw}) for raw in (1, 0, 2, 0)))
 
     assert [r for r in reported if r[0] != "battery_level"] == [
-        (entity, Observable.BUTTON_EVENT, "pressed"),
-        (entity, Observable.BUTTON_EVENT, "clicked"),
+        (entity, Observable.BUTTON_EVENT, "press_start"),
+        (entity, Observable.BUTTON_EVENT, "single_press"),
     ]
 
 
@@ -239,5 +239,5 @@ async def test_handle_gets_the_entities_it_reports(
     await settle()
     assert entity_ids() - before == {"burglary_alarm", "motion", "button_left"}
     assert [o.values for o in observations if o.entity == "button_left"] == [
-        {Observable.BUTTON_EVENT: "pressed"}
+        {Observable.BUTTON_EVENT: "press_start"}
     ]

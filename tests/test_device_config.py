@@ -180,7 +180,11 @@ async def test_rejected_value_leaves_the_config_unchanged(gateway, module):
     with pytest.raises(ValueError):
         gateway.set_device_config(ROCKER, "hold_threshold", 5)
 
-    assert await press_for(gateway, module, 0.2) == ["pressed", "held", "released"]
+    assert await press_for(gateway, module, 0.2) == [
+        "press_start",
+        "long_press_start",
+        "long_press_end",
+    ]
 
 
 async def test_invalid_value_given_with_the_device_falls_back_to_the_default(
@@ -194,7 +198,7 @@ async def test_invalid_value_given_with_the_device_falls_back_to_the_default(
 
     assert "hold_threshold" in caplog.text
     # the default of 0.5 s: a press of 0.2 s is a click
-    assert await press_for(gateway, module, 0.2) == ["pressed", "clicked"]
+    assert await press_for(gateway, module, 0.2) == ["press_start", "single_press"]
 
 
 async def test_hold_threshold_of_0_is_accepted_and_no_press_is_held(gateway, module):
@@ -203,4 +207,4 @@ async def test_hold_threshold_of_0_is_accepted_and_no_press_is_held(gateway, mod
     gateway.set_device_config(ROCKER, "hold_threshold", 0)
 
     # longer than the default of 0.5 s
-    assert await press_for(gateway, module, 0.6) == ["pressed", "clicked"]
+    assert await press_for(gateway, module, 0.6) == ["press_start", "single_press"]

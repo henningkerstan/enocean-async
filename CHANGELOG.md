@@ -2,6 +2,20 @@
 
 ## [0.24.1-dev0] — 2027-01-01
 
+### Breaking changes
+- **The values of `button_event` have the names of Home Assistant's standard event types for buttons**. What they mean and when they are reported has not changed:
+
+  | Before | Now |
+  |---|---|
+  | `pressed` | `press_start` |
+  | `clicked` | `single_press` |
+  | `double_clicked` | `multi_press` |
+  | `held` | `long_press_start` |
+  | `released` | `long_press_end` |
+
+  Code that compares or maps these values needs the new names; with the old ones it silently matches nothing. `long_press_end` still follows only a long press, so letting go after a short press is no event of its own. The texts in `decoded` are unchanged, e.g. `pressed` and `released` of a rocker's field `EB`.
+- **The constants in `semantics.observers` are named after the new values**: `PRESSED`, `CLICKED`, `HELD` and `RELEASED` are now `PRESS_START`, `SINGLE_PRESS`, `LONG_PRESS_START` and `LONG_PRESS_END`.
+
 ### New features
 - **New profile `A5-11-02` (temperature controller output)**: a room temperature controller reports its state in this telegram. New observables `hvac_mode` (the mode the controller is in: `off`, `heat` or `cool`, as Home Assistant names them) and `occupancy_mode` (what it controls for: `occupied`, `unoccupied`, `standby` or `frost_protection`). The further entities are `output_value`, `fan_stage`, `temperature_setpoint` and `error_level`. Whether the fan stage is manual or automatic, the override state and the energy hold-off are only in `decoded`
 - **New profile `A5-11-03` (blind status)**: a module for blinds, awnings or shutters reports its state in this telegram. The entities `position` and `angle` report them in whole percents, as for the other covers: the position with 100 % = open, also if the module counts the other way round (its "inverse mode"), the slat angle scaled from the config entities `start_angle` (0 %) to `end_angle` (100 %), by default 0° to 90°, as for A5-38-08; a negative angle gives no value with that default, so a blind that reports negative angles needs `start_angle` below 0°. `cover_state` is `opening` or `closing` while the blind moves, else `open` or `closed` at an end position, else `stopped`. `error_level` is True if the end positions are not configured or the module reports an internal failure. A position or angle the module marks as not available gives no value. The profile takes no commands, so these are sensors, not a cover.

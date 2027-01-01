@@ -170,7 +170,11 @@ async def test_switch_that_stays_where_it_is_put_reports_one_pressed_per_switchi
         "hold_threshold": 0,
         "release_timeout": 0,
     }
-    assert events == [("b0", "pressed"), ("b1", "pressed"), ("b0", "pressed")]
+    assert events == [
+        ("b0", "press_start"),
+        ("b1", "press_start"),
+        ("b0", "press_start"),
+    ]
 
 
 def test_config_of_a_product_fits_its_profile():
@@ -225,7 +229,7 @@ async def test_gateway_applies_the_config_of_a_product(gateway, module):
 
     # the release timeout of the product ended the press before the release telegram came
     assert await press_for(gateway, module, 0.5) == [
-        ["pressed", "held", "released"],
+        ["press_start", "long_press_start", "long_press_end"],
         [],
     ]
 
@@ -235,7 +239,10 @@ async def test_config_given_with_the_device_wins_over_that_of_its_product(
 ):
     gateway.add_device(SENDER, PUSH_BUTTON, config={"release_timeout": 0})
 
-    assert await press_for(gateway, module, 0.5) == [["pressed", "held"], ["released"]]
+    assert await press_for(gateway, module, 0.5) == [
+        ["press_start", "long_press_start"],
+        ["long_press_end"],
+    ]
 
 
 async def test_invalid_config_given_with_the_device_keeps_that_of_its_product(
@@ -248,7 +255,7 @@ async def test_invalid_config_given_with_the_device_keeps_that_of_its_product(
     assert "release_timeout" in caplog.text
     # not the 10 s of the profile: the product's timeout ended the press
     assert await press_for(gateway, module, 0.5) == [
-        ["pressed", "held", "released"],
+        ["press_start", "long_press_start", "long_press_end"],
         [],
     ]
 

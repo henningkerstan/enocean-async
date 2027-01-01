@@ -57,7 +57,7 @@ Examples as declared in EEP files:
 ```python
 # F6-02: four single-rocker entities
 # Simultaneous two-button presses (SA=1) fire two atomic events with the same timestamp.
-# Each declares the button events it reports: pressed, clicked, held and released.
+# Each declares the button events it reports: press_start, single_press, long_press_start and long_press_end.
 Entity(id="a0", observables=frozenset({BUTTON_EVENT}), possible_enum_values=PRESS_RELEASE_EVENTS)
 Entity(id="b0", observables=frozenset({BUTTON_EVENT}), possible_enum_values=PRESS_RELEASE_EVENTS)
 Entity(id="a1", observables=frozenset({BUTTON_EVENT}), possible_enum_values=PRESS_RELEASE_EVENTS)
@@ -67,7 +67,7 @@ Entity(id="b1", observables=frozenset({BUTTON_EVENT}), possible_enum_values=PRES
 Entity(
     id="occupancy_button",
     observables=frozenset({BUTTON_EVENT}),
-    possible_enum_values={BUTTON_EVENT: frozenset({"pressed"})},
+    possible_enum_values={BUTTON_EVENT: frozenset({"press_start"})},
 )
 
 # A5-04: two independent sensor entities (separate concerns)
@@ -124,7 +124,7 @@ class Observable(str, Enum):
     HUMIDITY      = ("humidity",      "%",   SCALAR)
     ILLUMINATION  = ("illumination",  "lx",  SCALAR)
     SWITCH_STATE  = ("switch_state",  None,  BINARY)
-    BUTTON_EVENT  = ("button_event",  None,  ENUM,   ["pressed", "clicked", "double_clicked", "held", "released"])
+    BUTTON_EVENT  = ("button_event",  None,  ENUM,   ["press_start", "single_press", "multi_press", "long_press_start", "long_press_end"])
     POSITION      = ("position",      "%",   SCALAR)
     COVER_STATE   = ("cover_state",   None,  ENUM,   ["open", "opening", "closed", "closing", "stopped"])
     WINDOW_STATE  = ("window_state",  None,  ENUM,   ["open", "tilted", "closed"])
@@ -134,7 +134,7 @@ class Observable(str, Enum):
     ...
 ```
 
-The `str, Enum` pattern makes each member both an `Observable` instance and a plain `str`, preserving dict-key and equality semantics. The unit is fixed per observable type — if two quantities differ in unit, they are different observables (e.g. `POWER = "W"` and `ENERGY = "Wh"` are separate members). `possible_values` is the authoritative source for the allowed string values of ENUM-kinded observables — populated directly on the `Observable` member, so that any consumer (observer, integration, documentation generator) can read them without a device context. An entity that reports only some of them narrows them in `Entity.possible_enum_values` (e.g. an occupancy button reports only `pressed` of `button_event`); it never adds values.
+The `str, Enum` pattern makes each member both an `Observable` instance and a plain `str`, preserving dict-key and equality semantics. The unit is fixed per observable type — if two quantities differ in unit, they are different observables (e.g. `POWER = "W"` and `ENERGY = "Wh"` are separate members). `possible_values` is the authoritative source for the allowed string values of ENUM-kinded observables — populated directly on the `Observable` member, so that any consumer (observer, integration, documentation generator) can read them without a device context. An entity that reports only some of them narrows them in `Entity.possible_enum_values` (e.g. an occupancy button reports only `press_start` of `button_event`); it never adds values.
 
 Observable names are **semantic, not unit-encoding**. The name says *what* is being observed (`TEMPERATURE`, `POWER`), not *how* it is expressed. The unit is available as `Observable.TEMPERATURE.unit`.
 
@@ -192,7 +192,7 @@ Examples:
 Observation(entity="cover", values={POSITION: 100, COVER_STATE: "open", ANGLE: 0})
 
 # Push button — single observable entity, timer-sourced hold event
-Observation(entity="a0", values={BUTTON_EVENT: "held"}, source=ObservationSource.TIMER)
+Observation(entity="a0", values={BUTTON_EVENT: "long_press_start"}, source=ObservationSource.TIMER)
 
 # D2-01 actuator status — one entity per observable, one observation each
 Observation(entity="switch",       values={SWITCH_STATE: True})
@@ -427,7 +427,7 @@ Each `Observer` subclass turns the decoded `EEPMessage`s of one device into `Obs
 
 - **`PassThroughObserver`** (`observers/pass_through.py`): Generic: maps each message to at most one `Observation` of one entity, with the values unchanged. It reports `observable`, and with `more_observables` further ones of the same entity (the output value and switch state of a light). The `entity` is named after the observable unless given, either by its ID or as an `EntityByField`, if a field of the telegram such as the channel determines it. Reads `message.values[observable]`, or with `value_field` `message.field_values[value_field]`. Covers every observable whose decoded value is passed on unchanged, of any kind (temperature, illumination, motion, voltage, window state, …).
 - **`CoverObserver`** (`observers/cover.py`): Stateful: takes the received position and angle values, infers `cover_state` from successive position deltas, and schedules a `loop.call_later()` timer handle to emit `stopped` when the next position is overdue: 1.5 times the longest interval between two positions of the movement, at least 1.5 s, and 10 s after the first one. It uses the instructions to understand the positions: one within 2 s after an instruction is the answer to it, so the cover is `opening` or `closing` before its position has changed, or `stopped` after a `StopCover`, and the movement ends at the position the cover was sent to. `stop()` cancels the timers and forgets the last position and instruction, as the cover may move while stopped. Emits one `Observation` with `entity="cover"` and `values={POSITION: …, ANGLE: …, COVER_STATE: …}`.
-- **`ButtonObserver` / `RockerObserver` / `PushButtonObserver`** (`observers/button.py`): Stateful: decodes the telegrams of rocker switches and push buttons into button events using `loop.call_later()` hold and release-timeout timer handles. `stop()` cancels all pending handles and forgets the buttons that are pressed. Each button emits an `Observation` with its own `entity` (`"a0"`, `"b0"`, …; the one push button of F6-01-01 is `"button"`). Event semantics: `pressed` fires immediately on press; `clicked` fires on release if the hold timer has not fired yet; `held` fires when the hold threshold elapses while still pressed; `released` fires only after a hold — it is not emitted for short presses. This makes the event pairs semantically distinct: `pressed`/`clicked` bracket a tap, (`pressed`/)`held`/`released` bracket a hold. The hold threshold and the release timeout come from the device's config entities `hold_threshold` (default 0.5 s; 0 for no hold, and then no release timeout either, for a switch whose rocker stays where it is put) and `release_timeout` (counted from the hold, default 10 s; 0 for no timeout, for a switch or contact that stays closed): the gateway hands the device config to every observer with `Observer.apply_config()`, once the device is set up and whenever a config value changes.
+- **`ButtonObserver` / `RockerObserver` / `PushButtonObserver`** (`observers/button.py`): Stateful: decodes the telegrams of rocker switches and push buttons into button events using `loop.call_later()` hold and release-timeout timer handles. `stop()` cancels all pending handles and forgets the buttons that are pressed. Each button emits an `Observation` with its own `entity` (`"a0"`, `"b0"`, …; the one push button of F6-01-01 is `"button"`). Event semantics, with the names of Home Assistant's standard event types for buttons: `press_start` fires immediately on press; `single_press` fires on release if the hold timer has not fired yet; `long_press_start` fires when the hold threshold elapses while still pressed; `long_press_end` fires only after a hold — it is not emitted for short presses. This makes the event pairs semantically distinct: `press_start`/`single_press` bracket a tap, (`press_start`/)`long_press_start`/`long_press_end` bracket a hold. The hold threshold and the release timeout come from the device's config entities `hold_threshold` (default 0.5 s; 0 for no hold, and then no release timeout either, for a switch whose rocker stays where it is put) and `release_timeout` (counted from the hold, default 10 s; 0 for no timeout, for a switch or contact that stays closed): the gateway hands the device config to every observer with `Observer.apply_config()`, once the device is set up and whenever a config value changes.
 - **`MetadataObserver`** (`observers/metadata.py`): Emits RSSI, last-seen timestamp, and telegram count as separate `Observation` objects. Always prepended to a device's observer list by the gateway.
 
 #### Instructions

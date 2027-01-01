@@ -8,7 +8,12 @@ from ..message import DecodedValues, RawValues, ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
 
 # The device classifies the press itself and sends one telegram for it.
-_GESTURES = {1: "clicked", 2: "double_clicked", 3: "held", 4: "released"}
+_GESTURES = {
+    1: "single_press",
+    2: "multi_press",
+    3: "long_press_start",
+    4: "long_press_end",
+}
 
 
 def _gesture(

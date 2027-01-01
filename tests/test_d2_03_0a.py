@@ -30,29 +30,34 @@ def values(data: str) -> dict:
     [
         pytest.param(
             "6401",
-            {Observable.BATTERY_LEVEL: 100.0, Observable.BUTTON_EVENT: "clicked"},
+            {Observable.BATTERY_LEVEL: 100.0, Observable.BUTTON_EVENT: "single_press"},
             id="simple_press",
         ),
         pytest.param(
             "0102",
             {
                 Observable.BATTERY_LEVEL: 1.0,
-                Observable.BUTTON_EVENT: "double_clicked",
+                Observable.BUTTON_EVENT: "multi_press",
             },
             id="double_press",
         ),
         pytest.param(
             "3203",
-            {Observable.BATTERY_LEVEL: 50.0, Observable.BUTTON_EVENT: "held"},
+            {
+                Observable.BATTERY_LEVEL: 50.0,
+                Observable.BUTTON_EVENT: "long_press_start",
+            },
             id="long_press",
         ),
         pytest.param(
             "3204",
-            {Observable.BATTERY_LEVEL: 50.0, Observable.BUTTON_EVENT: "released"},
+            {Observable.BATTERY_LEVEL: 50.0, Observable.BUTTON_EVENT: "long_press_end"},
             id="long_press_released",
         ),
         pytest.param(
-            "0001", {Observable.BUTTON_EVENT: "clicked"}, id="battery_zero_reserved"
+            "0001",
+            {Observable.BUTTON_EVENT: "single_press"},
+            id="battery_zero_reserved",
         ),
         pytest.param("6500", {}, id="battery_101_and_action_0_reserved"),
         pytest.param("FF05", {}, id="reserved_values"),
@@ -73,7 +78,7 @@ async def test_each_telegram_is_one_event_of_the_button():
 
     assert [
         o.values[Observable.BUTTON_EVENT] for o in observations if o.entity == "button"
-    ] == ["clicked", "clicked", "double_clicked"]
+    ] == ["single_press", "single_press", "multi_press"]
 
 
 def test_entities():

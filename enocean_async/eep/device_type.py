@@ -668,7 +668,7 @@ _MANUFACTURER_TYPES: list[DeviceType] = [
         EEP("F6-02-01"),
         "Wireless switch without battery or wire in E-Design55; top is button b0, bottom button b1, with no release telegram",
         absent_entities=_B_ROCKER_ONLY,
-        # its rocker stays where it is put: one pressed per switching, never held or released
+        # its rocker stays where it is put: one press_start per switching, never a single or long press
         config={"hold_threshold": 0, "release_timeout": 0},
     ),
     _Eltako(
