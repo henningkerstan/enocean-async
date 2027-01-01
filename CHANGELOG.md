@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.24.0] — 2027-01-01
 
 ### Breaking changes
 - **One word for each thing in the send direction**: an entity offers `actions`, and an `Instruction` asks for one of them, as it reports `observables` in an `Observation`. "Command" is now used only for what the protocols call a command. The old names are gone; what they do is unchanged:
