@@ -331,7 +331,7 @@ Available built-in factories (from `semantics/observers/`):
 - **`pass_through_factory(observable, entity=...)`** — covers every observable whose decoded value is passed on unchanged, of any kind (temperature, motion, window state, output value, …). Without `entity`, the entity is named after the observable. Further observables after the first are reported in the same observation, e.g. `pass_through_factory(Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity="light")`. With `value_field=...` it reads one of several fields of the same observable (see §7). With `entity=EntityByField(...)` a field of the telegram, such as a channel or tariff, determines the entity, by a table of its raw values: `EntityByField("TI", {0: "energy", 1: "delivered_energy"})` for the Eltako FASWZ, which gives the direction in the tariff field (`A5-12-01.ELTAKO.FASWZ`). A value that is not listed gives no observation.
 - **`cover_factory(message_type_id=4)`** — stateful; infers cover state from successive position deltas.
 - **`rocker_factory()`** — stateful; the buttons of the rocker switches of F6-02 and F6-03, e.g. entity `a0`.
-- **`push_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.
+- **`push_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`. For a device with several push buttons list one per button, with `button_field` and `entity` (see `d2_06.py`).
 
 A profile with button events also lists `BUTTON_CONFIG_ENTITIES` (`semantics/observers/button.py`) among its entities: the config entities `hold_threshold` and `release_timeout` that the button observer reads.
 

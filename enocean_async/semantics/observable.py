@@ -155,6 +155,8 @@ class Observable(str, Enum):
     """True = vibration detected."""
     RAIN = ("rain", None, _B)
     """True = rain."""
+    TAMPER_DETECTED = ("tamper_detected", None, _B)
+    """True = tampering detected, e.g. an attempt to break in at a window."""
     ALARM_ARMED = ("alarm_armed", None, _B)
     """True = alarm readiness switched on."""
 

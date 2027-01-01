@@ -27,6 +27,7 @@ from .d2_01 import (
 )
 from .d2_03 import EEP_D2_03_0A
 from .d2_05 import EEP_D2_05_00, EEP_D2_05_01, EEP_D2_05_02
+from .d2_06 import EEP_D2_06_01
 from .d2_14 import (
     EEP_D2_14_0A,
     EEP_D2_14_0B,
@@ -90,6 +91,7 @@ __all__ = [
     "EEP_D2_05_00",
     "EEP_D2_05_01",
     "EEP_D2_05_02",
+    "EEP_D2_06_01",
     "EEP_D2_14_00",
     "EEP_D2_14_01",
     "EEP_D2_14_02",

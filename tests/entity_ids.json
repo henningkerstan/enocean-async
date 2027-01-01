@@ -132,6 +132,7 @@
   "EEP/D2-05-00": {"entities": ["backup_battery_level", "cover", "energy_level", "harvester_energy", "last_seen", "query_position", "rssi", "sender_slot", "telegram_count"]},
   "EEP/D2-05-01": {"entities": ["backup_battery_level", "ch1_cover", "ch2_cover", "ch3_cover", "ch4_cover", "energy_level", "harvester_energy", "last_seen", "query_position", "rssi", "sender_slot", "telegram_count"]},
   "EEP/D2-05-02": {"entities": ["backup_battery_level", "cover", "energy_level", "harvester_energy", "last_seen", "query_position", "rssi", "sender_slot", "telegram_count"]},
+  "EEP/D2-06-01": {"entities": ["backup_battery_level", "battery_level", "burglary_alarm", "button_left", "button_right", "energy_level", "harvester_energy", "hold_threshold", "humidity", "illumination", "last_seen", "motion", "protection_plus_alarm", "release_timeout", "rssi", "sender_slot", "telegram_count", "temperature", "window_state"]},
   "EEP/D2-14-00": {"entities": ["backup_battery_level", "energy_level", "harvester_energy", "humidity", "last_seen", "rssi", "sender_slot", "telegram_count", "temperature"]},
   "EEP/D2-14-01": {"entities": ["backup_battery_level", "energy_level", "harvester_energy", "humidity", "last_seen", "rssi", "sender_slot", "telegram_count", "temperature"]},
   "EEP/D2-14-02": {"entities": ["backup_battery_level", "energy_level", "harvester_energy", "last_seen", "rssi", "sender_slot", "telegram_count", "voc_co2_equivalent"]},

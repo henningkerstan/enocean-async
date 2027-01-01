@@ -319,22 +319,29 @@ class RockerObserver(ButtonObserver):
 
 @dataclass
 class PushButtonObserver(ButtonObserver):
-    """Button observer for F6-01-01 push buttons.
+    """Button observer for one push button, whose field decodes to "pressed" or "released".
 
-    Handles the PB field; the one button is the entity ``"button"``.
+    Any other value of the field (e.g. no change) is no event. By default it is the one button of
+    F6-01-01: the field PB and the entity ``"button"``.
     """
 
+    button_field: str = field(default="PB", kw_only=True)
+    """ID of the field that tells what happened at the button."""
+
+    button_id: str = field(default=PUSH_BUTTON, kw_only=True)
+    """Entity ID of the button."""
+
     def _observe(self, message: EEPMessage) -> None:
-        if "PB" not in message.decoded:
+        if self.button_field not in message.decoded:
             return
 
-        pb = message.decoded["PB"].value
+        pb = message.decoded[self.button_field].value
         current_time = time()
 
         if pb == "pressed":
-            self._button_pressed(button_id=PUSH_BUTTON, current_time=current_time)
+            self._button_pressed(button_id=self.button_id, current_time=current_time)
         elif pb == "released":
-            self._button_released(button_id=PUSH_BUTTON, current_time=current_time)
+            self._button_released(button_id=self.button_id, current_time=current_time)
 
 
 def rocker_factory() -> ObserverFactory:
@@ -350,11 +357,20 @@ def rocker_factory() -> ObserverFactory:
     )
 
 
-def push_button_factory() -> ObserverFactory:
+def push_button_factory(
+    *, button_field: str = "PB", entity: str = PUSH_BUTTON
+) -> ObserverFactory:
     """Return an ``ObserverFactory`` that creates a ``PushButtonObserver``.
 
-    Emits observations of ``Observable.BUTTON_EVENT`` with ``"button"`` as ``Observation.entity``.
+    Emits observations of ``Observable.BUTTON_EVENT`` with ``entity`` as ``Observation.entity``.
+
+    Args:
+        button_field: ID of the field that decodes to "pressed" or "released".
+        entity: Entity ID of the button. A device with several buttons has one observer for each.
     """
     return lambda device, on_observation: PushButtonObserver(
-        device=device, on_observation=on_observation
+        device=device,
+        on_observation=on_observation,
+        button_field=button_field,
+        button_id=entity,
     )

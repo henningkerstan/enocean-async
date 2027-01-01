@@ -308,6 +308,7 @@ These entries cover any device implementing the given EEP.
 | D2-05-00 | Blinds control for position and angle – Type 0x00 – 1 channel | `cover` (angle, cover_state, position), `query_position` | `set_cover_position_and_angle`, `stop_cover`, `open_cover`, `close_cover`, `query_cover_position_and_angle`, `set_cover_parameters` |
 | D2-05-01 | Blinds control for position and angle – Type 0x01 – 4 channels | `ch1_cover` (angle, cover_state, position), `ch2_cover` (angle, cover_state, position), `ch3_cover` (angle, cover_state, position), `ch4_cover` (angle, cover_state, position), `query_position` | `set_cover_position_and_angle`, `stop_cover`, `open_cover`, `close_cover`, `query_cover_position_and_angle`, `set_cover_parameters` |
 | D2-05-02 | Blinds control for position and angle – Type 0x02 – 1 channel, reduced command set | `cover` (angle, cover_state, position), `query_position` | `set_cover_position_and_angle`, `stop_cover`, `open_cover`, `close_cover`, `query_cover_position_and_angle` |
+| D2-06-01 | Multisensor window handle with alarm | `window_state`, `battery_level`, `hold_threshold`, `release_timeout`; when reported: `burglary_alarm` … `illumination` (8) | — |
 | D2-14-00 | Sensor for temperature and humidity, line-powered | `temperature`, `humidity` | — |
 | D2-14-01 | Sensor for temperature, humidity and buttons A and B, line-powered | `temperature`, `humidity` | — |
 | D2-14-02 | Sensor for VOC, line-powered | `voc_co2_equivalent` | — |
