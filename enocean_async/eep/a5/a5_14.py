@@ -18,22 +18,9 @@ tilted=0x0A, open=0x0E in DB0; supply voltage 0–250 → 0–5 V in DB3). A5-14
 the Eltako mTronic (Eltako's telegram list "Inhalte der Eltako-Funktelegramme": the same DB0
 values, DB0.0 = alarm; learn telegram 0x50501680).
 
-Telegram layout (4 data bytes = 32 bits, DB3…DB0):
-┌──────┬─────────┬──────┬──────────────────────────────────────────────────────┐
-│ Name │  Bits   │  DB  │ Description                                          │
-├──────┼─────────┼──────┼──────────────────────────────────────────────────────┤
-│ SVC  │  0– 7   │ DB3  │ Supply voltage: 0–250 → 0–5.0 V (valid range)        │
-│ ILL  │  8–15   │ DB2  │ A5-14-02/04/06: illumination 0–250 → 0–1000 lx;      │
-│      │         │      │ 251 = over range, 252–255 reserved                   │
-│ LRNB │    28   │ DB0  │ LRN bit: 0=teach-in telegram, 1=data telegram        │
-│ VIB  │    30   │ DB0  │ A5-14-03…06: 0=no vibration, 1=vibration detected    │
-│ CT   │    31   │ DB0  │ A5-14-01…04: 0=contact closed, 1=contact open        │
-│ DCT  │    29   │ DB0  │ A5-14-07/08: 0=door closed, 1=door open              │
-│ LCT  │    30   │ DB0  │ A5-14-07/08: 0=door locked, 1=door unlocked          │
-│ VIB  │    31   │ DB0  │ A5-14-08 only: 0=no vibration, 1=vibration detected  │
-│ CT   │ 29–30   │ DB0  │ A5-14-09/0A: 0=closed, 1=tilt, 2=reserved, 3=open    │
-│ VIB  │    31   │ DB0  │ A5-14-0A only: 0=no vibration, 1=vibration detected  │
-└──────┴─────────┴──────┴──────────────────────────────────────────────────────┘
+The types put their contacts and the vibration bit in different bits of DB0, as their fields
+below show; only A5-14-09/0A report a tilted window. Supply voltages above 250 are reserved, and
+so are illuminations above 250 (251 = over range): neither gives a value.
 """
 
 from ...semantics.observable import Observable

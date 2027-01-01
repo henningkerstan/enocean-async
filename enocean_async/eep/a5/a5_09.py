@@ -8,17 +8,8 @@ Reference: EnOcean Equipment Profiles (EEP), A5-09-04. Used e.g. by the Eltako F
 (Eltako manual FCO2TS, 30 065 278 - 1: humidity 0–200 → 0–100 % in DB3, CO2 0–255 →
 0–2550 ppm in DB2, temperature 0–255 → 0–51 °C in DB1).
 
-Telegram layout (4 data bytes = 32 bits, DB3…DB0):
-┌──────┬─────────┬──────┬──────────────────────────────────────────────────────┐
-│ Name │  Bits   │  DB  │ Description                                          │
-├──────┼─────────┼──────┼──────────────────────────────────────────────────────┤
-│ HUM  │  0– 7   │ DB3  │ Rel. humidity: 0–200 → 0–100 %                       │
-│ CONC │  8–15   │ DB2  │ CO2 concentration: 0–255 → 0–2550 ppm                │
-│ TMP  │ 16–23   │ DB1  │ Temperature: 0–255 → 0–51.0 °C                       │
-│ LRNB │    28   │ DB0  │ LRN bit: 0=teach-in telegram, 1=data telegram        │
-│ HSN  │    29   │ DB0  │ Humidity sensor: 0=not available, 1=available        │
-│ TSN  │    30   │ DB0  │ Temperature sensor: 0=not available, 1=available     │
-└──────┴─────────┴──────┴──────────────────────────────────────────────────────┘
+The humidity and the temperature are optional: two flags (HSN, TSN) say whether the sensor has
+them, and without its flag neither gives a value.
 """
 
 from ...semantics.observable import Observable
@@ -118,15 +109,8 @@ EEP_A5_09_04 = SimpleProfileSpecification(
 # ---------------------------------------------------------------------------
 # A5-09-05 and A5-09-0C: VOC sensors
 #
-# ┌────────┬─────────┬──────┬──────────────────────────────────────────────────────┐
-# │ Name   │  Bits   │  DB  │ Description                                          │
-# ├────────┼─────────┼──────┼──────────────────────────────────────────────────────┤
-# │ Conc   │  0–15   │ DB3–2│ VOC concentration 0–65535, times the scale multiplier│
-# │ VOC_ID │ 16–23   │ DB1  │ Which VOC: 0 = total VOC, specific gases, …          │
-# │ LRNB   │    28   │ DB0  │ LRN bit: 0=teach-in telegram, 1=data telegram        │
-# │ UNIT   │    29   │ DB0  │ A5-09-0C only: 0 = ppb, 1 = μg/m³ (A5-09-05: ppb)    │
-# │ SCM    │ 30–31   │ DB0  │ Scale multiplier: 0.01, 0.1, 1, 10                   │
-# └────────┴─────────┴──────┴──────────────────────────────────────────────────────┘
+# The concentration is a 16-bit value times a scale multiplier (SCM); A5-09-0C gives its unit,
+# ppb or μg/m³, in a bit, and A5-09-05 is always in ppb. The VOC ID says which gas it is.
 #
 # These profiles report the total VOC (VOC ID 0) and, in A5-09-05, the VOC index (VOC ID 27).
 # A specific gas is not reported. Eltako's telegram list: the FLGTF55E sends A5-09-0C with

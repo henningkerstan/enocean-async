@@ -4,17 +4,8 @@ Reference: EnOcean Equipment Profiles (EEP), A5-07-01. Used e.g. by the Eltako F
 (Eltako manual FB65B, 30 065 470 - 1: DB1=0xC8 for semi-automatic and 0xFF for fully
 automatic motion detection, DB0=0x08).
 
-Telegram layout (4 data bytes = 32 bits, DB3…DB0):
-┌──────┬─────────┬──────┬──────────────────────────────────────────────────────┐
-│ Name │  Bits   │  DB  │ Description                                          │
-├──────┼─────────┼──────┼──────────────────────────────────────────────────────┤
-│ SVC  │  0– 7   │ DB3  │ Supply voltage (optional): 0–250 → 0–5.0 V;          │
-│      │         │      │ 251–255 reserved for error codes                     │
-│ PIRS │ 16–23   │ DB1  │ PIR status: 0–127=PIR off, 128–255=PIR on            │
-│ LRNB │    28   │ DB0  │ LRN bit: 0=teach-in telegram, 1=data telegram        │
-│ SVA  │    31   │ DB0  │ Supply voltage availability: 0=not supported,        │
-│      │         │      │ 1=supported                                          │
-└──────┴─────────┴──────┴──────────────────────────────────────────────────────┘
+The PIR status counts as motion from 128 up. The supply voltage is optional: a flag (SVA) says
+whether the device sends it, and values above 250 are reserved for error codes and give none.
 """
 
 from ...semantics.observable import Observable

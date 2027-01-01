@@ -6,8 +6,6 @@ D2-14-41: The same, with a window contact.
 D2-14-53: Leak detector.
 D2-14-54: Leak detector with temperature and humidity.
 
-The layout table below is the one of D2-14-40/41; the others are given where they are defined.
-
 Reference: EnOcean Equipment Profiles (EEP), D2-14-41, and the EEP proposal D2-14-40
 (version 0.2 of 2018-04-25) in the EEP viewer of the EnOcean Alliance. The EnOcean STM 550
 sends D2-14-41 as delivered and D2-14-40 when set to it by NFC.
@@ -20,19 +18,8 @@ none of its own, and its next regular telegram said "threshold 1 exceeded". So i
 ``vibration``: True for either threshold, False for "periodic update" (none exceeded); which
 threshold stays in ``decoded``.
 
-Telegram layout (9 data bytes = 72 bits):
-┌──────┬─────────┬──────────────────────────────────────────────────────────────┐
-│ Name │  Bits   │ Description                                                  │
-├──────┼─────────┼──────────────────────────────────────────────────────────────┤
-│ TMP  │  0– 9   │ Temperature: 0–1000 → -40–60 °C                              │
-│ HUM  │ 10–17   │ Relative humidity: 0–200 → 0–100 %                           │
-│ ILL  │ 18–34   │ Illumination: 0–100000 lx                                    │
-│ ACC  │ 35–36   │ Acceleration status: 0=below, 1/2=threshold 1/2 exceeded     │
-│ ACX  │ 37–46   │ Acceleration X: 0–1000 → -2.5–2.5 g                          │
-│ ACY  │ 47–56   │ Acceleration Y: 0–1000 → -2.5–2.5 g                          │
-│ ACZ  │ 57–66   │ Acceleration Z: 0–1000 → -2.5–2.5 g                          │
-│ CO   │    67   │ D2-14-41 only: window contact, 0=open, 1=closed              │
-└──────┴─────────┴──────────────────────────────────────────────────────────────┘
+D2-14-40/41 report the acceleration along each axis in g, from −2.5 to 2.5 g; D2-14-41 adds the
+window contact after them.
 """
 
 from ...semantics.observable import Observable
