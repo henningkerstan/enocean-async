@@ -20,26 +20,31 @@ if TYPE_CHECKING:
 
 @dataclass
 class Observer(ABC):
-    """An observer represents a specific functionality of a device, such as a button, a temperature sensor, or a motion detector.
-    It is responsible for decoding EEP messages related to that functionality and emitting observations accordingly."""
+    """Turns the messages of one device into observations of its entities.
 
-    device_address: DeviceAddress
+    A subclass implements ``_observe()``. An observer usually reports one entity, e.g. a cover or a
+    temperature, but may report several, e.g. the buttons of a rocker switch.
+    """
+
+    device: DeviceAddress
+    """Address of the device whose messages this observer takes."""
+
     on_observation: ObservationCallback | None = None
+    """Called with each observation."""
 
-    def decode(self, message: EEPMessage) -> None:
-        """Decode the given EEPMessage according to this observer's logic.
+    def observe(self, message: EEPMessage) -> None:
+        """Take a message that was received, and emit the observations that follow from it.
 
-        Only processes messages from the bound device.
-        Emits observations via the on_observation callback.
+        Called by the gateway for each message of the device. A message of another device is ignored.
         """
-        if message.sender != self.device_address:
+        if message.sender != self.device:
             return
 
-        self._decode_impl(message)
+        self._observe(message)
 
     @abstractmethod
-    def _decode_impl(self, message: EEPMessage) -> None:
-        """Implementation of decode logic, for a message of the bound device."""
+    def _observe(self, message: EEPMessage) -> None:
+        """Emit the observations that follow from a message of the device."""
 
     def notify_instruction(self, instruction: Instruction) -> None:
         """Take note of an instruction that is about to be sent to the device.

@@ -93,7 +93,7 @@ def _make_msg(
 
 
 def _make_observer(device: EURID, received: list) -> CoverObserver:
-    return CoverObserver(device_address=device, on_observation=received.append)
+    return CoverObserver(device=device, on_observation=received.append)
 
 
 def _values_for(received: list, observable: Observable):
@@ -115,7 +115,7 @@ class TestCoverObserverEmission:
     async def test_position_observation_emitted(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=50))
+        observer.observe(_make_msg(device_address, position=50))
         await asyncio.sleep(0)
         assert any(
             Observable.POSITION in observation.values for observation in received
@@ -124,7 +124,7 @@ class TestCoverObserverEmission:
     async def test_position_value_correct(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=75))
+        observer.observe(_make_msg(device_address, position=75))
         await asyncio.sleep(0)
         pos_values = _values_for(received, Observable.POSITION)
         assert pos_values == [75]
@@ -132,14 +132,14 @@ class TestCoverObserverEmission:
     async def test_angle_observation_emitted(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=50, angle=30))
+        observer.observe(_make_msg(device_address, position=50, angle=30))
         await asyncio.sleep(0)
         assert any(Observable.ANGLE in observation.values for observation in received)
 
     async def test_angle_value_correct(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=50, angle=45))
+        observer.observe(_make_msg(device_address, position=50, angle=45))
         await asyncio.sleep(0)
         ang_values = _values_for(received, Observable.ANGLE)
         assert ang_values == [45]
@@ -147,7 +147,7 @@ class TestCoverObserverEmission:
     async def test_no_angle_when_not_in_entities(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=50))  # no angle
+        observer.observe(_make_msg(device_address, position=50))  # no angle
         await asyncio.sleep(0)
         assert not any(
             Observable.ANGLE in observation.values for observation in received
@@ -156,7 +156,7 @@ class TestCoverObserverEmission:
     async def test_position_source_is_telegram(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=50))
+        observer.observe(_make_msg(device_address, position=50))
         await asyncio.sleep(0)
         pos_changes = [
             observation
@@ -177,7 +177,7 @@ class TestCoverStateDerived:
     async def test_position_100_emits_open(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=100))
+        observer.observe(_make_msg(device_address, position=100))
         await asyncio.sleep(0)
         cover_states = _values_for(received, Observable.COVER_STATE)
         assert "open" in cover_states
@@ -185,7 +185,7 @@ class TestCoverStateDerived:
     async def test_position_zero_emits_closed(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=0))
+        observer.observe(_make_msg(device_address, position=0))
         await asyncio.sleep(0)
         cover_states = _values_for(received, Observable.COVER_STATE)
         assert "closed" in cover_states
@@ -193,10 +193,10 @@ class TestCoverStateDerived:
     async def test_increasing_position_emits_opening(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=30))
+        observer.observe(_make_msg(device_address, position=30))
         await asyncio.sleep(0)
         received.clear()
-        observer.decode(_make_msg(device_address, position=50))
+        observer.observe(_make_msg(device_address, position=50))
         await asyncio.sleep(0)
         cover_states = _values_for(received, Observable.COVER_STATE)
         assert "opening" in cover_states
@@ -204,10 +204,10 @@ class TestCoverStateDerived:
     async def test_decreasing_position_emits_closing(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=70))
+        observer.observe(_make_msg(device_address, position=70))
         await asyncio.sleep(0)
         received.clear()
-        observer.decode(_make_msg(device_address, position=50))
+        observer.observe(_make_msg(device_address, position=50))
         await asyncio.sleep(0)
         cover_states = _values_for(received, Observable.COVER_STATE)
         assert "closing" in cover_states
@@ -215,7 +215,7 @@ class TestCoverStateDerived:
     async def test_no_cover_state_on_first_mid_position_message(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=50))
+        observer.observe(_make_msg(device_address, position=50))
         await asyncio.sleep(0)
         cover_states = _values_for(received, Observable.COVER_STATE)
         assert "opening" not in cover_states
@@ -224,10 +224,10 @@ class TestCoverStateDerived:
     async def test_unchanged_position_emits_stopped(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=50))
+        observer.observe(_make_msg(device_address, position=50))
         await asyncio.sleep(0)
         received.clear()
-        observer.decode(_make_msg(device_address, position=50))
+        observer.observe(_make_msg(device_address, position=50))
         await asyncio.sleep(0)
         cover_states = _values_for(received, Observable.COVER_STATE)
         assert "stopped" in cover_states
@@ -245,8 +245,8 @@ class TestCoverObserverWatchdog:
     async def test_watchdog_fires_stopped_after_timeout(self, device_address, clock):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=20))
-        observer.decode(_make_msg(device_address, position=40))
+        observer.observe(_make_msg(device_address, position=20))
+        observer.observe(_make_msg(device_address, position=40))
         await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         cover_states = _values_for(received, Observable.COVER_STATE)
         assert "stopped" in cover_states
@@ -254,8 +254,8 @@ class TestCoverObserverWatchdog:
     async def test_watchdog_source_is_timer(self, device_address, clock):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=20))
-        observer.decode(_make_msg(device_address, position=40))
+        observer.observe(_make_msg(device_address, position=20))
+        observer.observe(_make_msg(device_address, position=40))
         await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         timer_events = [
             observation
@@ -268,10 +268,10 @@ class TestCoverObserverWatchdog:
     async def test_new_message_cancels_watchdog(self, device_address, clock):
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=20))
-        observer.decode(_make_msg(device_address, position=40))
+        observer.observe(_make_msg(device_address, position=20))
+        observer.observe(_make_msg(device_address, position=40))
         await clock.advance(COVER_WATCHDOG_TIMEOUT * 0.3)
-        observer.decode(_make_msg(device_address, position=60))
+        observer.observe(_make_msg(device_address, position=60))
         await clock.advance(COVER_WATCHDOG_MIN_TIMEOUT * 0.8)
         timer_stops = [
             observation
@@ -285,12 +285,12 @@ class TestCoverObserverWatchdog:
         """The NodOn SIN-2-RS-01 sends a position every 10 % of the way, 3.1 s apart."""
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=0))
+        observer.observe(_make_msg(device_address, position=0))
         for position in range(10, 100, 10):
             await clock.advance(3.1)
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
         await clock.advance(3.1)
-        observer.decode(_make_msg(device_address, position=100))
+        observer.observe(_make_msg(device_address, position=100))
         await clock.advance(60)
         assert _values_for(received, Observable.COVER_STATE) == [
             "closed",
@@ -305,7 +305,7 @@ class TestCoverObserverWatchdog:
         received = []
         observer = _make_observer(device_address, received)
         for position in (0, 10, 20):
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
             await clock.advance(4)
         await clock.advance(1.9)
         assert _values_for(received, Observable.COVER_STATE)[-1] == "opening"
@@ -318,7 +318,7 @@ class TestCoverObserverWatchdog:
         received = []
         observer = _make_observer(device_address, received)
         for position in (0, 10):
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
         await clock.advance(COVER_WATCHDOG_TIMEOUT - 0.1)
         assert _values_for(received, Observable.COVER_STATE)[-1] == "opening"
         await clock.advance(0.2)
@@ -331,7 +331,7 @@ class TestCoverObserverWatchdog:
         observer = _make_observer(device_address, received)
         for position in (20, 22, 24, 26):
             await clock.advance(0.2)
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
         await clock.advance(COVER_WATCHDOG_MIN_TIMEOUT - 0.1)
         assert _values_for(received, Observable.COVER_STATE)[-1] == "opening"
         await clock.advance(0.2)
@@ -345,7 +345,7 @@ class TestCoverObserverWatchdog:
         observer = _make_observer(device_address, received)
         for wait, position in ((0, 0), (3.1, 10), (3.1, 20), (0.2, 21), (2.9, 30)):
             await clock.advance(wait)
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
         await clock.advance(3.1)
         assert "stopped" not in _values_for(received, Observable.COVER_STATE)
 
@@ -354,11 +354,11 @@ class TestCoverObserverWatchdog:
         received = []
         observer = _make_observer(device_address, received)
         for position in (20, 22, 24):
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
             await clock.advance(0.2)
         await clock.advance(COVER_WATCHDOG_MIN_TIMEOUT)
         assert _values_for(received, Observable.COVER_STATE)[-1] == "stopped"
-        observer.decode(_make_msg(device_address, position=34))
+        observer.observe(_make_msg(device_address, position=34))
         await clock.advance(COVER_WATCHDOG_TIMEOUT - 0.1)
         assert _values_for(received, Observable.COVER_STATE)[-1] == "opening"
 
@@ -375,14 +375,14 @@ class TestCoverObserverFiltering:
         received = []
         observer = _make_observer(device_address, received)
         other = _eurid("AA:BB:CC:DD")
-        observer.decode(_make_msg(other, position=50))
+        observer.observe(_make_msg(other, position=50))
         assert len(received) == 0
 
     def test_ignores_message_with_wrong_type_id(self, device_address):
         received = []
         observer = _make_observer(device_address, received)
         msg = _make_msg(device_address, position=50, message_type_id=1)
-        observer.decode(msg)
+        observer.observe(msg)
         assert len(received) == 0
 
 
@@ -393,7 +393,7 @@ class TestCoverObserverWatchdogAtAnEndPosition:
         received = []
         observer = _make_observer(device_address, received)
         for position in (50, 20, 0):
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
         await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["closing", "closed"]
 
@@ -401,7 +401,7 @@ class TestCoverObserverWatchdogAtAnEndPosition:
         received = []
         observer = _make_observer(device_address, received)
         for position in (50, 80, 100):
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
         await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["opening", "open"]
 
@@ -411,7 +411,7 @@ class TestCoverObserverWatchdogAtAnEndPosition:
         received = []
         observer = _make_observer(device_address, received)
         for position in (50, 20):
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
         await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["closing", "stopped"]
 
@@ -423,7 +423,7 @@ class TestCoverObserverStop:
         received = []
         observer = _make_observer(device_address, received)
         for position in (50, 20):
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
         observer.stop()
         await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == ["closing"]
@@ -432,10 +432,10 @@ class TestCoverObserverStop:
         received = []
         observer = _make_observer(device_address, received)
         for position in (50, 20):
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
         observer.stop()
         for position in (60, 70):
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
         await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == [
             "closing",
@@ -449,9 +449,9 @@ class TestCoverObserverStop:
         """The cover may have moved while stopped: the old position says nothing."""
         received = []
         observer = _make_observer(device_address, received)
-        observer.decode(_make_msg(device_address, position=20))
+        observer.observe(_make_msg(device_address, position=20))
         observer.stop()
-        observer.decode(_make_msg(device_address, position=60))
+        observer.observe(_make_msg(device_address, position=60))
         await clock.advance(COVER_WATCHDOG_TIMEOUT + 0.1)
         assert _values_for(received, Observable.COVER_STATE) == []
         assert _values_for(received, Observable.POSITION) == [20, 60]
@@ -486,7 +486,7 @@ class TestCoverCommands:
         async def _report(position: int, after: float = 0.0) -> str | None:
             await clock.advance(after)
             received.clear()
-            observer.decode(_make_msg(device_address, position=position))
+            observer.observe(_make_msg(device_address, position=position))
             await asyncio.sleep(0)
             return received[-1].values.get(Observable.COVER_STATE)
 

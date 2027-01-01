@@ -118,8 +118,8 @@ async def observe(eep: str, data: str) -> dict[str, tuple[Observable, object]]:
     telegram = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex(data), SENDER)
     message = EEPHandler(spec).decode(telegram)
     observations: list[Observation] = []
-    for factory in spec.observer_factories:
-        factory(SENDER, observations.append).decode(message)
+    for observer in spec.create_observers(SENDER, observations.append):
+        observer.observe(message)
     await asyncio.sleep(0)  # observers emit on the event loop
     return {o.entity: next(iter(o.values.items())) for o in observations}
 
@@ -211,7 +211,7 @@ async def test_raw_value_of_a_field_determines_the_entity(
         entity=EntityByField("TI", {0: "energy", 1: "delivered_energy"}),
     )(SENDER, observations.append)
 
-    observer.decode(message)
+    observer.observe(message)
     await asyncio.sleep(0)  # observers emit on the event loop
 
     assert [o.entity for o in observations] == entities

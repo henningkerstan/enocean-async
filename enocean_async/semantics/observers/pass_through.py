@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from ..observable import Observable
 from ..observation import Observation, ObservationSource
-from ..observer_factory import ObserverFactory
+from ..types import ObserverFactory
 from .observer import Observer
 
 if TYPE_CHECKING:
@@ -77,7 +77,7 @@ class PassThroughObserver(Observer):
             case _:
                 return self.entity
 
-    def _decode_impl(self, message: EEPMessage) -> None:
+    def _observe(self, message: EEPMessage) -> None:
         entity = self._resolve_entity(message)
         if entity is None:
             return
@@ -96,7 +96,7 @@ class PassThroughObserver(Observer):
 
         self._emit(
             Observation(
-                device=self.device_address,
+                device=self.device,
                 entity=entity,
                 values=values,
                 timestamp=time(),
@@ -128,13 +128,11 @@ def pass_through_factory(
     """
     if value_field is not None and more_observables:
         raise ValueError("value_field gives one value, so it takes no more_observables")
-    return ObserverFactory(
-        factory=lambda addr, cb: PassThroughObserver(
-            device_address=addr,
-            on_observation=cb,
-            observable=observable,
-            more_observables=more_observables,
-            entity=entity,
-            value_field=value_field,
-        ),
+    return lambda device, on_observation: PassThroughObserver(
+        device=device,
+        on_observation=on_observation,
+        observable=observable,
+        more_observables=more_observables,
+        entity=entity,
+        value_field=value_field,
     )

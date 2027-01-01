@@ -34,7 +34,7 @@ async def test_entity_of_the_observation(
         METER, observations.append
     )
 
-    observer.decode(
+    observer.observe(
         EEPMessage(
             sender=METER, raw=raw, values={Observable.ENERGY: ValueWithContext(1.0)}
         )

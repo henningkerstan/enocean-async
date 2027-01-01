@@ -259,12 +259,12 @@ EEPMessage
   .raw      {field_id → int}                ← EEP spec vocabulary: "TMP", "ILL1", "R1"
   .decoded  {field_id → ValueWithContext}   ← EEP spec vocabulary: "TMP", "ILL1", "R1"
   .values   {observable → ValueWithContext} ← semantic vocabulary: TEMPERATURE, ILLUMINATION
-    │ Observer.decode()  (one call per observer in device.observers)
+    │ Observer.observe()  (one call per observer in device.observers)
     ├── PassThroughObserver(observable=TEMPERATURE)  → reads values[TEMPERATURE]
     ├── PassThroughObserver(observable=ILLUMINATION) → reads values[ILLUMINATION]
     ├── CoverObserver  → reads values[POSITION] + values[ANGLE], infers COVER_STATE
     ├── ButtonObserver → reads decoded["R1"], decoded["EB"], … (stateful, hold timer)
-    └── MetaDataObserver → emits rssi, last_seen, telegram_count
+    └── MetadataObserver → emits rssi, last_seen, telegram_count
     │ _emit()
     ▼
 Observation(device, entity, values, timestamp, source)

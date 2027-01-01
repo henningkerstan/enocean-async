@@ -304,12 +304,12 @@ EEPMessage
   .decoded  {field_id → ValueWithContext}   ← EEP spec vocabulary decoded: "TMP", "ILL1", "R1"
   .values   {observable → ValueWithContext} ← semantic vocabulary: TEMPERATURE, ILLUMINATION
   .field_values {field_id → ValueWithContext} ← the same values by field: "SNW", "SNS", "SNE"
-    │ Observer.decode()  (one call per observer in device.observers)
+    │ Observer.observe()  (one call per observer in device.observers)
     ├── PassThroughObserver(observable=TEMPERATURE) → reads values[TEMPERATURE]
     ├── PassThroughObserver(observable=ILLUMINATION) → reads values[ILLUMINATION]
     ├── CoverObserver → reads values[POSITION]+values[ANGLE], infers COVER_STATE
     ├── ButtonObserver → reads decoded["R1"], decoded["EB"], … (by field)
-    └── MetaDataObserver → reads rssi, generates timestamps
+    └── MetadataObserver → reads rssi, generates timestamps
     │ _emit()
     ▼
 Observation(device, entity, values, timestamp, source)
@@ -391,15 +391,14 @@ Every supported EEP is a module-level `EEPSpecification` (or `SimpleProfileSpeci
 The two key types are:
 
 - **`EEP`** (`eep/id.py`): The 4-tuple identifier — `rorg`, `func`, `type_`, optional `manufacturer`. Used as the dict key in `EEP_SPECIFICATIONS` and as a reference in `EEPMessage.eep`.
-- **`EEPSpecification`** (`eep/profile.py`): The full profile — `cmd_size`, `cmd_offset`, `telegrams` dict, `computed_observables`, `observers`, `encoders`, `entities`, and `uses_addressed_sending`. The simpler `SimpleProfileSpecification` is a convenience subclass for single-telegram EEPs (no CMD field; wraps datafields into a single `EEPTelegram` at key `0`).
+- **`EEPSpecification`** (`eep/profile.py`): The full profile — `cmd_size`, `cmd_offset`, `telegrams` dict, `computed_observables`, `observer_factories`, `encoders`, `entities`, and `uses_addressed_sending`. The simpler `SimpleProfileSpecification` is a convenience subclass for single-telegram EEPs (no CMD field; wraps datafields into a single `EEPTelegram` at key `0`).
 
 `EEPDataField` is the atomic unit: bit offset, size, scale functions, unit function, enum map, and optional `observable` annotation that bridges the spec and semantic vocabularies.
 
-`EEPSpecification` carries five extension points: `telegrams`, `computed_observables`, `observers` (receive path behaviour, only for profiles whose entities need others than pass-through observers), `encoders` (send path encoding), and `entities` (static declaration of physical entities).
+`EEPSpecification` carries five extension points: `telegrams`, `computed_observables`, `observer_factories` (receive path behaviour, only for profiles whose entities need others than pass-through observers), `encoders` (send path encoding), and `entities` (static declaration of physical entities).
 
 The types referenced by `EEPSpecification` that belong conceptually to the semantics layer live in `semantics/` and are re-exported by `eep/profile.py` for convenience:
-- `ObserverFactory` (`semantics/observer_factory.py`) — wraps an observer constructor callable
-- `ValueFunction`, `InstructionEncoder` (`semantics/types.py`) — type aliases for the functions that compute an observable and the encoders
+- `ObserverFactory`, `ValueFunction`, `InstructionEncoder` (`semantics/types.py`) — type aliases for the functions of a profile: those that create an observer, compute an observable and encode an instruction
 - `DeviceSpec` (`semantics/device_spec.py`) — setup-time description of a device's entities
 - `Entity`, `EntityType` (`semantics/entity.py`) — physical entity declaration and its classification
 
@@ -417,19 +416,18 @@ The semantics layer is the behavioural abstraction between raw EEP bytes and typ
 
 Key semantic types:
 - `entity.py` — `Entity` (physical entity declaration) and `EntityType` (sensor / actuator / combined classification)
-- `observer_factory.py` — `ObserverFactory` (wraps an observer constructor for `EEPSpecification.observers`)
-- `types.py` — `ValueFunction` and `InstructionEncoder` type aliases
+- `types.py` — `ObserverFactory`, `ValueFunction` and `InstructionEncoder` type aliases
 - `device_spec.py` — `DeviceSpec` (setup-time snapshot of a device's EEP and entities)
 - `signal.py` — the readings of SIGNAL telegrams: `SIGNAL_ENTITIES` and `signal_reading()` (a `SignalMessage` to an `Observable` and its value)
 
 #### Observers
 
-Each `Observer` subclass interprets a decoded `EEPMessage` for one specific entity and emits `Observation` objects. The gateway calls `stop()` on the observers of a device when the device is removed or gets another device type, and on all of them when it stops; an observer works again with the next telegram, since a stopped gateway can be started again. It also tells them each instruction it sends to the device: `notify_instruction()` before sending, as the device may answer before the module confirms the telegram, and `notify_instruction_result()` with whether it was sent. An observer may use the instruction to understand what the device reports next, but emits nothing just because of an instruction: an observation tells what the device reported.
+Each `Observer` subclass turns the decoded `EEPMessage`s of one device into `Observation` objects, usually of one entity: the gateway gives it each message with `observe()`, and the subclass implements `_observe()`. The gateway calls `stop()` on the observers of a device when the device is removed or gets another device type, and on all of them when it stops; an observer works again with the next telegram, since a stopped gateway can be started again. It also tells them each instruction it sends to the device: `notify_instruction()` before sending, as the device may answer before the module confirms the telegram, and `notify_instruction_result()` with whether it was sent. An observer may use the instruction to understand what the device reports next, but emits nothing just because of an instruction: an observation tells what the device reported.
 
 - **`PassThroughObserver`** (`observers/pass_through.py`): Generic: maps each message to at most one `Observation` of one entity, with the values unchanged. It reports `observable`, and with `more_observables` further ones of the same entity (the output value and switch state of a light). The `entity` is named after the observable unless given, either by its ID or as an `EntityByField`, if a field of the telegram such as the channel determines it. Reads `message.values[observable]`, or with `value_field` `message.field_values[value_field]`. Covers every observable whose decoded value is passed on unchanged, of any kind (temperature, illumination, motion, voltage, window state, …).
 - **`CoverObserver`** (`observers/cover.py`): Stateful: takes the received position and angle values, infers `cover_state` from successive position deltas, and schedules a `loop.call_later()` timer handle to emit `stopped` when the next position is overdue: 1.5 times the longest interval between two positions of the movement, at least 1.5 s, and 10 s after the first one. It uses the instructions to understand the positions: one within 2 s after an instruction is the answer to it, so the cover is `opening` or `closing` before its position has changed, or `stopped` after a `CoverStop`, and the movement ends at the position the cover was sent to. `stop()` cancels the timers and forgets the last position and instruction, as the cover may move while stopped. Emits one `Observation` with `entity="cover"` and `values={POSITION: …, ANGLE: …, COVER_STATE: …}`.
-- **`ButtonObserver` / `F6_02_01_02_ButtonObserver` / `F6_01_01_ButtonObserver`** (`observers/button.py`): Stateful: decodes the telegrams of rocker switches and push buttons into button events using `loop.call_later()` hold and release-timeout timer handles. `stop()` cancels all pending handles and forgets the buttons that are pressed. Each button emits an `Observation` with its own `entity` (`"a0"`, `"b0"`, …; the one push button of F6-01-01 is `"button"`). Event semantics: `pressed` fires immediately on press; `clicked` fires on release if the hold timer has not fired yet; `held` fires when the hold threshold elapses while still pressed; `released` fires only after a hold — it is not emitted for short presses. This makes the event pairs semantically distinct: `pressed`/`clicked` bracket a tap, (`pressed`/)`held`/`released` bracket a hold. The hold threshold and the release timeout come from the device's config entities `hold_threshold` (default 0.4 s; 0 for no hold, and then no release timeout either, for a switch whose rocker stays where it is put) and `release_timeout` (counted from the hold, default 10 s; 0 for no timeout, for a switch or contact that stays closed): the gateway hands the device config to every observer with `Observer.apply_config()`, once the device is set up and whenever a config value changes.
-- **`MetaDataObserver`** (`observers/metadata.py`): Emits RSSI, last-seen timestamp, and telegram count as separate `Observation` objects. Always prepended to a device's observer list by the gateway.
+- **`ButtonObserver` / `RockerObserver` / `PushButtonObserver`** (`observers/button.py`): Stateful: decodes the telegrams of rocker switches and push buttons into button events using `loop.call_later()` hold and release-timeout timer handles. `stop()` cancels all pending handles and forgets the buttons that are pressed. Each button emits an `Observation` with its own `entity` (`"a0"`, `"b0"`, …; the one push button of F6-01-01 is `"button"`). Event semantics: `pressed` fires immediately on press; `clicked` fires on release if the hold timer has not fired yet; `held` fires when the hold threshold elapses while still pressed; `released` fires only after a hold — it is not emitted for short presses. This makes the event pairs semantically distinct: `pressed`/`clicked` bracket a tap, (`pressed`/)`held`/`released` bracket a hold. The hold threshold and the release timeout come from the device's config entities `hold_threshold` (default 0.4 s; 0 for no hold, and then no release timeout either, for a switch whose rocker stays where it is put) and `release_timeout` (counted from the hold, default 10 s; 0 for no timeout, for a switch or contact that stays closed): the gateway hands the device config to every observer with `Observer.apply_config()`, once the device is set up and whenever a config value changes.
+- **`MetadataObserver`** (`observers/metadata.py`): Emits RSSI, last-seen timestamp, and telegram count as separate `Observation` objects. Always prepended to a device's observer list by the gateway.
 
 #### Instructions
 
@@ -529,7 +527,7 @@ When the serial connection is lost unexpectedly, the gateway automatically attem
 
 ### EEP definitions are self-describing
 
-`EEPSpecification.entities` (physical entity model), `observers` (receive behaviour), and `encoders` (send encoding) mean the gateway contains zero EEP-specific logic. Adding a new EEP or a new action never requires touching `gateway.py`.
+`EEPSpecification.entities` (physical entity model), `observer_factories` (receive behaviour), and `encoders` (send encoding) mean the gateway contains zero EEP-specific logic. Adding a new EEP or a new action never requires touching `gateway.py`.
 
 ### Entities are physical things, declared in the EEP
 
@@ -558,7 +556,7 @@ Most observables are carried by one field (`EEPDataField.observable`). Some EEP 
 1. Create a module under `eep/<rorg>/` with an `EEPSpecification` or `SimpleProfileSpecification` instance.
 2. Declare `entities` — one `Entity` per physical entity, with its `observables` and `actions`.
 3. Annotate fields with `observable` where a 1:1 mapping to an observable exists. List the others, e.g. those that need several fields, in `computed_observables`.
-4. List `observers` only if an entity needs another one than a `PassThroughObserver` (e.g. `cover_factory`, `f6_button_factory`), then all of them. Otherwise each entity that reports observables gets one by itself.
+4. List `observer_factories` only if an entity needs another one than a `PassThroughObserver` (e.g. `cover_factory`, `rocker_factory`), then all of them. Otherwise each entity that reports observables gets one by itself.
 5. Set `uses_addressed_sending=False` if the device is sender-addressed (learns the gateway's BaseID+n at teach-in). Default is `True` (VLD / destination-addressed).
 5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `learn_telegram_payload: bytes` (4 bytes). The gateway's `send_instruction(address, LearnTelegram())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `learn_telegram` trigger entity in `DeviceSpec.entities`.
 6. Optionally populate `encoders` if the device accepts instructions. Add the corresponding `Instruction` subclass in `semantics/instructions/<profile>.py`.

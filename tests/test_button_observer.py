@@ -11,7 +11,7 @@ from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
-from enocean_async.semantics.observers.button import F6_02_01_02_ButtonObserver
+from enocean_async.semantics.observers.button import RockerObserver
 
 SENDER = EURID("01:02:03:04")
 HANDLER = EEPHandler(EEP_SPECIFICATIONS[EEP("F6-02-01")])
@@ -25,11 +25,11 @@ class Rocker:
 
     def __init__(self, hold: float = HOLD, timeout: float = TIMEOUT) -> None:
         self.observations: list[Observation] = []
-        self.observer = F6_02_01_02_ButtonObserver(
-            device_address=SENDER,
+        self.observer = RockerObserver(
+            device=SENDER,
             on_observation=self.observations.append,
-            _HOLD_THRESHOLD=hold,
-            _RELEASE_TIMEOUT=timeout,
+            _hold_threshold=hold,
+            _release_timeout=timeout,
         )
 
     async def press(self) -> None:
@@ -46,7 +46,7 @@ class Rocker:
 
     async def receive(self, data: int, status: int) -> None:
         telegram = ERP1Telegram(RORG.RORG_RPS, bytes([data]), SENDER, status)
-        self.observer.decode(HANDLER.decode(telegram))
+        self.observer.observe(HANDLER.decode(telegram))
         await asyncio.sleep(0)
 
     @property
@@ -100,11 +100,11 @@ async def test_second_action_of_no_f6_02_button_adds_no_press(rocker, r2: int):
 async def test_f6_03_rocker_has_buttons_c_and_d():
     handler = EEPHandler(EEP_SPECIFICATIONS[EEP("F6-03-01")])
     observations: list[Observation] = []
-    observer = EEP_SPECIFICATIONS[EEP("F6-03-01")].observers[0](
+    observer = EEP_SPECIFICATIONS[EEP("F6-03-01")].observer_factories[0](
         SENDER, observations.append
     )
     # R1 = 5 (c0), EB set; NU set
-    observer.decode(
+    observer.observe(
         handler.decode(ERP1Telegram(RORG.RORG_RPS, bytes([0xB0]), SENDER, 0x30))
     )
     await asyncio.sleep(0)
@@ -298,21 +298,21 @@ async def test_switch_without_hold_and_timeout_reports_only_its_presses():
 
 
 def test_thresholds_are_taken_from_the_config():
-    observer = F6_02_01_02_ButtonObserver(device_address=SENDER)
+    observer = RockerObserver(device=SENDER)
 
     observer.apply_config({"hold_threshold": 0.8, "release_timeout": 10})
 
-    assert observer._HOLD_THRESHOLD == 0.8
-    assert observer._RELEASE_TIMEOUT == 10.0
+    assert observer._hold_threshold == 0.8
+    assert observer._release_timeout == 10.0
 
 
 def test_thresholds_keep_their_defaults_without_config():
-    observer = F6_02_01_02_ButtonObserver(device_address=SENDER)
+    observer = RockerObserver(device=SENDER)
 
     observer.apply_config({"sender_slot": "auto"})
 
-    assert observer._HOLD_THRESHOLD == 0.4
-    assert observer._RELEASE_TIMEOUT == 10.0
+    assert observer._hold_threshold == 0.4
+    assert observer._release_timeout == 10.0
 
 
 def test_rocker_has_config_entities_for_the_thresholds():

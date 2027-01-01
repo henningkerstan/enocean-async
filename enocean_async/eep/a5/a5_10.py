@@ -4,8 +4,8 @@ from dataclasses import replace
 
 from ...protocol.erp1.rorg import RORG
 from ...semantics.observable import Observable
-from ...semantics.observer_factory import ObserverFactory
 from ...semantics.observers.pass_through import pass_through_factory
+from ...semantics.types import ObserverFactory
 from ..id import EEP
 from ..manufacturer import Manufacturer
 from ..message import ValueWithContext
@@ -611,7 +611,7 @@ def _spec(
     datafields: list[EEPDataField],
     entities: list[Entity] | None = None,
     computed_observables: dict[Observable, ValueFunction] | None = None,
-    observers: list[ObserverFactory] | None = None,
+    observer_factories: list[ObserverFactory] | None = None,
 ) -> SimpleProfileSpecification:
     computed = dict(computed_observables or {})
     entities = list(entities or [])
@@ -624,7 +624,7 @@ def _spec(
         name=name,
         datafields=datafields,
         computed_observables=computed,
-        observers=observers,
+        observer_factories=observer_factories,
         entities=entities,
     )
 
@@ -971,7 +971,7 @@ EEP_A5_10_1F = _spec(
         Observable.SETPOINT: _when("SP", "SP_F", 1),
         Observable.TEMPERATURE: _when("TMP", "TMP_F", 1),
     },
-    observers=[
+    observer_factories=[
         pass_through_factory(Observable.FAN_STAGE),
         pass_through_factory(Observable.SETPOINT),
         pass_through_factory(Observable.TEMPERATURE),

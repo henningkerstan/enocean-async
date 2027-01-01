@@ -16,9 +16,8 @@ from ...semantics.instructions.switch import (
     SetSwitchOutput,
 )
 from ...semantics.observable import Observable
-from ...semantics.observer_factory import ObserverFactory
 from ...semantics.observers.pass_through import EntityByField, pass_through_factory
-from ...semantics.types import ValueFunction
+from ...semantics.types import ObserverFactory, ValueFunction
 from ..id import EEP
 from ..message import EEPMessageType, RawEEPMessage, ValueWithContext
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
@@ -759,7 +758,9 @@ def _spec(
         telegrams=EEP_D2_01_TELEGRAMS,
         encoders=_COMMAND_ENCODERS,
         computed_observables=_DIMMER_COMPUTED if dimming else _BASE_COMPUTED,
-        observers=_factories(dimming=dimming, metering=metering, pilot_wire=pilot_wire),
+        observer_factories=_factories(
+            dimming=dimming, metering=metering, pilot_wire=pilot_wire
+        ),
         entities=_entities(
             channels, dimming=dimming, metering=metering, pilot_wire=pilot_wire
         ),

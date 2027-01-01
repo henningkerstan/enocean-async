@@ -33,9 +33,8 @@ tariff but 0 and 1.
 """
 
 from ...semantics.observable import Observable
-from ...semantics.observer_factory import ObserverFactory
 from ...semantics.observers.pass_through import EntityByField, pass_through_factory
-from ...semantics.types import ValueFunction
+from ...semantics.types import ObserverFactory, ValueFunction
 from ..id import EEP
 from ..message import ValueWithContext
 from ..profile import EEPDataField, Entity, SimpleProfileSpecification
@@ -199,7 +198,7 @@ EEP_A5_12_00 = SimpleProfileSpecification(
         Observable.COUNTER: _cumulative_value_in(None),
         Observable.COUNTER_RATE: _current_value_in("1/s"),
     },
-    observers=[
+    observer_factories=[
         _numbered_observer(Observable.COUNTER, "CH", "ch"),
         _numbered_observer(Observable.COUNTER_RATE, "CH", "ch"),
     ],
@@ -234,7 +233,7 @@ def _tariff_meter(
         name=f"Automated meter reading (AMR), {kind}",
         datafields=_datafields("TI", "Tariff info"),
         computed_observables={reading: reading_fn, current: current_fn},
-        observers=[
+        observer_factories=[
             _numbered_observer(reading, "TI", "tariff"),
             pass_through_factory(current),
         ],
@@ -326,7 +325,7 @@ EEP_A5_12_01_ELTAKO = SimpleProfileSpecification(
         Observable.ENERGY: _eltako_energy,
         Observable.POWER: _eltako_power,
     },
-    observers=[
+    observer_factories=[
         _numbered_observer(Observable.ENERGY, "TI", "tariff"),
         pass_through_factory(Observable.POWER),
     ],
@@ -366,7 +365,7 @@ EEP_A5_12_01_ELTAKO_FASWZ = SimpleProfileSpecification(
         Observable.ENERGY: _eltako_energy,
         Observable.POWER: _faswz_power,
     },
-    observers=[
+    observer_factories=[
         pass_through_factory(
             Observable.ENERGY,
             entity=EntityByField("TI", {0: "energy", 1: "delivered_energy"}),

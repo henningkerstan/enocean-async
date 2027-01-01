@@ -11,7 +11,7 @@ from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
-from enocean_async.semantics.observers.button import F6_01_01_ButtonObserver
+from enocean_async.semantics.observers.button import PushButtonObserver
 
 SENDER = EURID("01:02:03:04")
 F6_01_01 = EEP("F6-01-01")
@@ -78,15 +78,15 @@ class PushButton:
 
     def __init__(self) -> None:
         self.observations: list[Observation] = []
-        self.observer = F6_01_01_ButtonObserver(
-            device_address=SENDER,
+        self.observer = PushButtonObserver(
+            device=SENDER,
             on_observation=self.observations.append,
-            _HOLD_THRESHOLD=HOLD,
-            _RELEASE_TIMEOUT=TIMEOUT,
+            _hold_threshold=HOLD,
+            _release_timeout=TIMEOUT,
         )
 
     async def receive(self, data: int) -> None:
-        self.observer.decode(HANDLER.decode(telegram(data)))
+        self.observer.observe(HANDLER.decode(telegram(data)))
         await asyncio.sleep(0)
 
     @property

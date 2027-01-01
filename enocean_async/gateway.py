@@ -48,8 +48,7 @@ from .semantics.instruction import Instruction
 from .semantics.instructions.learn_telegram import LearnTelegram
 from .semantics.observable import Observable
 from .semantics.observation import Observation, ObservationCallback, ObservationSource
-from .semantics.observers.metadata import MetaDataObserver
-from .semantics.observers.observer import Observer
+from .semantics.observers.metadata import MetadataObserver
 from .semantics.signal import SIGNAL_ENTITIES, signal_reading
 
 MAX_KNOWN_SENDERS = 4096
@@ -1276,22 +1275,19 @@ class Gateway:
             device.sender, self.__base_id
         )
 
-        factories = eep_spec.observer_factories
-        if not factories:
+        cb = self.__on_observation
+        observers = eep_spec.create_observers(address, cb)
+        if not observers:
             self._logger.debug(
                 f"EEP {eep} has no observers; Observation processing unavailable for device {address}."
             )
             return
 
-        cb = self.__on_observation
-        observers: list[Observer] = [
-            MetaDataObserver(device_address=address, on_observation=cb)
+        device.observers = [
+            MetadataObserver(device=address, on_observation=cb),
+            *observers,
         ]
-        for factory in factories:
-            observers.append(factory(address, cb))
-
-        device.observers = observers
-        for observer in observers:
+        for observer in device.observers:
             observer.apply_config(device.config)
         self._logger.debug(
             f"Initialized device {address} with {len(device.observers)} observers"
@@ -2293,14 +2289,14 @@ class Gateway:
         )
         for observer in sender_device.observers:
             try:
-                observer.decode(eep_message)
+                observer.observe(eep_message)
             except Exception as e:
                 self._logger.debug(
-                    f"Failed to decode EEP message {eep_message} using observer {observer}: {e}"
+                    f"Observer {observer} failed to process EEP message {eep_message}: {e}"
                 )
                 self.__emit(
                     self.__parsing_failed_callbacks,
-                    f"Failed to decode EEP message {eep_message} using observer {observer}: {e}",
+                    f"Observer {observer} failed to process EEP message {eep_message}: {e}",
                 )
 
     async def __send_telegram(

@@ -17,7 +17,7 @@ from ..instructions.cover import (
 )
 from ..observable import Observable
 from ..observation import Observation, ObservationSource
-from ..observer_factory import ObserverFactory
+from ..types import ObserverFactory
 from .observer import Observer
 
 if TYPE_CHECKING:
@@ -89,7 +89,7 @@ class CoverObserver(Observer):
     def _entity(self) -> str:
         return "cover" if self.channel is None else f"ch{self.channel + 1}_cover"
 
-    def _decode_impl(self, message: EEPMessage) -> None:
+    def _observe(self, message: EEPMessage) -> None:
         if not message.decoded:
             return
 
@@ -104,11 +104,11 @@ class CoverObserver(Observer):
 
         current_time = time()
 
-        pos_entity = message.values.get(Observable.POSITION)
-        ang_entity = message.values.get(Observable.ANGLE)
+        position = message.values.get(Observable.POSITION)
+        angle = message.values.get(Observable.ANGLE)
 
-        pos_value = pos_entity.value if pos_entity else None
-        ang_value = ang_entity.value if ang_entity else None
+        pos_value = position.value if position else None
+        ang_value = angle.value if angle else None
 
         values: dict = {}
 
@@ -135,7 +135,7 @@ class CoverObserver(Observer):
         if values:
             self._emit(
                 Observation(
-                    device=self.device_address,
+                    device=self.device,
                     entity=self._entity,
                     values=values,
                     timestamp=current_time,
@@ -245,7 +245,7 @@ class CoverObserver(Observer):
         state = self._state_at_rest(self._previous_position)
         self._emit(
             Observation(
-                device=self.device_address,
+                device=self.device,
                 entity=self._entity,
                 values={Observable.COVER_STATE: state},
                 timestamp=time(),
@@ -326,11 +326,9 @@ def cover_factory(
         channel: 0-indexed CHN this observer is scoped to (D2-05-01, 4 channels).
             ``None`` (default) for single-channel devices.
     """
-    return ObserverFactory(
-        factory=lambda addr, cb: CoverObserver(
-            device_address=addr,
-            on_observation=cb,
-            message_type_id=message_type_id,
-            channel=channel,
-        ),
+    return lambda device, on_observation: CoverObserver(
+        device=device,
+        on_observation=on_observation,
+        message_type_id=message_type_id,
+        channel=channel,
     )

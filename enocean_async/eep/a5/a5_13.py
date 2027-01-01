@@ -117,7 +117,7 @@ def _spec(eep: EEP, name: str, dawn_max: float, daylight: bool) -> EEPSpecificat
             _WEATHER_STATION: EEPTelegram("Weather station", weather),
             _SUN_INTENSITY: _SUN_TELEGRAM,
         },
-        observers=[
+        observer_factories=[
             *(
                 pass_through_factory(Observable.ILLUMINATION, entity=e, value_field=f)
                 for f, e in illumination.items()
@@ -204,7 +204,7 @@ EEP_A5_13_07 = SimpleProfileSpecification(
         ),
     ],
     computed_observables={Observable.WIND_DIRECTION: _wind_direction},
-    observers=[
+    observer_factories=[
         pass_through_factory(
             Observable.WIND_SPEED, entity="wind_speed", value_field="AWS"
         ),

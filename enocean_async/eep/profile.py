@@ -3,12 +3,14 @@ import logging
 import math
 from typing import Callable
 
+from ..address import DeviceAddress
 from ..semantics.action import Action
 from ..semantics.entity import Entity  # noqa: F401  (re-exported for EEP files)
 from ..semantics.observable import Observable
-from ..semantics.observer_factory import ObserverFactory  # noqa: F401  (re-exported)
+from ..semantics.observation import ObservationCallback
+from ..semantics.observers.observer import Observer
 from ..semantics.observers.pass_through import pass_through_factory
-from ..semantics.types import InstructionEncoder, ValueFunction  # noqa: F401  (re-exported)
+from ..semantics.types import InstructionEncoder, ObserverFactory, ValueFunction  # noqa: F401  (re-exported)
 from .id import EEP
 
 _logger = logging.getLogger(__name__)
@@ -174,10 +176,10 @@ class EEPSpecification:
     config: dict[str, Any]), the message's raw and decoded values and the device's configuration,
     and returns a ValueWithContext, or None for no value."""
 
-    observers: list[ObserverFactory] = field(default_factory=list)
+    observer_factories: list[ObserverFactory] = field(default_factory=list)
     """The factories of the observers, if the entities need others than one pass-through observer
-    each, e.g. for a cover or for channels: then all of them, also the pass-through ones. If empty,
-    ``observer_factories`` derives them from the entities."""
+    each, e.g. for a cover or for channels: then all of them, also the pass-through ones. See
+    ``create_observers()``."""
 
     encoders: dict[Action, InstructionEncoder] = field(default_factory=dict)
     """Dict mapping Action → encoder function. Each encoder takes an Instruction and the
@@ -228,17 +230,17 @@ class EEPSpecification:
     the instruction as the device's answer, and the gateway sends it, addressed to the device, as soon
     as the device's next telegram arrives, and again after every telegram after that."""
 
-    @property
-    def observer_factories(self) -> list[ObserverFactory]:
-        """The factories of the observers that a device of this EEP gets: ``observers`` or, if the
-        profile lists none, a ``pass_through_factory()`` for each entity that reports observables."""
-        if self.observers:
-            return self.observers
-        return [
+    def create_observers(
+        self, device: DeviceAddress, on_observation: ObservationCallback | None
+    ) -> list[Observer]:
+        """Create the observers of a device of this EEP: those that ``observer_factories`` create or,
+        if the profile lists none, a ``PassThroughObserver`` for each entity that reports observables."""
+        factories = self.observer_factories or [
             pass_through_factory(*sorted(entity.observables), entity=entity.id)
             for entity in (*self.entities, *self.optional_entities)
             if entity.observables
         ]
+        return [factory(device, on_observation) for factory in factories]
 
 
 @dataclass
@@ -251,7 +253,7 @@ class SimpleProfileSpecification(EEPSpecification):
         name: str,
         datafields: list[EEPDataField],
         computed_observables: dict[Observable, ValueFunction] | None = None,
-        observers: list[ObserverFactory] | None = None,
+        observer_factories: list[ObserverFactory] | None = None,
         encoders: dict[Action, InstructionEncoder] | None = None,
         entities: list[Entity] | None = None,
         optional_entities: list[Entity] | None = None,
@@ -268,7 +270,7 @@ class SimpleProfileSpecification(EEPSpecification):
             name: Human-readable name/description.
             datafields: List of data fields in the unique telegram that is defined for this EEP.
             computed_observables: See EEPSpecification.computed_observables.
-            observers: See EEPSpecification.observers.
+            observer_factories: See EEPSpecification.observer_factories.
             encoders: Optional dict of Action → encoder callables.
             entities: Optional list of Entity declarations for this EEP.
             optional_entities: See EEPSpecification.optional_entities.
@@ -286,7 +288,7 @@ class SimpleProfileSpecification(EEPSpecification):
             cmd_offset=None,
             telegrams={0: EEPTelegram(name=None, datafields=datafields)},
             computed_observables=computed_observables or {},
-            observers=observers or [],
+            observer_factories=observer_factories or [],
             encoders=encoders or {},
             entities=entities or [],
             optional_entities=optional_entities or [],

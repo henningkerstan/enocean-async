@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from ...eep.message import EEPMessage
 
 
-class MetaDataObserver(Observer):
+class MetadataObserver(Observer):
     """Observer providing metadata about received messages (RSSI, last seen timestamp, telegram count).
 
     This observer can be attached to any device type to track:
@@ -24,14 +24,14 @@ class MetaDataObserver(Observer):
     """
 
     def __init__(
-        self, device_address: DeviceAddress, on_observation: ObservationCallback | None
+        self, device: DeviceAddress, on_observation: ObservationCallback | None
     ) -> None:
         """Initialize the metadata observer."""
-        super().__init__(device_address, on_observation)
+        super().__init__(device, on_observation)
         self._telegram_count = 0
 
-    def _decode_impl(self, message: EEPMessage) -> None:
-        """Decode metadata from the message."""
+    def _observe(self, message: EEPMessage) -> None:
+        """Emit the metadata of the message."""
         self._telegram_count += 1
         timestamp = time()
 
@@ -39,7 +39,7 @@ class MetaDataObserver(Observer):
         if message.rssi is not None:
             self._emit(
                 Observation(
-                    device=self.device_address,
+                    device=self.device,
                     entity="rssi",
                     values={Observable.RSSI: message.rssi},
                     timestamp=timestamp,
@@ -50,7 +50,7 @@ class MetaDataObserver(Observer):
         # Always emit last_seen timestamp
         self._emit(
             Observation(
-                device=self.device_address,
+                device=self.device,
                 entity="last_seen",
                 values={Observable.LAST_SEEN: timestamp},
                 timestamp=timestamp,
@@ -61,7 +61,7 @@ class MetaDataObserver(Observer):
         # Always emit telegram count
         self._emit(
             Observation(
-                device=self.device_address,
+                device=self.device,
                 entity="telegram_count",
                 values={Observable.TELEGRAM_COUNT: self._telegram_count},
                 timestamp=timestamp,

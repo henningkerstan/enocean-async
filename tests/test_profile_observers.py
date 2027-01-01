@@ -21,7 +21,7 @@ DEVICE = EURID("01:02:03:04")
 
 
 def observers_of(spec: EEPSpecification) -> list[Observer]:
-    return [factory(DEVICE, None) for factory in spec.observer_factories]
+    return spec.create_observers(DEVICE, None)
 
 
 def pass_through_observers(spec: EEPSpecification) -> dict[str, set[Observable]]:
@@ -117,26 +117,26 @@ def test_every_entity_can_get_its_values(eep: EEP):
 def test_forgotten_special_observer_is_noticed(eep: str, problem: str):
     """The test above fails if a profile does not list the observers that it needs."""
     spec = EEP_SPECIFICATIONS[EEP(eep)]
-    assert spec.observers
+    assert spec.observer_factories
 
-    assert problem in problems(replace_observers(spec, []))
+    assert problem in problems(replace_factories(spec, []))
 
 
 def test_observer_of_an_undeclared_entity_is_noticed():
     spec = EEP_SPECIFICATIONS[EEP("A5-07-03")]
-    observers = [
+    factories = [
         pass_through_factory(Observable.VOLTAGE, entity="supply_voltagee"),
         pass_through_factory(Observable.ILLUMINATION),
         pass_through_factory(Observable.MOTION),
     ]
 
-    assert problems(replace_observers(spec, observers)) == [
+    assert problems(replace_factories(spec, factories)) == [
         "supply_voltagee is not declared",
         "supply_voltage never gets ['voltage']",
     ]
 
 
-def replace_observers(spec: EEPSpecification, observers: list) -> EEPSpecification:
+def replace_factories(spec: EEPSpecification, factories: list) -> EEPSpecification:
     """The profile with other observers."""
     return EEPSpecification(
         eep=spec.eep,
@@ -146,11 +146,11 @@ def replace_observers(spec: EEPSpecification, observers: list) -> EEPSpecificati
         computed_observables=spec.computed_observables,
         entities=spec.entities,
         optional_entities=spec.optional_entities,
-        observers=observers,
+        observer_factories=factories,
     )
 
 
-# --- observer_factories --------------------------------------------------------------------
+# --- create_observers() --------------------------------------------------------------------
 
 
 TEMPERATURE = Entity("temperature", frozenset({Observable.TEMPERATURE}))
@@ -174,15 +174,14 @@ def test_each_entity_with_observables_gets_a_pass_through_observer():
 
 
 def test_listed_observers_are_all_of_them():
-    listed = [pass_through_factory(Observable.TEMPERATURE)]
     spec = EEPSpecification(
         eep=EEP("A5-02-05"),
         name="test",
         entities=[TEMPERATURE, LIGHT],
-        observers=listed,
+        observer_factories=[pass_through_factory(Observable.TEMPERATURE, entity="temperature")],
     )
 
-    assert spec.observer_factories == listed
+    assert pass_through_observers(spec) == {"temperature": {Observable.TEMPERATURE}}
 
 
 def test_copy_with_other_entities_gets_their_observers():

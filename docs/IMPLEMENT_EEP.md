@@ -80,7 +80,7 @@ EEP_XX_YY_ZZ = EEPSpecification(
         0x1: EEPTelegram("Telegram name", [<fields>]),
         0x2: EEPTelegram("Telegram name", [<fields>]),
     },
-    observers=[...],          # only for special cases, see §10
+    observer_factories=[...], # only for special cases, see §10
     encoders={...},           # optional
 )
 ```
@@ -304,9 +304,9 @@ Encoder signature is `(instruction: Instruction, config: dict) -> RawEEPMessage`
 
 ## 10. Observers
 
-Observers consume decoded `EEPMessage` data and emit `Observation` objects. They are instantiated per-device at registration time via `ObserverFactory`.
+Observers consume decoded `EEPMessage` data and emit `Observation` objects. They are instantiated per-device at registration time by the `observer_factories` of the profile: an `ObserverFactory` is a function that takes the device address and the callback for the observations, and returns the observer.
 
-**Most profiles list no observers.** Each of the entities that reports observables then gets a pass-through observer, which reports the values of these observables in the message, all in one observation:
+**Most profiles list no `observer_factories`.** Each of the entities that reports observables then gets a pass-through observer, which reports the values of these observables in the message, all in one observation:
 
 ```python
 entities=[
@@ -315,18 +315,18 @@ entities=[
 ]
 ```
 
-**List `observers` if an entity needs another one:** a cover or a rocker switch, whose state does not follow from one telegram, several entities of the same kind that a field of the telegram tells apart (channels, tariffs), or several fields of the same observable. The list then has to be complete, with the pass-through observers of the other entities. `tests/test_profile_observers.py` fails if an entity of a profile cannot get its values.
+**List `observer_factories` if an entity needs another one:** a cover or a rocker switch, whose state does not follow from one telegram, several entities of the same kind that a field of the telegram tells apart (channels, tariffs), or several fields of the same observable. The list then has to be complete, with the pass-through observers of the other entities. `tests/test_profile_observers.py` fails if an entity of a profile cannot get its values.
 
 Available built-in factories (from `semantics/observers/`):
 
 - **`pass_through_factory(observable, entity=...)`** — covers every observable whose decoded value is passed on unchanged, of any kind (temperature, motion, window state, output value, …). Without `entity`, the entity is named after the observable. Further observables after the first are reported in the same observation, e.g. `pass_through_factory(Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity="light")`. With `value_field=...` it reads one of several fields of the same observable (see §7). With `entity=EntityByField(...)` a field of the telegram, such as a channel or tariff, determines the entity, by a table of its raw values: `EntityByField("TI", {0: "energy", 1: "delivered_energy"})` for the Eltako FASWZ, which gives the direction in the tariff field (`A5-12-01.ELTAKO.FASWZ`). A value that is not listed gives no observation.
 - **`cover_factory(message_type_id=4)`** — stateful; infers cover state from successive position deltas.
-- **`f6_button_factory()`** — stateful; decodes rocker-switch bit patterns (F6-02-01/02).
-- **`f6_01_01_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.
+- **`rocker_factory()`** — stateful; the buttons of the rocker switches of F6-02 and F6-03, e.g. entity `a0`.
+- **`push_button_factory()`** — stateful; the one push button of F6-01-01, entity `button`.
 
 A profile with button events also lists `BUTTON_CONFIG_ENTITIES` (`semantics/observers/button.py`) among its entities: the config entities `hold_threshold` and `release_timeout` that the button observer reads.
 
-`MetaDataObserver` (RSSI, last_seen, telegram_count) is always prepended automatically by the gateway — do not add it yourself.
+`MetadataObserver` (RSSI, last_seen, telegram_count) is always prepended automatically by the gateway — do not add it yourself.
 
 An entity whose existence the profile leaves open, e.g. a further channel of a meter (A5-12: up to 16, but the profile does not say how many a device has), goes into `optional_entities` instead of `entities`: a device gets it when the first observation of it arrives, and the gateway tells the application through `add_device_entity_added_callback()`. The observer determines it from a field with `EntityByField` (see `a5_12_00_03.py`). Declare entities a device always has in `entities`, even if it reports them rarely.
 

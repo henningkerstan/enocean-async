@@ -360,7 +360,7 @@ _COMPUTED_OBSERVABLES = {
 
 
 # ---------------------------------------------------------------------------
-# Entities / observers
+# Entities / observer factories
 # ---------------------------------------------------------------------------
 
 
@@ -400,7 +400,7 @@ def _entities(channels: int, *, supports_set_parameters: bool) -> list[Entity]:
     return result
 
 
-def _observers(channels: int) -> list:
+def _factories(channels: int) -> list:
     if channels == 1:
         return [cover_factory()]
     return [cover_factory(channel=n) for n in range(channels)]
@@ -444,7 +444,7 @@ def _spec(
         cmd_offset=-4,
         telegrams=telegrams,
         computed_observables=_COMPUTED_OBSERVABLES,
-        observers=_observers(channels),
+        observer_factories=_factories(channels),
         encoders=encoders,
         entities=_entities(channels, supports_set_parameters=supports_set_parameters),
     )

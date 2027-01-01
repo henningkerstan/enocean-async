@@ -48,7 +48,7 @@ EEP_D5_00_01_ELTAKO = SimpleProfileSpecification(
     eep=EEP("D5-00-01", Manufacturer.ELTAKO),
     name="Single input contact (Eltako FFKB, FTKB)",
     datafields=[_CONTACT],
-    observers=[
+    observer_factories=[
         pass_through_factory(Observable.CONTACT_STATE),
         pass_through_factory(
             Observable.VOLTAGE, entity="battery_voltage", value_field="BV"

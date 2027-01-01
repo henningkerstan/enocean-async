@@ -16,7 +16,7 @@ from ...semantics.observable import Observable
 from ...semantics.observers.button import (
     BUTTON_CONFIG_ENTITIES,
     PRESS_RELEASE_EVENTS,
-    f6_button_factory,
+    rocker_factory,
 )
 from ..id import EEP
 from ..profile import (
@@ -82,7 +82,7 @@ _F6_02_DATAFIELDS = [
     MESSAGE_TYPE,
 ]
 
-_F6_02_FACTORIES = [f6_button_factory()]
+_F6_02_FACTORIES = [rocker_factory()]
 
 _F6_02_ENTITIES = [
     Entity(
@@ -113,7 +113,7 @@ EEP_F6_02_01 = SimpleProfileSpecification(
     eep=EEP("F6-02-01"),
     name="Light and blind control – application style 1",
     datafields=_F6_02_DATAFIELDS,
-    observers=_F6_02_FACTORIES,
+    observer_factories=_F6_02_FACTORIES,
     entities=_F6_02_ENTITIES,
 )
 
@@ -121,7 +121,7 @@ EEP_F6_02_02 = SimpleProfileSpecification(
     eep=EEP("F6-02-02"),
     name="Light and blind control – application style 2",
     datafields=_F6_02_DATAFIELDS,
-    observers=_F6_02_FACTORIES,
+    observer_factories=_F6_02_FACTORIES,
     entities=_F6_02_ENTITIES,
 )
 
@@ -129,7 +129,7 @@ EEP_F6_02_03 = SimpleProfileSpecification(
     eep=EEP("F6-02-03"),
     name="Light control – application style 1",
     datafields=_F6_02_DATAFIELDS,
-    observers=_F6_02_FACTORIES,
+    observer_factories=_F6_02_FACTORIES,
     entities=_F6_02_ENTITIES,
 )
 

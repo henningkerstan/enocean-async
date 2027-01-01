@@ -159,7 +159,7 @@ def _spec(
         eep=EEP(eep),
         name=name,
         datafields=datafields,
-        observers=[
+        observer_factories=[
             *(pass_through_factory(observable) for observable in observables),
             *(
                 pass_through_factory(Observable.ACCELERATION, entity=e, value_field=f)

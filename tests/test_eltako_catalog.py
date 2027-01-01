@@ -347,8 +347,8 @@ async def fms55esb_entities(
     telegram = ERP1Telegram(RORG.RORG_VLD, bytes.fromhex(data), SENDER, 0x80)
     message = EEPHandler(spec).decode(telegram)
     observations: list[Observation] = []
-    for factory in spec.observer_factories:
-        factory(SENDER, observations.append).decode(message)
+    for observer in spec.create_observers(SENDER, observations.append):
+        observer.observe(message)
     await asyncio.sleep(0)  # observers emit on the event loop
     return {o.entity: next(iter(o.values.values())) for o in observations}
 

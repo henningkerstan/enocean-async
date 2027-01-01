@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from ..entity import Entity, EntityCategory, NumberRange
 from ..observable import Observable
 from ..observation import Observation, ObservationSource
-from ..observer_factory import ObserverFactory
+from ..types import ObserverFactory
 from .observer import Observer
 
 _logger = logging.getLogger(__name__)
@@ -92,10 +92,10 @@ class ButtonObserver(Observer):
       after the hold)
     """
 
-    _HOLD_THRESHOLD: float = DEFAULT_HOLD_THRESHOLD
+    _hold_threshold: float = DEFAULT_HOLD_THRESHOLD
     """Time in seconds to consider a press as a "hold"; 0 for no hold. Set from the config entity ``hold_threshold``."""
 
-    _RELEASE_TIMEOUT: float = DEFAULT_RELEASE_TIMEOUT
+    _release_timeout: float = DEFAULT_RELEASE_TIMEOUT
     """Time in seconds after the hold after which a button is considered released, if no release telegram was received; 0 for no timeout, and none with a hold threshold of 0, as a press is then never held. Set from the config entity ``release_timeout``."""
 
     _last_pressed_timestamps: dict[str, float] = field(default_factory=dict)
@@ -113,9 +113,9 @@ class ButtonObserver(Observer):
     def apply_config(self, config: dict[str, Any]) -> None:
         """Take over the thresholds; they apply from the next press on."""
         if config.get(HOLD_THRESHOLD) is not None:
-            self._HOLD_THRESHOLD = float(config[HOLD_THRESHOLD])
+            self._hold_threshold = float(config[HOLD_THRESHOLD])
         if config.get(RELEASE_TIMEOUT) is not None:
-            self._RELEASE_TIMEOUT = float(config[RELEASE_TIMEOUT])
+            self._release_timeout = float(config[RELEASE_TIMEOUT])
 
     def _emit_held(self, button_id: str) -> None:
         """Emit held event (called by hold timer), and start the release timeout."""
@@ -127,14 +127,14 @@ class ButtonObserver(Observer):
 
         # the timeout counts from the hold, so that it can only end a hold: started with the
         # press, a timeout shorter than the hold threshold would release a button never held
-        if self._RELEASE_TIMEOUT > 0:
+        if self._release_timeout > 0:
             self._release_timers[button_id] = asyncio.get_running_loop().call_later(
-                self._RELEASE_TIMEOUT, self._emit_released, button_id
+                self._release_timeout, self._emit_released, button_id
             )
 
         self._emit(
             Observation(
-                device=self.device_address,
+                device=self.device,
                 entity=button_id,
                 values={Observable.BUTTON_EVENT: HELD},
                 timestamp=time(),
@@ -153,7 +153,7 @@ class ButtonObserver(Observer):
 
         self._emit(
             Observation(
-                device=self.device_address,
+                device=self.device,
                 entity=button_id,
                 values={Observable.BUTTON_EVENT: RELEASED},
                 timestamp=time(),
@@ -185,7 +185,7 @@ class ButtonObserver(Observer):
         if self._button_was_held.get(button_id, False):
             self._emit(
                 Observation(
-                    device=self.device_address,
+                    device=self.device,
                     entity=button_id,
                     values={Observable.BUTTON_EVENT: RELEASED},
                     timestamp=current_time,
@@ -196,7 +196,7 @@ class ButtonObserver(Observer):
         # emit pressed event
         self._emit(
             Observation(
-                device=self.device_address,
+                device=self.device,
                 entity=button_id,
                 values={Observable.BUTTON_EVENT: PRESSED},
                 timestamp=current_time,
@@ -212,9 +212,9 @@ class ButtonObserver(Observer):
         if button_id in self._hold_timers:
             self._hold_timers[button_id].cancel()
             del self._hold_timers[button_id]
-        if self._HOLD_THRESHOLD > 0:
+        if self._hold_threshold > 0:
             self._hold_timers[button_id] = loop.call_later(
-                self._HOLD_THRESHOLD, self._emit_held, button_id
+                self._hold_threshold, self._emit_held, button_id
             )
 
         # the release timeout of an earlier hold ends with the new press; the hold timer starts
@@ -245,7 +245,7 @@ class ButtonObserver(Observer):
         if was_held:
             self._emit(
                 Observation(
-                    device=self.device_address,
+                    device=self.device,
                     entity=button_id,
                     values={Observable.BUTTON_EVENT: RELEASED},
                     timestamp=current_time,
@@ -255,7 +255,7 @@ class ButtonObserver(Observer):
         else:
             self._emit(
                 Observation(
-                    device=self.device_address,
+                    device=self.device,
                     entity=button_id,
                     values={Observable.BUTTON_EVENT: CLICKED},
                     timestamp=current_time,
@@ -284,7 +284,7 @@ class ButtonObserver(Observer):
 
 
 @dataclass
-class F6_02_01_02_ButtonObserver(ButtonObserver):
+class RockerObserver(ButtonObserver):
     """Button observer for the rocker switches of F6-02 and F6-03.
 
     Handles the R1/EB/R2/SA fields and NU from the status. A pressed U-message (NU = 0) is
@@ -292,7 +292,7 @@ class F6_02_01_02_ButtonObserver(ButtonObserver):
     no button of the profile (R1 and R2 have 3 bits, of which F6-02 uses 0 to 3) is no press.
     """
 
-    def _decode_impl(self, message: EEPMessage) -> None:
+    def _observe(self, message: EEPMessage) -> None:
         if not {"R1", "EB", "R2", "SA"}.issubset(message.decoded):
             return
 
@@ -318,13 +318,13 @@ class F6_02_01_02_ButtonObserver(ButtonObserver):
 
 
 @dataclass
-class F6_01_01_ButtonObserver(ButtonObserver):
+class PushButtonObserver(ButtonObserver):
     """Button observer for F6-01-01 push buttons.
 
     Handles the PB field; the one button is the entity ``"button"``.
     """
 
-    def _decode_impl(self, message: EEPMessage) -> None:
+    def _observe(self, message: EEPMessage) -> None:
         if "PB" not in message.decoded:
             return
 
@@ -337,28 +337,24 @@ class F6_01_01_ButtonObserver(ButtonObserver):
             self._button_released(button_id=PUSH_BUTTON, current_time=current_time)
 
 
-def f6_button_factory() -> ObserverFactory:
-    """Return an ``ObserverFactory`` that creates an ``F6_02_01_02_ButtonObserver``.
+def rocker_factory() -> ObserverFactory:
+    """Return an ``ObserverFactory`` that creates a ``RockerObserver``.
 
     Emits observations of ``Observable.BUTTON_EVENT`` with the button ID (``"a0"``, ``"b1"``, …)
     as ``Observation.entity`` and the event type (``"clicked"``, ``"held"``, ``"pressed"``,
     ``"released"``) as the value in ``values``. Simultaneous two-button presses fire two
     separate atomic events with the same timestamp.
     """
-    return ObserverFactory(
-        factory=lambda addr, cb: F6_02_01_02_ButtonObserver(
-            device_address=addr, on_observation=cb
-        ),
+    return lambda device, on_observation: RockerObserver(
+        device=device, on_observation=on_observation
     )
 
 
-def f6_01_01_button_factory() -> ObserverFactory:
-    """Return an ``ObserverFactory`` that creates an ``F6_01_01_ButtonObserver``.
+def push_button_factory() -> ObserverFactory:
+    """Return an ``ObserverFactory`` that creates a ``PushButtonObserver``.
 
     Emits observations of ``Observable.BUTTON_EVENT`` with ``"button"`` as ``Observation.entity``.
     """
-    return ObserverFactory(
-        factory=lambda addr, cb: F6_01_01_ButtonObserver(
-            device_address=addr, on_observation=cb
-        ),
+    return lambda device, on_observation: PushButtonObserver(
+        device=device, on_observation=on_observation
     )

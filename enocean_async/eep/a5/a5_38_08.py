@@ -770,7 +770,7 @@ EEP_A5_38_08 = EEPSpecification(
         _RAMP_TIME,
         _STORE,
     ],
-    observers=[
+    observer_factories=[
         pass_through_factory(
             Observable.OUTPUT_VALUE, Observable.SWITCH_STATE, entity="light"
         ),

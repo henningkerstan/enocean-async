@@ -65,12 +65,12 @@ def test_entity_is_the_water_sensor():
 async def observe(telegrams: list[tuple[int, int]]) -> list[bool]:
     spec = EEP_SPECIFICATIONS[FSM60B]
     observations: list[Observation] = []
-    observers = [factory(SENDER, observations.append) for factory in spec.observer_factories]
+    observers = spec.create_observers(SENDER, observations.append)
     for data, status in telegrams:
         telegram = ERP1Telegram(RORG.RORG_RPS, bytes([data]), SENDER, status=status)
         message = EEPHandler(spec).decode(telegram)
         for observer in observers:
-            observer.decode(message)
+            observer.observe(message)
     await settle()  # observers emit on the event loop
     return [o.values[Observable.WATER_DETECTED] for o in observations]
 

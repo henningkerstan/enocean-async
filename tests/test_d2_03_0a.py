@@ -64,11 +64,11 @@ def test_battery_level_and_gesture(data: str, expected: dict):
 
 async def test_each_telegram_is_one_event_of_the_button():
     observations: list[Observation] = []
-    observers = [factory(SENDER, observations.append) for factory in SPEC.observer_factories]
+    observers = SPEC.create_observers(SENDER, observations.append)
     for data in ("6401", "6401", "6402"):
         message = EEPHandler(SPEC).decode(telegram(data))
         for observer in observers:
-            observer.decode(message)
+            observer.observe(message)
     await asyncio.sleep(0)  # observers emit on the event loop
 
     assert [

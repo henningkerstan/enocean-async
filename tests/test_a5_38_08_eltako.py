@@ -39,8 +39,8 @@ async def observe(eep: EEP, telegram: ERP1Telegram) -> dict[str, object]:
     spec = EEP_SPECIFICATIONS[eep]
     observations: list[Observation] = []
     message = EEPHandler(spec).decode(telegram)
-    for factory in spec.observer_factories:
-        factory(SENDER, observations.append).decode(message)
+    for observer in spec.create_observers(SENDER, observations.append):
+        observer.observe(message)
     await asyncio.sleep(0)  # observers emit on the event loop
     return {o.entity: v for o in observations for v in o.values.values()}
 
@@ -50,8 +50,8 @@ async def observe_all(eep: EEP, telegram: ERP1Telegram) -> dict[str, dict]:
     spec = EEP_SPECIFICATIONS[eep]
     observations: list[Observation] = []
     message = EEPHandler(spec).decode(telegram)
-    for factory in spec.observer_factories:
-        factory(SENDER, observations.append).decode(message)
+    for observer in spec.create_observers(SENDER, observations.append):
+        observer.observe(message)
     await asyncio.sleep(0)
     return {o.entity: o.values for o in observations}
 
@@ -125,8 +125,8 @@ async def test_dimmer_below_its_minimum_is_still_on():
     observations: list[Observation] = []
     status = ERP1Telegram(RORG.RORG_4BS, bytes.fromhex("020A0009"), SENDER)
     message = EEPHandler(spec).decode(status, {"min_brightness": 20.0})
-    for factory in spec.observer_factories:
-        factory(SENDER, observations.append).decode(message)
+    for observer in spec.create_observers(SENDER, observations.append):
+        observer.observe(message)
     await asyncio.sleep(0)
 
     light = next(o.values for o in observations if o.entity == "light")

@@ -34,8 +34,8 @@ async def observe(payload: bytes) -> dict[str, dict[Observable, object]]:
     """The values each entity reports for a telegram, by entity ID."""
     observations: list[Observation] = []
     message = decode(payload)
-    for factory in SPEC.observer_factories:
-        factory(SENDER, observations.append).decode(message)
+    for observer in SPEC.create_observers(SENDER, observations.append):
+        observer.observe(message)
     await asyncio.sleep(0)  # observers emit on the event loop
     return {o.entity: o.values for o in observations}
 

@@ -132,7 +132,7 @@ async def test_pass_through_observer_reads_its_field(
 
     pass_through_factory(Observable.TEMPERATURE, entity="t", value_field=field_id)(
         SENDER, observations.append
-    ).decode(decode(TWO_TEMPERATURES, "0A140000"))
+    ).observe(decode(TWO_TEMPERATURES, "0A140000"))
     await asyncio.sleep(0)  # observers emit on the event loop
 
     if value is None:

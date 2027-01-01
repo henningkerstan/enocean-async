@@ -4,31 +4,32 @@ from .button import (
     PRESSED,
     RELEASED,
     ButtonObserver,
-    F6_01_01_ButtonObserver,
-    F6_02_01_02_ButtonObserver,
-    f6_01_01_button_factory,
-    f6_button_factory,
+    PushButtonObserver,
+    RockerObserver,
+    push_button_factory,
+    rocker_factory,
 )
 from .cover import COVER_WATCHDOG_TIMEOUT, CoverObserver, cover_factory
-from .metadata import MetaDataObserver
+from .metadata import MetadataObserver
 from .observer import Observer
-from .pass_through import PassThroughObserver, pass_through_factory
+from .pass_through import EntityByField, PassThroughObserver, pass_through_factory
 
 __all__ = [
     "Observer",
     "CoverObserver",
     "COVER_WATCHDOG_TIMEOUT",
     "cover_factory",
-    "MetaDataObserver",
+    "MetadataObserver",
     "ButtonObserver",
-    "F6_01_01_ButtonObserver",
-    "F6_02_01_02_ButtonObserver",
-    "f6_01_01_button_factory",
-    "f6_button_factory",
+    "PushButtonObserver",
+    "RockerObserver",
+    "push_button_factory",
+    "rocker_factory",
     "PRESSED",
     "RELEASED",
     "CLICKED",
     "HELD",
+    "EntityByField",
     "PassThroughObserver",
     "pass_through_factory",
 ]

@@ -5,7 +5,7 @@ from ...semantics.observers.button import (
     BUTTON_CONFIG_ENTITIES,
     PRESS_RELEASE_EVENTS,
     PUSH_BUTTON,
-    f6_01_01_button_factory,
+    push_button_factory,
 )
 from ..id import EEP
 from ..profile import EEPDataField, EEPSpecification, EEPTelegram, Entity
@@ -40,7 +40,7 @@ EEP_F6_01_01 = EEPSpecification(
         _RELEASED: _telegram("Released"),
         _PRESSED: _telegram("Pressed"),
     },
-    observers=[f6_01_01_button_factory()],
+    observer_factories=[push_button_factory()],
     entities=[
         Entity(
             id=PUSH_BUTTON,

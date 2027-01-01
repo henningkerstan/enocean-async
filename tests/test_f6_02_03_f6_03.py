@@ -9,7 +9,7 @@ from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
-from enocean_async.semantics.observers.button import F6_02_01_02_ButtonObserver
+from enocean_async.semantics.observers.button import RockerObserver
 
 SENDER = EURID("01:02:03:04")
 
@@ -25,14 +25,14 @@ async def events(eep: str, *telegrams: tuple[int, int]) -> list[tuple[str, str]]
     """The button events (entity, event) for telegrams of (data, status), in order."""
     spec = EEP_SPECIFICATIONS[EEP(eep)]
     observations: list[Observation] = []
-    observer = F6_02_01_02_ButtonObserver(
-        device_address=SENDER, on_observation=observations.append
+    observer = RockerObserver(
+        device=SENDER, on_observation=observations.append
     )
     handler = EEPHandler(spec)
     try:
         for data, status in telegrams:
             telegram = ERP1Telegram(RORG.RORG_RPS, bytes([data]), SENDER, status)
-            observer.decode(handler.decode(telegram))
+            observer.observe(handler.decode(telegram))
             await asyncio.sleep(0)
     finally:
         observer.stop()
