@@ -334,6 +334,7 @@ These entries cover any device implementing the given EEP.
 | D2-14-22 | Outdoor sensor for temperature, humidity and energy storage | `temperature`, `humidity` | — |
 | D2-14-23 | Outdoor sensor for temperature, illumination and energy storage | `temperature`, `illumination` | — |
 | D2-14-24 | Outdoor sensor for illumination and energy storage | `illumination` | — |
+| D2-14-30 | Smoke detector with temperature, humidity and air analysis | `smoke_detected`, `error_level`, `temperature`, `humidity`, `remaining_lifetime` | — |
 | D2-14-40 | Indoor temperature, humidity, XYZ acceleration and illumination sensor | `temperature`, `humidity`, `illumination`, `vibration`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | D2-14-41 | Indoor temperature, humidity, XYZ acceleration, illumination sensor and window contact | `temperature`, `humidity`, `illumination`, `vibration`, `contact_state`, `acceleration_x`, `acceleration_y`, `acceleration_z` | — |
 | D2-14-53 | Leak detector | `water_detected` | — |

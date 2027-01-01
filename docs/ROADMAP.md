@@ -67,7 +67,6 @@ follow demand: a contributor with a device, or an observable the integration alr
 
 ## 6. Larger profiles
 
-- D2-14-30 (smoke detector with air quality).
 - D2-06-01 (multisensor window handle, several message types).
 - More A5-38-08 central commands (setpoint shift, HVAC, fan, blinds), as far as actuators use them.
 - The dimming limits of D2-01 (extended command 0xF: set, query and response), with the handler

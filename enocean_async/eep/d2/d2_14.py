@@ -1,6 +1,7 @@
 """D2-14: Multi function sensors.
 
 D2-14-00...24: A family of indoor and outdoor sensors built from the same parameters.
+D2-14-30: Smoke detector with temperature, humidity and an analysis of the air.
 D2-14-40: Indoor multisensor with temperature, humidity, illumination and XYZ acceleration.
 D2-14-41: The same, with a window contact.
 D2-14-53: Leak detector.
@@ -505,6 +506,112 @@ EEP_D2_14_24 = _family_member(
 )
 
 # ---------------------------------------------------------------------------
+# D2-14-30: smoke detector (submitter: Nexelec). A reserved value or the error value of a field
+# gives no value.
+#
+# Decoded, but without an observable:
+# - the conditions of the smoke alarm (maintenance, humidity, temperature): they only say what may
+#   have contributed to an alarm, and the profile warns against taking it for a false alarm then;
+# - the time since the last maintenance;
+# - the comfort index and the air analysis, which rate the temperature and humidity reported here;
+# - the energy storage status, as for the family above.
+# ---------------------------------------------------------------------------
+
+
+def _alarm_condition(id: str, name: str, offset: int) -> EEPDataField:
+    return EEPDataField(
+        id=id,
+        name=f"Smoke alarm condition: {name}",
+        offset=offset,
+        size=1,
+        range_enum={0: "OK", 1: "Not OK"},
+    )
+
+
+EEP_D2_14_30 = SimpleProfileSpecification(
+    eep=EEP("D2-14-30"),
+    name="Smoke detector with temperature, humidity and air analysis",
+    datafields=[
+        # the profile calls all fields of the smoke alarm SMA
+        EEPDataField(
+            id="SMA",
+            name="Smoke alarm",
+            offset=0,
+            size=1,
+            range_enum={0: "No smoke alarm", 1: "Smoke alarm"},
+            observable=Observable.SMOKE_DETECTED,
+            true_values=frozenset({1}),
+        ),
+        EEPDataField(
+            id="SMA_FAULT",
+            name="Smoke sensor fault",
+            offset=1,
+            size=1,
+            range_enum={0: "No fault", 1: "Fault"},
+            observable=Observable.ERROR_LEVEL,
+            true_values=frozenset({1}),
+        ),
+        _alarm_condition("SMA_MAINT", "maintenance", 2),
+        _alarm_condition("SMA_HUM", "humidity", 3),
+        _alarm_condition("SMA_TMP", "temperature", 4),
+        EEPDataField(
+            id="SMA_TIME",
+            name="Time since the last maintenance",
+            offset=5,
+            size=8,
+            range_min=0,
+            range_max=250,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 250.0,
+            unit_fn=lambda _: "w",
+        ),
+        _energy_storage(13),
+        EEPDataField(
+            id="RPLT",
+            name="Remaining product life time",
+            offset=15,
+            size=8,
+            range_min=0,
+            range_max=120,
+            scale_min_fn=lambda _: 0.0,
+            scale_max_fn=lambda _: 120.0,
+            unit_fn=lambda _: "m",
+            observable=Observable.REMAINING_LIFETIME,
+        ),
+        _byte_scaled("TMP", "Temperature", 23, 50.0, "°C", Observable.TEMPERATURE),
+        _humidity(31),
+        EEPDataField(
+            id="HCI",
+            name="Hygrothermal comfort index",
+            offset=39,
+            size=2,
+            range_enum={0: "Good", 1: "Medium", 2: "Bad", 3: "Error"},
+        ),
+        EEPDataField(
+            id="IAQTH",
+            name="Air analysis by temperature and humidity",
+            offset=41,
+            size=3,
+            range_enum={
+                0: "Optimal",
+                1: "Dry",
+                2: "High humidity",
+                3: "High temperature and humidity",
+                4: "Outside the range of the analysis",
+                7: "Error",
+            },
+        ),
+    ],
+    entities=_entities(
+        Observable.SMOKE_DETECTED,
+        Observable.ERROR_LEVEL,
+        Observable.TEMPERATURE,
+        Observable.HUMIDITY,
+        Observable.REMAINING_LIFETIME,
+    ),
+)
+
+# ---------------------------------------------------------------------------
 # D2-14-53 and D2-14-54: leak detectors (submitter: Echoflex Solutions). A leak sensor error
 # gives no value of water_detected. The past leak detection (a leak since the field was reset
 # on the device) has no observable.
@@ -573,6 +680,7 @@ __all__ = [
     "EEP_D2_14_22",
     "EEP_D2_14_23",
     "EEP_D2_14_24",
+    "EEP_D2_14_30",
     "EEP_D2_14_40",
     "EEP_D2_14_41",
     "EEP_D2_14_53",

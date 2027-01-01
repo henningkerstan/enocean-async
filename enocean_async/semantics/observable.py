@@ -158,6 +158,12 @@ class Observable(str, Enum):
     ALARM_ARMED = ("alarm_armed", None, _B)
     """True = alarm readiness switched on."""
 
+    # Service life of the device
+    REMAINING_LIFETIME = ("remaining_lifetime", "m", _S)
+    """Months until the device reaches the end of its service life and is to be replaced ("m" is
+    Home Assistant's unit for months). A sensor without device class, as ``duration`` takes no
+    months, and without state class."""
+
     # Power supply of the device
     BATTERY_LOW = ("battery_low", None, _B)
     """True = battery low, or a battery change needed."""
