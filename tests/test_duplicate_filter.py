@@ -73,11 +73,29 @@ def test_second_press_after_a_release_is_no_copy(
     clock: Clock, release_status: int
 ) -> None:
     duplicates = DuplicateFilter()
+    # The times are those of the quickest clicks recorded from a real switch
     assert not duplicates.is_repeated_copy(rps(0x70, 0x30))
-    clock.now += 0.15
+    clock.now += 0.1
     assert not duplicates.is_repeated_copy(rps(0x00, release_status))
-    clock.now += 0.15
+    clock.now += 0.06
     assert not duplicates.is_repeated_copy(rps(0x70, 0x31))
+
+
+def test_release_of_the_next_click_is_no_copy(clock: Clock) -> None:
+    """The releases of different buttons are the same telegram, too."""
+    duplicates = DuplicateFilter()
+    for data, status in ((0x70, 0x30), (0x00, 0x20), (0x50, 0x30), (0x00, 0x21)):
+        assert not duplicates.is_repeated_copy(rps(data, status))
+        clock.now += 0.12
+
+
+def test_slow_copy_is_recognised_after_the_release(clock: Clock) -> None:
+    duplicates = DuplicateFilter()
+    assert not duplicates.is_repeated_copy(rps(0x70, 0x30))
+    clock.now += 0.1
+    assert not duplicates.is_repeated_copy(rps(0x00, 0x20))
+    clock.now += 0.02
+    assert duplicates.is_repeated_copy(rps(0x70, 0x31))
 
 
 def test_copies_of_telegrams_in_quick_succession_are_recognised(clock: Clock) -> None:

@@ -9,11 +9,11 @@ from .telegram import ERP1Telegram, RepeaterCount
 _REMEMBERED = 2.0
 """How long a telegram is remembered, in seconds."""
 
-_COPY_DELAY = 0.2
+_COPY_DELAY = 0.15
 """How long a received telegram is remembered once its sender has sent a different one, in seconds.
 
-Copies that are still on their way should arrive within this time: in recordings with a real
-repeater, they took less than 0.1 seconds.
+It is a compromise, based on recordings of real devices: a repeater took up to 0.12 seconds to
+send a telegram again, and two quick presses of the same button were only 0.16 seconds apart.
 """
 
 
@@ -69,7 +69,8 @@ class DuplicateFilter:
     **Quick successive clicks:** each press of the same button is the same telegram. If the second
     one arrives only through a repeater, it looks like a copy of the first. What tells them apart is
     the release in between. So once a device has sent a different telegram, its earlier ones are
-    remembered for only 0.2 seconds, which is enough for copies that are still on their way.
+    remembered for only 0.15 seconds, which is enough for copies that are still on their way. The
+    same goes for the releases, which are all the same telegram, too.
     """
 
     def __init__(self) -> None:
