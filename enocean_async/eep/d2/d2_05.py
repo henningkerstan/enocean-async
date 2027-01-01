@@ -150,18 +150,17 @@ def _encode_set_parameters(instruction: SetCoverParameters) -> RawEEPMessage:
         sender=None,
         message_type=EEPMessageType(id=5, description="Set parameters"),
     )
-    if instruction.vertical_run_time_ms is None:
+    # both times in 10 ms; 32767 and 255 mean do not change
+    if instruction.vertical_run_time is None:
         vert_val = 32767
     else:
-        vert_val = round(instruction.vertical_run_time_ms / 10)
+        vert_val = round(instruction.vertical_run_time * 100)
     msg.raw["VERT"] = vert_val
 
-    if instruction.rotation_time_ms is None:
+    if instruction.rotation_time is None:
         rot_val = 255
-    elif instruction.rotation_time_ms == 0:
-        rot_val = 0
     else:
-        rot_val = round(instruction.rotation_time_ms / 10)
+        rot_val = round(instruction.rotation_time * 100)
     msg.raw["ROT"] = rot_val
 
     msg.raw["AA"] = instruction.alarm_action

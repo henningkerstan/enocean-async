@@ -30,6 +30,9 @@
 - **D2-01 types with one channel have entities without `ch1_`**: D2-01-00 to D2-01-0F have `switch` or `light`, `error_level`, `energy` and `power` instead of `ch1_switch` etc., as D2-05 with one channel has `cover`. Types with several channels keep `ch1_`, `ch2_`, … The telegrams sent are the same.
 - **`SetSwitchOutput` is now `SetActuatorOutput`**, like `QueryActuatorStatus` and `QueryActuatorMeasurement`: it is for the switches and the dimmers of D2-01. `Action.SET_SWITCH_OUTPUT` is `Action.SET_ACTUATOR_OUTPUT`, with the value `"set_actuator_output"`, and the module `semantics/instructions/switch.py` is `semantics/instructions/actuator.py`.
 - **Its parameter `dim_value` is now `dim_mode`**: it says how the actuator goes to the output value (at once, with a dim timer, or stop dimming), while `dim_value` of `CentralDim` is a percentage.
+- **Times in instructions are in seconds**, as `ramp_time` of `CentralDim` already was. The telegrams sent are the same:
+  - `time` of `CentralSwitch` was in steps of 0.1 s and is now in seconds, e.g. `time=5` instead of `time=50`. As the name is the same, code that sets it must be changed by hand.
+  - `vertical_run_time_ms` and `rotation_time_ms` of `SetCoverParameters` are now `vertical_run_time` and `rotation_time`, e.g. `vertical_run_time=60` instead of `vertical_run_time_ms=60000`.
 - **Two names in `Gateway` fit the others**:
   - `start_learning(sender_id=...)` is now `start_learning(sender=...)`, as the parameter is called everywhere else.
   - `add_esp3_send_callback()` is now `add_esp3_sent_callback()`: it reports the packets that were sent, as `add_esp3_received_callback()` those received.

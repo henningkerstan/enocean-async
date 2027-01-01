@@ -57,10 +57,16 @@ class Instruction:
         raise ValueError(f"{name} must be {' or '.join(parts)}, got {value!r}")
 
     def _check_number(
-        self, name: str, low: float, high: float, *, optional: bool = False
+        self,
+        name: str,
+        low: float,
+        high: float,
+        *,
+        or_zero: bool = False,
+        optional: bool = False,
     ) -> None:
-        """Raise ``ValueError`` unless the field is a number from *low* to *high*, or ``None``
-        if it is optional."""
+        """Raise ``ValueError`` unless the field is a number from *low* to *high*, or 0 with
+        *or_zero*, or ``None`` if it is optional."""
         value = getattr(self, name)
         if value is None and optional:
             return
@@ -68,12 +74,13 @@ class Instruction:
             isinstance(value, (int, float))
             and not isinstance(value, bool)
             and math.isfinite(value)
-            and low <= value <= high
+            and (low <= value <= high or (or_zero and value == 0))
         ):
             return
+        zero = "0 or " if or_zero else ""
         none = " or None" if optional else ""
         raise ValueError(
-            f"{name} must be a number from {low:g} to {high:g}{none}, got {value!r}"
+            f"{name} must be {zero}a number from {low} to {high}{none}, got {value!r}"
         )
 
     def _check_flag(self, *names: str, optional: bool = False) -> None:

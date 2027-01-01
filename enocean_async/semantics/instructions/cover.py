@@ -130,18 +130,16 @@ class SetCoverParameters(Instruction):
 
     action: ClassVar[Action] = Action.SET_COVER_PARAMETERS
 
-    vertical_run_time_ms: int | None = None
-    """Measured duration of a full vertical run, in ms (5000–300000). None = do not change."""
+    vertical_run_time: float | None = None
+    """Measured duration of a full vertical run in seconds, 5 to 300. None = do not change."""
 
-    rotation_time_ms: int | None = None
-    """Measured duration of a full slat rotation, in ms (10–2540); 0 = no rotation. None = do not change."""
+    rotation_time: float | None = None
+    """Measured duration of a full slat rotation in seconds, 0.01 to 2.54; 0 = no rotation. None = do not change."""
 
     alarm_action: CoverAlarmAction = CoverAlarmAction.NO_CHANGE
     """What the cover does in the alarm mode."""
 
     def __post_init__(self) -> None:
-        self._check_whole_number(
-            "vertical_run_time_ms", range(5000, 300001), optional=True
-        )
-        self._check_whole_number("rotation_time_ms", 0, range(10, 2541), optional=True)
+        self._check_number("vertical_run_time", 5, 300, optional=True)
+        self._check_number("rotation_time", 0.01, 2.54, or_zero=True, optional=True)
         self._convert_to_enum("alarm_action", CoverAlarmAction)

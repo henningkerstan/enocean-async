@@ -105,7 +105,7 @@ def _encode_central_switch(instruction: CentralSwitch) -> RawEEPMessage:
         sender=None,
         message_type=EEPMessageType(id=1, description="Switching"),
     )
-    msg.raw["TIM"] = instruction.time
+    msg.raw["TIM"] = round(instruction.time * 10)  # in 0.1 s
     msg.raw["LCK"] = int(instruction.lock)
     msg.raw["DEL"] = int(instruction.delay)
     msg.raw["SW"] = int(instruction.switch_on)

@@ -16,8 +16,8 @@ class CentralSwitch(Instruction):
     switch_on: bool
     """SW field: True = switch on, False = switch off."""
 
-    time: int = 0
-    """TIM field: 0 = no timer, 1–65535 = time in 0.1 s steps (up to ~6553 s)."""
+    time: float = 0
+    """TIM field: time in seconds, 0.1 to 6553.5, sent in steps of 0.1; 0 = no timer."""
 
     lock: bool = False
     """LCK field: True = lock for duration (or indefinitely if time=0)."""
@@ -28,7 +28,7 @@ class CentralSwitch(Instruction):
 
     def __post_init__(self) -> None:
         self._check_flag("switch_on", "lock", "delay")
-        self._check_whole_number("time", range(65536))
+        self._check_number("time", 0.1, 6553.5, or_zero=True)
 
 
 @dataclass

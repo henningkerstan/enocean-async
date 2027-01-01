@@ -60,9 +60,11 @@ async def sent(
         (CentralSwitch(switch_on=True), "01 00 00 09"),
         (CentralSwitch(switch_on=False), "01 00 00 08"),
         (
-            CentralSwitch(switch_on=False, time=50, lock=True, delay=True),
+            CentralSwitch(switch_on=False, time=5, lock=True, delay=True),
             "01 00 32 0e",
         ),
+        (CentralSwitch(switch_on=True, time=0.3), "01 00 03 09"),
+        (CentralSwitch(switch_on=True, time=6553.5), "01 ff ff 09"),
     ],
 )
 async def test_a5_38_08_switching(gateway, module, instruction, expected):
@@ -260,9 +262,15 @@ async def test_eltako_fsb(gateway, module, instruction, config, expected):
         (QueryCoverPositionAndAngle(), "f3"),
         # VERT 60 s in 10 ms (6000), ROT 0.5 s in 10 ms (50), alarm action 7 (no change)
         (
-            SetCoverParameters(vertical_run_time_ms=60000, rotation_time_ms=500),
+            SetCoverParameters(vertical_run_time=60, rotation_time=0.5),
             "17 70 32 07 f5",
         ),
+        (
+            SetCoverParameters(vertical_run_time=32.55, rotation_time=0),
+            "0c b7 00 07 f5",
+        ),
+        # 0x7fff and 0xff: do not change
+        (SetCoverParameters(), "7f ff ff 07 f5"),
     ],
 )
 async def test_d2_05(gateway, module, instruction, expected):

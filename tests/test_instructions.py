@@ -39,7 +39,7 @@ BASE = {
 }
 
 VALID = [
-    (CentralSwitch, "time", [0, 65535]),
+    (CentralSwitch, "time", [0, 0.1, 5, 6553.5]),
     (CentralSwitch, "lock", [True, False]),
     (CentralDim, "dim_value", [0, 37.5, 100]),
     (CentralDim, "ramp_time", [None, 0, 255]),
@@ -49,8 +49,8 @@ VALID = [
     (SetCoverPositionAndAngle, "angle", [None, 0, 100]),
     (SetCoverPositionAndAngle, "repositioning_mode", [0, 2]),
     (SetCoverPositionAndAngle, "lock_mode", [0, 2, 7]),
-    (SetCoverParameters, "vertical_run_time_ms", [None, 5000, 300000]),
-    (SetCoverParameters, "rotation_time_ms", [None, 0, 10, 2540]),
+    (SetCoverParameters, "vertical_run_time", [None, 5, 32.5, 300]),
+    (SetCoverParameters, "rotation_time", [None, 0, 0.01, 2.54]),
     (SetCoverParameters, "alarm_action", [0, 3, 7]),
     (SetFanSpeed, "fan_speed", [0, 100, 253, 255]),
     (SetFanSpeed, "room_size_reference", [0, 3]),
@@ -64,7 +64,7 @@ VALID = [
 ]
 
 INVALID = [
-    (CentralSwitch, "time", [-1, 65536, 1.5]),
+    (CentralSwitch, "time", [-1, 0.05, 6553.6, True, None]),
     (CentralSwitch, "switch_on", [1, None]),
     (CentralSwitch, "delay", ["no"]),
     (CentralDim, "dim_value", [-0.1, 100.1, float("nan"), True, None]),
@@ -75,8 +75,8 @@ INVALID = [
     (SetCoverPositionAndAngle, "angle", [-1, 101]),
     (SetCoverPositionAndAngle, "repositioning_mode", [3, -1, True, None]),
     (SetCoverPositionAndAngle, "lock_mode", [3, 6, 8, 1.0, "ALARM"]),
-    (SetCoverParameters, "vertical_run_time_ms", [4999, 300001]),
-    (SetCoverParameters, "rotation_time_ms", [5, 9, 2541]),
+    (SetCoverParameters, "vertical_run_time", [0, 4.99, 300.1, 30000]),
+    (SetCoverParameters, "rotation_time", [0.005, 2.55, 500]),
     (SetCoverParameters, "alarm_action", [4, 6, 8]),
     (SetFanSpeed, "fan_speed", [101, 252, 256, -1]),
     (SetFanSpeed, "room_size_reference", [4, None]),
@@ -121,9 +121,11 @@ def test_message_names_the_allowed_values():
 
 def test_range_message_names_the_allowed_values():
     with pytest.raises(ValueError) as error:
-        SetCoverParameters(rotation_time_ms=5)
+        SetCoverParameters(rotation_time=5)
 
-    assert str(error.value) == "rotation_time_ms must be 0 or 10–2540 or None, got 5"
+    assert str(error.value) == (
+        "rotation_time must be 0 or a number from 0.01 to 2.54 or None, got 5"
+    )
 
 
 def test_numbers_of_modes_become_enum_members():
