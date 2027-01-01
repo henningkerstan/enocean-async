@@ -57,14 +57,14 @@ class CoverAlarmAction(IntEnum):
 
 
 @dataclass
-class CoverSetPositionAndAngle(Instruction):
+class SetCoverPositionAndAngle(Instruction):
     """Move a cover to a specific vertical position and rotation angle.
 
     ``position`` and ``angle`` are in percent (0–100), as ``Observable.POSITION`` and
     ``Observable.ANGLE`` report them. Pass ``None`` to leave the current value unchanged.
     """
 
-    action: ClassVar[Action] = Action.COVER_SET_POSITION_AND_ANGLE
+    action: ClassVar[Action] = Action.SET_COVER_POSITION_AND_ANGLE
 
     position: int | None = None
     """Vertical position in percent, 0 = closed, 100 = fully open (as Home Assistant counts),
@@ -94,41 +94,41 @@ class CoverSetPositionAndAngle(Instruction):
 
 
 @dataclass
-class CoverStop(Instruction):
+class StopCover(Instruction):
     """Stop cover movement immediately."""
 
-    action: ClassVar[Action] = Action.COVER_STOP
+    action: ClassVar[Action] = Action.STOP_COVER
 
 
 @dataclass
-class CoverQueryPositionAndAngle(Instruction):
+class QueryCoverPositionAndAngle(Instruction):
     """Request the current position and angle from a cover actuator."""
 
-    action: ClassVar[Action] = Action.COVER_QUERY_POSITION_AND_ANGLE
+    action: ClassVar[Action] = Action.QUERY_COVER_POSITION_AND_ANGLE
 
 
 @dataclass
-class CoverOpen(Instruction):
+class OpenCover(Instruction):
     """Open the cover/shutter fully."""
 
-    action: ClassVar[Action] = Action.COVER_OPEN
+    action: ClassVar[Action] = Action.OPEN_COVER
 
 
 @dataclass
-class CoverClose(Instruction):
+class CloseCover(Instruction):
     """Close the cover/shutter fully."""
 
-    action: ClassVar[Action] = Action.COVER_CLOSE
+    action: ClassVar[Action] = Action.CLOSE_COVER
 
 
 @dataclass
-class CoverSetParameters(Instruction):
+class SetCoverParameters(Instruction):
     """Configure the timing parameters of a D2-05 blind actuator (CMD 5 – Set Parameters).
 
     Only supported by D2-05 types 0x00 and 0x01.
     """
 
-    action: ClassVar[Action] = Action.COVER_SET_PARAMETERS
+    action: ClassVar[Action] = Action.SET_COVER_PARAMETERS
 
     vertical_run_time_ms: int | None = None
     """Measured duration of a full vertical run, in ms (5000–300000). None = do not change."""

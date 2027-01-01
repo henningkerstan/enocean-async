@@ -48,8 +48,8 @@ These entries represent known physical products.
 | Eltako | FHS4 | F6-02-01 | Wireless 4-way handheld transmitter without battery or wire, with double rocker | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FHS8 | F6-02-01 | Wireless handheld transmitter, 2 double rockers; two radio modules with a sender ID each, one per double rocker, to be added as two devices | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FHS8B | F6-02-01 | Wireless handheld transmitter with battery, 2 double rockers; two radio modules with a sender ID each, one per double rocker, to be added as two devices | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
-| Eltako | FJ62 | A5-3F-7F.ELTAKO.FSB | Wireless shading element and roller shutter actuator; 12-36V DC | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
-| Eltako | FJ62NP | A5-3F-7F.ELTAKO.FSB | Wireless shading element and roller shutter actuator, 1+1 NO contact 4A | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
+| Eltako | FJ62 | A5-3F-7F.ELTAKO.FSB | Wireless shading element and roller shutter actuator; 12-36V DC | `cover`, `max_travel_time`, `learn_telegram` | `stop_cover`, `open_cover`, `close_cover` |
+| Eltako | FJ62NP | A5-3F-7F.ELTAKO.FSB | Wireless shading element and roller shutter actuator, 1+1 NO contact 4A | `cover`, `max_travel_time`, `learn_telegram` | `stop_cover`, `open_cover`, `close_cover` |
 | Eltako | FKD | F6-01-01 | Wireless bell pushbutton without battery or wire | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FKF65 | F6-01-01 | Key card switch in E-Design65; inserting a card presses the push button, removing it releases it | `button`, `hold_threshold`, `release_timeout` | — |
 | Eltako | FKS-SV | A5-20-01 | Wireless small actuator Smart Valve for radiators, without battery and wire | `valve`, `temperature`, `climate`, `valve_service` | `set_valve_position`, `set_valve_setpoint`, `set_valve_service` |
@@ -90,9 +90,9 @@ These entries represent known physical products.
 | Eltako | FR62 | A5-38-08.ELTAKO.FSR | Wireless relay actuator, 1 contact 10A | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FR62NP | A5-38-08.ELTAKO.FSR | Wireless relay actuator, 1 NO/NC contact 10A | `switch`, `learn_telegram` | `central_switch` |
 | Eltako | FS55E | F6-02-01 | Wireless switch without battery or wire in E-Design55; top is button b0, bottom button b1, with no release telegram | `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
-| Eltako | FSB61 | A5-3F-7F.ELTAKO.FSB | Wireless actuator without N-connection for shading elements and roller shutters | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
-| Eltako | FSB61NP | A5-3F-7F.ELTAKO.FSB | Wireless actuator for shading elements and roller shutters | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
-| Eltako | FSB71 | A5-3F-7F.ELTAKO.FSB | Wireless actuator for shading elements and roller shutters, 230V | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
+| Eltako | FSB61 | A5-3F-7F.ELTAKO.FSB | Wireless actuator without N-connection for shading elements and roller shutters | `cover`, `max_travel_time`, `learn_telegram` | `stop_cover`, `open_cover`, `close_cover` |
+| Eltako | FSB61NP | A5-3F-7F.ELTAKO.FSB | Wireless actuator for shading elements and roller shutters | `cover`, `max_travel_time`, `learn_telegram` | `stop_cover`, `open_cover`, `close_cover` |
+| Eltako | FSB71 | A5-3F-7F.ELTAKO.FSB | Wireless actuator for shading elements and roller shutters, 230V | `cover`, `max_travel_time`, `learn_telegram` | `stop_cover`, `open_cover`, `close_cover` |
 | Eltako | FSG71 | A5-38-08.ELTAKO | Wireless actuator dimmer switch controller; 1-10V | `light` (output_value, switch_state), `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
 | Eltako | FSM60B | A5-30-03.ELTAKO.FSM60B | Transmitter module with batteries; for the water probe FWS60 (factory setting) | `water_detected` | — |
 | Eltako | FSM60B | A5-30-01.ELTAKO.FSM60B | Transmitter module with batteries; for the water probe FWS60, jumper on position 4 (reports the battery) | `battery_low`, `water_detected` | — |
@@ -148,7 +148,7 @@ These entries represent known physical products.
 | NodOn | SDO-2-1-05 | D5-00-01 | Door/window contact sensor | `contact_state` | — |
 | NodOn | SIN-2-1-01 | D2-01-0F | Single channel relay switch | `ch1_switch`, `ch1_error_level`, `query_status` | `set_actuator_output`, `query_actuator_status`, `query_actuator_measurement` |
 | NodOn | SIN-2-2-01 | D2-01-12 | Dual channel relay switch | `ch1_switch`, `ch1_error_level`, `ch2_switch`, `ch2_error_level`, `query_status` | `set_actuator_output`, `query_actuator_status`, `query_actuator_measurement` |
-| NodOn | SIN-2-RS-01 | D2-05-00 | Roller shutter controller | `cover` (angle, cover_state, position), `query_position` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
+| NodOn | SIN-2-RS-01 | D2-05-00 | Roller shutter controller | `cover` (angle, cover_state, position), `query_position` | `set_cover_position_and_angle`, `stop_cover`, `open_cover`, `close_cover`, `query_cover_position_and_angle`, `set_cover_parameters` |
 | NodOn | STP-2-1-05 | A5-02-05 | Temperature sensor 0.0 - 40.0 °C | `temperature` | — |
 | Omnio | WS-CH-102 | F6-02-01 | Wireless wall switch | `a0`, `a1`, `b0`, `b1`, `hold_threshold`, `release_timeout` | — |
 | Permundo GmbH | PSC234 | D2-01-09 | Wireless switch with power monitor | `ch1_light` (output_value, switch_state), `ch1_error_level`, `pilot_wire_mode`, `query_status` | `set_actuator_output`, `query_actuator_status`, `query_actuator_measurement` |
@@ -272,12 +272,12 @@ These entries cover any device implementing the given EEP.
 | A5-30-04 | 3 digital inputs, 1 digital input 8 bits | — | — |
 | A5-30-05 | Single input contact, retransmission, battery monitor | `supply_voltage` | — |
 | A5-30-06 | Single alternate input contact, retransmission, heartbeat | `contact_state` | — |
-| A5-38-08 | Central command – gateway | `light` (output_value, switch_state), `cover` (angle, cover_state, position), `start_angle`, `end_angle`, `dimming_range`, `min_brightness`, `max_brightness`, `ramp_time`, `store` | `central_switch`, `central_dim`, `cover_stop`, `cover_open`, `cover_close`, `cover_set_position_and_angle` |
+| A5-38-08 | Central command – gateway | `light` (output_value, switch_state), `cover` (angle, cover_state, position), `start_angle`, `end_angle`, `dimming_range`, `min_brightness`, `max_brightness`, `ramp_time`, `store` | `central_switch`, `central_dim`, `stop_cover`, `open_cover`, `close_cover`, `set_cover_position_and_angle` |
 | A5-38-08.ELTAKO | Dimmer (Eltako FUD and others) | `light` (output_value, switch_state), `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
 | A5-38-08.ELTAKO.FSR | Switching relay (Eltako FSR61 and others) | `switch`, `learn_telegram` | `central_switch` |
 | A5-38-08.ELTAKO.FSUD | Dimmer (Eltako FSUD) | `light` (output_value, switch_state), `ramp_mode`, `min_brightness`, `max_brightness`, `ramp_time`, `learn_telegram`, `dimmer_output` | `central_switch`, `central_dim`, `central_dim_off` |
 | A5-38-08.ELTAKO.TF | Twilight switch (Eltako FHD60SB) | `daylight` | — |
-| A5-3F-7F.ELTAKO.FSB | Roller shutter / blind actuator (Eltako FSB, FJ62) | `cover`, `max_travel_time`, `learn_telegram` | `cover_stop`, `cover_open`, `cover_close` |
+| A5-3F-7F.ELTAKO.FSB | Roller shutter / blind actuator (Eltako FSB, FJ62) | `cover`, `max_travel_time`, `learn_telegram` | `stop_cover`, `open_cover`, `close_cover` |
 | D2-01-00 | Electronic switches and dimmers with local control – Type 0x00 – 1 channel, switching + dimming | `ch1_light` (output_value, switch_state), `ch1_error_level`, `query_status` | `set_actuator_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-01-01 | Electronic switches and dimmers with local control – Type 0x01 – 1 channel, switching | `ch1_switch`, `ch1_error_level`, `query_status` | `set_actuator_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-01-02 | Electronic switches and dimmers with local control – Type 0x02 – 1 channel, switching + dimming + metering | `ch1_light` (output_value, switch_state), `ch1_error_level`, `ch1_energy`, `ch1_power`, `query_status`, `query_measurement` | `set_actuator_output`, `query_actuator_status`, `query_actuator_measurement` |
@@ -302,9 +302,9 @@ These entries cover any device implementing the given EEP.
 | D2-01-15 | Electronic switches and dimmers with local control – Type 0x15 – 4 channels, switching | `ch1_switch`, `ch1_error_level`, `ch2_switch`, `ch2_error_level`, `ch3_switch`, `ch3_error_level`, `ch4_switch`, `ch4_error_level`, `query_status` | `set_actuator_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-01-16 | Electronic switches and dimmers with local control – Type 0x16 – 2 channels, dimming with configurable limits | `ch1_light` (output_value, switch_state), `ch1_error_level`, `ch2_light` (output_value, switch_state), `ch2_error_level`, `query_status` | `set_actuator_output`, `query_actuator_status`, `query_actuator_measurement` |
 | D2-03-0A | Push button – single button | `button`, `battery_level` | — |
-| D2-05-00 | Blinds control for position and angle – Type 0x00 – 1 channel | `cover` (angle, cover_state, position), `query_position` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
-| D2-05-01 | Blinds control for position and angle – Type 0x01 – 4 channels | `ch1_cover` (angle, cover_state, position), `ch2_cover` (angle, cover_state, position), `ch3_cover` (angle, cover_state, position), `ch4_cover` (angle, cover_state, position), `query_position` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle`, `cover_set_parameters` |
-| D2-05-02 | Blinds control for position and angle – Type 0x02 – 1 channel, reduced command set | `cover` (angle, cover_state, position), `query_position` | `cover_set_position_and_angle`, `cover_stop`, `cover_open`, `cover_close`, `cover_query_position_and_angle` |
+| D2-05-00 | Blinds control for position and angle – Type 0x00 – 1 channel | `cover` (angle, cover_state, position), `query_position` | `set_cover_position_and_angle`, `stop_cover`, `open_cover`, `close_cover`, `query_cover_position_and_angle`, `set_cover_parameters` |
+| D2-05-01 | Blinds control for position and angle – Type 0x01 – 4 channels | `ch1_cover` (angle, cover_state, position), `ch2_cover` (angle, cover_state, position), `ch3_cover` (angle, cover_state, position), `ch4_cover` (angle, cover_state, position), `query_position` | `set_cover_position_and_angle`, `stop_cover`, `open_cover`, `close_cover`, `query_cover_position_and_angle`, `set_cover_parameters` |
+| D2-05-02 | Blinds control for position and angle – Type 0x02 – 1 channel, reduced command set | `cover` (angle, cover_state, position), `query_position` | `set_cover_position_and_angle`, `stop_cover`, `open_cover`, `close_cover`, `query_cover_position_and_angle` |
 | D2-14-00 | Sensor for temperature and humidity, line-powered | `temperature`, `humidity` | — |
 | D2-14-01 | Sensor for temperature, humidity and buttons A and B, line-powered | `temperature`, `humidity` | — |
 | D2-14-02 | Sensor for VOC, line-powered | `voc_co2_equivalent` | — |

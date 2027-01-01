@@ -14,10 +14,10 @@ from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 from enocean_async.protocol.esp3.response import ResponseCode
 from enocean_async.semantics.instructions.cover import (
-    CoverClose,
-    CoverOpen,
-    CoverSetPositionAndAngle,
-    CoverStop,
+    CloseCover,
+    OpenCover,
+    SetCoverPositionAndAngle,
+    StopCover,
 )
 from enocean_async.semantics.observable import Observable
 
@@ -61,16 +61,16 @@ def shutter(gateway, module) -> Shutter:
 
 async def test_close_and_stop_at_once(gateway, shutter):
     await shutter.report(74)
-    await gateway.send_instruction(SHUTTER, CoverClose())
+    await gateway.send_instruction(SHUTTER, CloseCover())
     await shutter.report(74)
-    await gateway.send_instruction(SHUTTER, CoverStop())
+    await gateway.send_instruction(SHUTTER, StopCover())
     await shutter.report(71)
     assert shutter.states == [(74, None), (74, "closing"), (71, "stopped")]
 
 
 async def test_set_position(gateway, shutter):
     await shutter.report(0)
-    await gateway.send_instruction(SHUTTER, CoverSetPositionAndAngle(position=20))
+    await gateway.send_instruction(SHUTTER, SetCoverPositionAndAngle(position=20))
     for position in (0, 10, 20):
         await shutter.report(position)
     assert shutter.states == [
@@ -84,7 +84,7 @@ async def test_set_position(gateway, shutter):
 async def test_answer_before_the_module_confirms(gateway, module, shutter):
     await shutter.report(50)
     module.radio_response_delay = 0.05
-    sending = asyncio.create_task(gateway.send_instruction(SHUTTER, CoverOpen()))
+    sending = asyncio.create_task(gateway.send_instruction(SHUTTER, OpenCover()))
     await settle()
     await shutter.report(50)
     assert not sending.done()
@@ -95,7 +95,7 @@ async def test_answer_before_the_module_confirms(gateway, module, shutter):
 async def test_command_the_module_refuses(gateway, module, shutter):
     await shutter.report(50)
     module.radio_response = ResponseCode.ERROR
-    assert (await gateway.send_instruction(SHUTTER, CoverOpen())).refused
+    assert (await gateway.send_instruction(SHUTTER, OpenCover())).refused
     await shutter.report(50)
     assert shutter.states[-1] == (50, "stopped")
 
@@ -104,7 +104,7 @@ async def test_command_that_is_cancelled(gateway, module, shutter):
     """Its waiting for the module ends, e.g. as Home Assistant stops."""
     await shutter.report(50)
     module.radio_response_delay = 0.05
-    sending = asyncio.create_task(gateway.send_instruction(SHUTTER, CoverOpen()))
+    sending = asyncio.create_task(gateway.send_instruction(SHUTTER, OpenCover()))
     await settle()
     sending.cancel()
     with pytest.raises(asyncio.CancelledError):

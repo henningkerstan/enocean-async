@@ -11,9 +11,9 @@ from enocean_async import (
     BaseAddress,
     DeviceType,
     Gateway,
-    LearningToggle,
     Observable,
     Observation,
+    ToggleLearning,
 )
 from enocean_async.eep.manufacturer import Manufacturer
 from enocean_async.protocol.erp1.rorg import RORG
@@ -677,13 +677,13 @@ async def test_learning_toggle_stops_and_starts_learning(
     learning_gateway.set_gateway_config("learning_timeout", "60")
 
     await learning_gateway.send_gateway_instruction(
-        LearningToggle()
+        ToggleLearning()
     )  # the fixture's session: stop
     module.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
     await settle()
     assert taught_in == []
 
-    await learning_gateway.send_gateway_instruction(LearningToggle())  # start
+    await learning_gateway.send_gateway_instruction(ToggleLearning())  # start
     module.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
     await settle()
     assert taught_in == [(SENSOR, EEP("A5-02-05"))]
@@ -707,7 +707,7 @@ async def test_learning_toggle_answers_from_the_configured_sender(
 ):
     learning_gateway.stop_learning()
     learning_gateway.set_gateway_config("learning_sender", config)
-    await learning_gateway.send_gateway_instruction(LearningToggle())
+    await learning_gateway.send_gateway_instruction(ToggleLearning())
 
     module.receive(ute_teach_in_query(EEP("D2-01-12")))
     await settle()
@@ -721,7 +721,7 @@ async def test_learning_toggle_for_one_device_ignores_the_others(
 ):
     learning_gateway.stop_learning()
     await learning_gateway.send_gateway_instruction(
-        LearningToggle(for_device=EURID("01:23:45:69"))
+        ToggleLearning(for_device=EURID("01:23:45:69"))
     )
 
     module.receive(teach_in_query(0x02, 0x05, Manufacturer.ELTAKO))
@@ -739,7 +739,7 @@ async def test_gateway_instruction_other_than_the_learning_toggle_is_refused(
 
 async def test_learning_toggle_before_start_raises(module):
     with pytest.raises(RuntimeError):
-        await Gateway("/dev/null").send_gateway_instruction(LearningToggle())
+        await Gateway("/dev/null").send_gateway_instruction(ToggleLearning())
 
 
 def test_learning_sender_options_before_start_offer_auto_only():

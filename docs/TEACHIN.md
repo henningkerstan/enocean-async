@@ -213,4 +213,4 @@ gateway.add_device(
 )
 ```
 
-Persisting the full address (not a bare offset) avoids ambiguity if the base ID ever changes. After a `LearnTelegram` has assigned a slot, read it from `gateway.sender_slots` (the address whose list contains the device) and persist it; otherwise the device has no slot again after a restart, and commands go to it from BaseID+0, which it has not learned.
+Persisting the full address (not a bare offset) avoids ambiguity if the base ID ever changes. After a `SendLearnTelegram` has assigned a slot, read it from `gateway.sender_slots` (the address whose list contains the device) and persist it; otherwise the device has no slot again after a restart, and commands go to it from BaseID+0, which it has not learned.

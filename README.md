@@ -38,10 +38,10 @@ gateway.add_esp3_received_callback(lambda pkt: ...)
 Instructions are sent to devices using typed `Instruction` subclasses:
 
 ```python
-from enocean_async import CoverSetPositionAndAngle, CoverStop, SetActuatorOutput
+from enocean_async import SetActuatorOutput, SetCoverPositionAndAngle, StopCover
 
-await gateway.send_instruction(destination=device_address, instruction=CoverSetPositionAndAngle(position=75))
-await gateway.send_instruction(destination=device_address, instruction=CoverStop())
+await gateway.send_instruction(destination=device_address, instruction=SetCoverPositionAndAngle(position=75))
+await gateway.send_instruction(destination=device_address, instruction=StopCover())
 await gateway.send_instruction(destination=device_address, instruction=SetActuatorOutput(output_value=100))
 ```
 
@@ -136,11 +136,11 @@ gateway.stop_learning()
 Supported teach-in methods:
 - **UTE**: automatic bidirectional response; sender address auto-allocated from the base ID pool
 - **4BS with profile**: auto-registered when EEP is supported; bidirectional response always sent
-- **Teaching the gateway in at an actuator**: for Eltako-style sender-addressed actuators, put the actuator into learn mode and call `await gateway.teach_in(address)`. It sends the actuator's learn telegram, a fixed 4BS payload, from the device's sender slot, so that the actuator learns it, and waits for the answer of an Eltako relay or dimmer (`GatewayTeachInResult.ACKNOWLEDGED`, `REJECTED`, `NO_ANSWER`, `SENT` for a device without an answer, or `NOT_SENT` if the module refused to send). `send_instruction(address, LearnTelegram())` sends the same telegram without waiting for the answer.
+- **Teaching the gateway in at an actuator**: for Eltako-style sender-addressed actuators, put the actuator into learn mode and call `await gateway.teach_in(address)`. It sends the actuator's learn telegram, a fixed 4BS payload, from the device's sender slot, so that the actuator learns it, and waits for the answer of an Eltako relay or dimmer (`GatewayTeachInResult.ACKNOWLEDGED`, `REJECTED`, `NO_ANSWER`, `SENT` for a device without an answer, or `NOT_SENT` if the module refused to send). `send_instruction(address, SendLearnTelegram())` sends the same telegram without waiting for the answer.
 
 1BS teach-in is intentionally not auto-registered (no EEP information available). The `NewDeviceCallback` fires in all cases.
 
-**Focused learning mode:** pass `for_device=device_address` to `start_learning()` (or send `LearningToggle(for_device=device_address)` with `gateway.send_gateway_instruction()`) to restrict the learning window to a single device — useful for re-commissioning a specific device from a device config page without accidentally registering nearby devices.
+**Focused learning mode:** pass `for_device=device_address` to `start_learning()` (or send `ToggleLearning(for_device=device_address)` with `gateway.send_gateway_instruction()`) to restrict the learning window to a single device — useful for re-commissioning a specific device from a device config page without accidentally registering nearby devices.
 
 See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/TEACHIN.md) for the full teach-in and teach-out behavior.
 
@@ -153,7 +153,7 @@ See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/
   - `telegrams_received` / `telegrams_sent` — counters (never reset on reconnect); `telegrams_sent` counts radio telegrams actually written to the module
   - `learning_active` — `True` while a learning session is open
   - `learning_remaining` — seconds remaining in the current learning window (counts down per second)
-  - `learning_toggle` — trigger; accepts `LearningToggle()` / `LearningToggle(for_device=device_address)`
+  - `learning_toggle` — trigger; accepts `ToggleLearning()` / `ToggleLearning(for_device=device_address)`
   - `learning_timeout` — config: default window length in seconds
   - `learning_sender` — config: sender slot used during teach-in responses
 - **Per-device `sender_slot`**: every device gets a `sender_slot` `CONFIG_ENUM` in its `DeviceSpec.entities`. Use `gateway.set_device_config(address, "sender_slot", "3")` to change it at runtime; `device.sender` is updated immediately and collisions are checked.
@@ -167,7 +167,7 @@ Every outbound telegram carries a sender address. The gateway selects it as foll
 | Destination-addressed (`uses_addressed_sending=True`, e.g. D2-01, D2-05) | BaseID+0 (the base ID itself) | Device is addressed by EURID in the destination field; the sender is irrelevant to routing |
 | Sender-addressed (`uses_addressed_sending=False`, e.g. A5-38-08, A5-3F-7F Eltako) | Next free BaseID+n slot (1–127) | Device filters incoming telegrams by the sender address it learned at teach-in time |
 
-The slot is allocated at teach-in time (or at `add_device()` time if `sender=None`) and stored in `device.sender`. The `sender_slot` config entity reflects this as `"0"`–`"127"` or `"eurid"` (not available on ESP2 modules). `"auto"` means no sender has been assigned yet — the first `send_instruction()` (also of `LearnTelegram()`) that needs one will allocate the next free slot from the pool and backfill `device.sender` and `device.config["sender_slot"]`.
+The slot is allocated at teach-in time (or at `add_device()` time if `sender=None`) and stored in `device.sender`. The `sender_slot` config entity reflects this as `"0"`–`"127"` or `"eurid"` (not available on ESP2 modules). `"auto"` means no sender has been assigned yet — the first `send_instruction()` (also of `SendLearnTelegram()`) that needs one will allocate the next free slot from the pool and backfill `device.sender` and `device.config["sender_slot"]`.
 
 
 ## ESP2 modules
@@ -277,7 +277,7 @@ Application
 
 ```
 Application
-    │ gateway.send_instruction(destination, instruction=CoverSetPositionAndAngle(position=75))
+    │ gateway.send_instruction(destination, instruction=SetCoverPositionAndAngle(position=75))
     ▼
 Instruction subclass  (typed dataclass with ClassVar[Action] action)
     │ spec.encoders[instruction.action](instruction, device.config)

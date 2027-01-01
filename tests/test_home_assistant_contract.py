@@ -34,9 +34,9 @@ from enocean_async import (
     CentralSwitch,
     Entity,
     Gateway,
-    LearnTelegram,
     Observable,
     Observation,
+    SendLearnTelegram,
     SerialProtocol,
     SetActuatorOutput,
     ValueKind,
@@ -293,7 +293,7 @@ def test_d2_01_01_fields() -> None:
         ("enocean_async", "Observation"),  # __init__.py, all platforms
         ("enocean_async", "Action"),
         ("enocean_async", "Instruction"),  # entity.py
-        ("enocean_async", "LearnTelegram"),  # button.py, config_flow.py
+        ("enocean_async", "SendLearnTelegram"),  # button.py, config_flow.py
         ("enocean_async", "CentralDim"),  # light.py
         ("enocean_async", "CentralDimOff"),  # light.py
         ("enocean_async", "CentralSwitch"),  # switch.py
@@ -566,7 +566,7 @@ async def test_is_connected(module: FakeESP3Module) -> None:
             SetActuatorOutput(output_value=100, entity="ch1_switch"),
             Action.SET_ACTUATOR_OUTPUT,
         ),
-        (LearnTelegram(), Action.LEARN_TELEGRAM),
+        (SendLearnTelegram(), Action.SEND_LEARN_TELEGRAM),
     ],
 )
 def test_instructions(instruction, action: Action) -> None:
@@ -590,7 +590,7 @@ async def test_send_instruction_result(
         DEVICE, DEVICE_TYPES["ELTAKO/FSR61"], sender=BaseAddress(int(BASE_ID) + 5)
     )
 
-    result = await gateway.send_instruction(DEVICE, LearnTelegram())
+    result = await gateway.send_instruction(DEVICE, SendLearnTelegram())
 
     assert result.response is not None
     assert (result.response.return_code is ResponseCode.OK) is taken
@@ -601,4 +601,4 @@ async def test_send_instruction_to_an_unknown_device_raises_value_error(
 ) -> None:
     """entity.py catches ValueError and ConnectionError."""
     with pytest.raises(ValueError):
-        await gateway.send_instruction(DEVICE, LearnTelegram())
+        await gateway.send_instruction(DEVICE, SendLearnTelegram())

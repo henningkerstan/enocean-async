@@ -8,7 +8,7 @@ from ..instruction import Instruction
 
 
 @dataclass
-class LearnTelegram(Instruction):
+class SendLearnTelegram(Instruction):
     """Send the learn telegram to a sender-addressed device.
 
     Can be issued at any time after the device has been registered —
@@ -20,4 +20,4 @@ class LearnTelegram(Instruction):
     4BS ERP1 telegram with the device's registered sender address.
     """
 
-    action: ClassVar[Action] = Action.LEARN_TELEGRAM
+    action: ClassVar[Action] = Action.SEND_LEARN_TELEGRAM

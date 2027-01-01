@@ -21,13 +21,13 @@ from enocean_async.address import EURID
 from enocean_async.eep.message import EEPMessage, EEPMessageType, ValueWithContext
 from enocean_async.semantics.instruction import Instruction
 from enocean_async.semantics.instructions.cover import (
-    CoverClose,
+    CloseCover,
     CoverLockMode,
-    CoverOpen,
-    CoverQueryPositionAndAngle,
     CoverRepositioningMode,
-    CoverSetPositionAndAngle,
-    CoverStop,
+    OpenCover,
+    QueryCoverPositionAndAngle,
+    SetCoverPositionAndAngle,
+    StopCover,
 )
 from enocean_async.semantics.observable import Observable
 from enocean_async.semantics.observation import ObservationSource
@@ -497,32 +497,32 @@ class TestCoverCommands:
     @pytest.mark.parametrize(
         ("position", "instruction", "state"),
         [
-            (50, CoverOpen(), "opening"),
-            (50, CoverClose(), "closing"),
-            (0, CoverOpen(), "opening"),
-            (100, CoverClose(), "closing"),
-            (100, CoverOpen(), "open"),
-            (0, CoverClose(), "closed"),
-            (50, CoverSetPositionAndAngle(position=70), "opening"),
-            (50, CoverSetPositionAndAngle(position=20), "closing"),
-            (50, CoverSetPositionAndAngle(position=50), "stopped"),
-            (50, CoverSetPositionAndAngle(angle=20), "stopped"),
+            (50, OpenCover(), "opening"),
+            (50, CloseCover(), "closing"),
+            (0, OpenCover(), "opening"),
+            (100, CloseCover(), "closing"),
+            (100, OpenCover(), "open"),
+            (0, CloseCover(), "closed"),
+            (50, SetCoverPositionAndAngle(position=70), "opening"),
+            (50, SetCoverPositionAndAngle(position=20), "closing"),
+            (50, SetCoverPositionAndAngle(position=50), "stopped"),
+            (50, SetCoverPositionAndAngle(angle=20), "stopped"),
             # The cover moves to an end position first, or is locked
             (
                 50,
-                CoverSetPositionAndAngle(
+                SetCoverPositionAndAngle(
                     position=70, repositioning_mode=CoverRepositioningMode.DOWN_FIRST
                 ),
                 "stopped",
             ),
             (
                 50,
-                CoverSetPositionAndAngle(position=70, lock_mode=CoverLockMode.BLOCKAGE),
+                SetCoverPositionAndAngle(position=70, lock_mode=CoverLockMode.BLOCKAGE),
                 "stopped",
             ),
-            (50, CoverQueryPositionAndAngle(), "stopped"),
-            (50, CoverOpen(entity="cover"), "opening"),
-            (50, CoverOpen(entity="ch2_cover"), "stopped"),
+            (50, QueryCoverPositionAndAngle(), "stopped"),
+            (50, OpenCover(entity="cover"), "opening"),
+            (50, OpenCover(entity="ch2_cover"), "stopped"),
         ],
     )
     async def test_answer_to_a_command(
@@ -533,12 +533,12 @@ class TestCoverCommands:
         assert await report(position, after=0.08) == state
 
     async def test_first_position_ever_answers_a_command(self, observer, report):
-        _send(observer, CoverOpen())
+        _send(observer, OpenCover())
         assert await report(50, after=0.08) == "opening"
 
     async def test_answer_before_the_command_is_confirmed(self, observer, report):
         await report(50)
-        instruction = CoverOpen()
+        instruction = OpenCover()
         observer.notify_instruction(instruction)
         assert await report(50, after=0.02) == "opening"
         observer.notify_instruction_result(instruction, True)
@@ -550,16 +550,16 @@ class TestCoverCommands:
         """An observation tells what the cover reported, not what it was told."""
         await report(50)
         received.clear()
-        _send(observer, CoverOpen())
+        _send(observer, OpenCover())
         await clock.advance(60)
         assert received == []
 
     @pytest.mark.parametrize(
         ("position", "instruction", "state"),
         [
-            (50, CoverOpen(), "stopped"),
-            (0, CoverOpen(), "closed"),
-            (100, CoverClose(), "open"),
+            (50, OpenCover(), "stopped"),
+            (0, OpenCover(), "closed"),
+            (100, CloseCover(), "open"),
         ],
     )
     async def test_cover_that_does_not_move(
@@ -579,7 +579,7 @@ class TestCoverCommands:
     ):
         """From 71 % the first position comes 0.3 s after the answer, the next 3 s later."""
         await report(71)
-        _send(observer, CoverClose())
+        _send(observer, CloseCover())
         assert await report(71, after=0.08) == "closing"
         assert await report(70, after=0.3) == "closing"
         for position in (60, 50, 40):
@@ -591,7 +591,7 @@ class TestCoverCommands:
 
     async def test_movement_ends_at_the_target(self, observer, report, received, clock):
         await report(20)
-        _send(observer, CoverSetPositionAndAngle(position=45))
+        _send(observer, SetCoverPositionAndAngle(position=45))
         for after, position in ((0.08, 20), (3, 30), (3, 40)):
             assert await report(position, after=after) == "opening"
         assert await report(45, after=1.5) == "stopped"
@@ -605,7 +605,7 @@ class TestCoverCommands:
     async def test_moved_the_other_way_by_a_wall_switch(self, observer, report):
         """The target of the instruction does not hold any more."""
         await report(20)
-        _send(observer, CoverSetPositionAndAngle(position=30))
+        _send(observer, SetCoverPositionAndAngle(position=30))
         assert await report(20, after=0.08) == "opening"
         assert await report(10, after=3) == "closing"
         assert await report(20, after=3) == "opening"
@@ -615,7 +615,7 @@ class TestCoverCommands:
         """The answer has another position than the last one, but the new direction."""
         await report(80)
         assert await report(70, after=3) == "closing"
-        _send(observer, CoverOpen())
+        _send(observer, OpenCover())
         assert await report(66, after=0.08) == "opening"
         assert await report(70, after=2.5) == "opening"
 
@@ -624,10 +624,10 @@ class TestCoverCommands:
     ):
         """The answer has a changed position, but the cover stands still."""
         await report(74)
-        _send(observer, CoverClose())
+        _send(observer, CloseCover())
         assert await report(74, after=0.06) == "closing"
         await clock.advance(1.2)
-        _send(observer, CoverStop())
+        _send(observer, StopCover())
         assert await report(71, after=0.07) == "stopped"
         received.clear()
         await clock.advance(60)
@@ -635,14 +635,14 @@ class TestCoverCommands:
 
     async def test_stop_at_an_end_position(self, observer, report):
         await report(3)
-        _send(observer, CoverStop())
+        _send(observer, StopCover())
         assert await report(0, after=0.07) == "closed"
 
     async def test_stop_without_an_answer(self, observer, report, received, clock):
         await report(50)
         await report(60, after=3)
         received.clear()
-        _send(observer, CoverStop())
+        _send(observer, StopCover())
         await clock.advance(COVER_ANSWER_TIME - 0.1)
         assert received == []
         await clock.advance(0.2)
@@ -654,16 +654,16 @@ class TestCoverCommands:
     async def test_stop_of_a_cover_at_rest(self, observer, report, received, clock):
         await report(50)
         received.clear()
-        _send(observer, CoverStop())
+        _send(observer, StopCover())
         await clock.advance(60)
         assert received == []
 
     async def test_movement_right_after_a_stop(self, observer, report, received, clock):
         await report(50)
         await report(60, after=3)
-        _send(observer, CoverStop())
+        _send(observer, StopCover())
         await clock.advance(0.5)
-        _send(observer, CoverOpen())
+        _send(observer, OpenCover())
         assert await report(62, after=0.08) == "opening"
         received.clear()
         await clock.advance(COVER_ANSWER_TIME + 0.1)
@@ -672,22 +672,22 @@ class TestCoverCommands:
     async def test_movement_some_time_after_a_stop(self, observer, report):
         """Moved by a wall switch: no answer to the stop any more."""
         await report(50)
-        _send(observer, CoverStop())
+        _send(observer, StopCover())
         assert await report(50, after=0.07) == "stopped"
         assert await report(60, after=COVER_ANSWER_TIME + 0.1) == "opening"
 
     async def test_command_that_is_not_sent(self, observer, report):
         await report(50)
-        _send(observer, CoverOpen(), sent=False)
+        _send(observer, OpenCover(), sent=False)
         assert await report(50, after=0.08) == "stopped"
 
     async def test_stop_that_is_not_sent(self, observer, report, received, clock):
         """The cover still moves, to the target it had."""
         await report(20)
-        _send(observer, CoverSetPositionAndAngle(position=40))
+        _send(observer, SetCoverPositionAndAngle(position=40))
         await report(20, after=0.08)
         await report(30, after=3)
-        _send(observer, CoverStop(), sent=False)
+        _send(observer, StopCover(), sent=False)
         received.clear()
         await clock.advance(COVER_ANSWER_TIME + 0.1)
         assert received == []
@@ -696,7 +696,7 @@ class TestCoverCommands:
     async def test_result_of_a_replaced_command(self, observer, report):
         """Two instructions at once: the later one counts, whatever becomes of the first."""
         await report(50)
-        first, second = CoverClose(), CoverOpen()
+        first, second = CloseCover(), OpenCover()
         observer.notify_instruction(first)
         observer.notify_instruction(second)
         observer.notify_instruction_result(first, False)
@@ -709,7 +709,7 @@ class TestCoverCommands:
         """The device was removed: no timer may start any more."""
         await report(50)
         await report(60, after=3)
-        instruction = CoverStop()
+        instruction = StopCover()
         observer.notify_instruction(instruction)
         observer.stop()
         received.clear()

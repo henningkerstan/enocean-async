@@ -25,12 +25,12 @@ from enocean_async.semantics.instructions.central_command import (
     CentralSwitch,
 )
 from enocean_async.semantics.instructions.cover import (
-    CoverClose,
-    CoverOpen,
-    CoverQueryPositionAndAngle,
-    CoverSetParameters,
-    CoverSetPositionAndAngle,
-    CoverStop,
+    CloseCover,
+    OpenCover,
+    QueryCoverPositionAndAngle,
+    SetCoverParameters,
+    SetCoverPositionAndAngle,
+    StopCover,
 )
 from enocean_async.semantics.instructions.fan import SetFanSpeed
 
@@ -119,12 +119,12 @@ async def test_a5_38_08_dimming(gateway, module, instruction, config, expected):
 @pytest.mark.parametrize(
     ("instruction", "expected"),
     [
-        (CoverStop(), "07 00 00 18"),
-        (CoverOpen(), "07 00 00 28"),
-        (CoverClose(), "07 00 00 38"),
+        (StopCover(), "07 00 00 18"),
+        (OpenCover(), "07 00 00 28"),
+        (CloseCover(), "07 00 00 38"),
         # position 60 % open = 40 % (0x28) on the wire, where 0 = open; angle 50 % of 90° = 45°
         # = 22 steps of 2°
-        (CoverSetPositionAndAngle(position=60, angle=50), "07 28 16 4a"),
+        (SetCoverPositionAndAngle(position=60, angle=50), "07 28 16 4a"),
     ],
 )
 async def test_a5_38_08_blinds(gateway, module, instruction, expected):
@@ -146,7 +146,7 @@ async def test_a5_38_08_blinds(gateway, module, instruction, expected):
 async def test_a5_38_08_blinds_angle_in_the_configured_range(
     gateway, module, start, end, angle, p2
 ):
-    instruction = CoverSetPositionAndAngle(position=60, angle=angle)
+    instruction = SetCoverPositionAndAngle(position=60, angle=angle)
     config = {"start_angle": start, "end_angle": end}
 
     assert (
@@ -155,7 +155,7 @@ async def test_a5_38_08_blinds_angle_in_the_configured_range(
 
 
 async def test_a5_38_08_blinds_angle_without_a_scale_is_refused(gateway, module):
-    instruction = CoverSetPositionAndAngle(position=60, angle=50)
+    instruction = SetCoverPositionAndAngle(position=60, angle=50)
 
     with pytest.raises(ValueError, match="start_angle and end_angle"):
         await sent(
@@ -171,7 +171,7 @@ async def test_a5_38_08_blinds_angle_without_a_scale_is_refused(gateway, module)
 async def test_a5_38_08_blinds_without_a_position_is_refused(gateway, module):
     """Command 7 has no value for "keep the position": 0 would open the blind fully."""
     with pytest.raises(ValueError):
-        await sent(gateway, module, "A5-38-08", CoverSetPositionAndAngle(angle=50))
+        await sent(gateway, module, "A5-38-08", SetCoverPositionAndAngle(angle=50))
     assert module.sent_telegrams == []
 
 
@@ -230,12 +230,12 @@ async def test_eltako_switch_and_fsud(gateway, module, eep, instruction, expecte
 @pytest.mark.parametrize(
     ("instruction", "config", "expected"),
     [
-        pytest.param(CoverOpen(), None, "00 3c 01 08", id="open_60s"),
-        pytest.param(CoverClose(), None, "00 3c 02 08", id="close_60s"),
+        pytest.param(OpenCover(), None, "00 3c 01 08", id="open_60s"),
+        pytest.param(CloseCover(), None, "00 3c 02 08", id="close_60s"),
         pytest.param(
-            CoverOpen(), {"max_travel_time": 30.0}, "00 1e 01 08", id="open_30s"
+            OpenCover(), {"max_travel_time": 30.0}, "00 1e 01 08", id="open_30s"
         ),
-        pytest.param(CoverStop(), None, "00 00 00 08", id="stop"),
+        pytest.param(StopCover(), None, "00 00 00 08", id="stop"),
     ],
 )
 async def test_eltako_fsb(gateway, module, instruction, config, expected):
@@ -252,15 +252,15 @@ async def test_eltako_fsb(gateway, module, instruction, config, expected):
 @pytest.mark.parametrize(
     ("instruction", "expected"),
     [
-        (CoverOpen(), "00 7f 00 f1"),
-        (CoverClose(), "64 7f 00 f1"),
+        (OpenCover(), "00 7f 00 f1"),
+        (CloseCover(), "64 7f 00 f1"),
         # 60 % open = 40 % (0x28) down on the wire
-        (CoverSetPositionAndAngle(position=60, angle=20), "28 14 00 f1"),
-        (CoverStop(), "f2"),
-        (CoverQueryPositionAndAngle(), "f3"),
+        (SetCoverPositionAndAngle(position=60, angle=20), "28 14 00 f1"),
+        (StopCover(), "f2"),
+        (QueryCoverPositionAndAngle(), "f3"),
         # VERT 60 s in 10 ms (6000), ROT 0.5 s in 10 ms (50), alarm action 7 (no change)
         (
-            CoverSetParameters(vertical_run_time_ms=60000, rotation_time_ms=500),
+            SetCoverParameters(vertical_run_time_ms=60000, rotation_time_ms=500),
             "17 70 32 07 f5",
         ),
     ],
@@ -307,7 +307,7 @@ async def test_command_to_a_channel_of_the_device_is_sent(gateway, module):
         gateway,
         module,
         "D2-05-01",
-        CoverSetPositionAndAngle(position=100, entity="ch3_cover"),
+        SetCoverPositionAndAngle(position=100, entity="ch3_cover"),
     )
 
     assert int(sent_data.split()[-1], 16) >> 4 == 2

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 @dataclass
-class LearningToggle(Instruction):
+class ToggleLearning(Instruction):
     """Toggle gateway learning mode on/off.
 
     When issued while learning is inactive, starts a new session using
@@ -26,7 +26,7 @@ class LearningToggle(Instruction):
     the learning window.
     """
 
-    action: ClassVar[Action] = Action.LEARNING_TOGGLE
+    action: ClassVar[Action] = Action.TOGGLE_LEARNING
 
     for_device: DeviceAddress | None = field(default=None, kw_only=True)
     """If set, only accept teach-in from this device address during the learning window."""

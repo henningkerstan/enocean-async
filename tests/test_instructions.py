@@ -14,10 +14,10 @@ from enocean_async import (
 from enocean_async.semantics.instructions import (
     CentralDim,
     CentralSwitch,
-    CoverSetParameters,
-    CoverSetPositionAndAngle,
     QueryActuatorMeasurement,
     SetActuatorOutput,
+    SetCoverParameters,
+    SetCoverPositionAndAngle,
     SetFanSpeed,
     SetValvePosition,
     SetValveService,
@@ -28,8 +28,8 @@ from enocean_async.semantics.instructions import (
 BASE = {
     CentralSwitch: {"switch_on": True},
     CentralDim: {"dim_value": 50},
-    CoverSetPositionAndAngle: {},
-    CoverSetParameters: {},
+    SetCoverPositionAndAngle: {},
+    SetCoverParameters: {},
     SetFanSpeed: {"fan_speed": 50},
     SetActuatorOutput: {"output_value": 50},
     QueryActuatorMeasurement: {},
@@ -45,13 +45,13 @@ VALID = [
     (CentralDim, "ramp_time", [None, 0, 255]),
     (CentralDim, "use_relative", [None, True, False]),
     (CentralDim, "store", [None, True]),
-    (CoverSetPositionAndAngle, "position", [None, 0, 100]),
-    (CoverSetPositionAndAngle, "angle", [None, 0, 100]),
-    (CoverSetPositionAndAngle, "repositioning_mode", [0, 2]),
-    (CoverSetPositionAndAngle, "lock_mode", [0, 2, 7]),
-    (CoverSetParameters, "vertical_run_time_ms", [None, 5000, 300000]),
-    (CoverSetParameters, "rotation_time_ms", [None, 0, 10, 2540]),
-    (CoverSetParameters, "alarm_action", [0, 3, 7]),
+    (SetCoverPositionAndAngle, "position", [None, 0, 100]),
+    (SetCoverPositionAndAngle, "angle", [None, 0, 100]),
+    (SetCoverPositionAndAngle, "repositioning_mode", [0, 2]),
+    (SetCoverPositionAndAngle, "lock_mode", [0, 2, 7]),
+    (SetCoverParameters, "vertical_run_time_ms", [None, 5000, 300000]),
+    (SetCoverParameters, "rotation_time_ms", [None, 0, 10, 2540]),
+    (SetCoverParameters, "alarm_action", [0, 3, 7]),
     (SetFanSpeed, "fan_speed", [0, 100, 253, 255]),
     (SetFanSpeed, "room_size_reference", [0, 3]),
     (SetFanSpeed, "room_size", [0, 15]),
@@ -71,13 +71,13 @@ INVALID = [
     (CentralDim, "ramp_time", [-1, 256, 2.5]),
     (CentralDim, "use_relative", [1]),
     (CentralDim, "switch_on", [None]),
-    (CoverSetPositionAndAngle, "position", [-5, 101, 50.5, True]),
-    (CoverSetPositionAndAngle, "angle", [-1, 101]),
-    (CoverSetPositionAndAngle, "repositioning_mode", [3, -1, True, None]),
-    (CoverSetPositionAndAngle, "lock_mode", [3, 6, 8, 1.0, "ALARM"]),
-    (CoverSetParameters, "vertical_run_time_ms", [4999, 300001]),
-    (CoverSetParameters, "rotation_time_ms", [5, 9, 2541]),
-    (CoverSetParameters, "alarm_action", [4, 6, 8]),
+    (SetCoverPositionAndAngle, "position", [-5, 101, 50.5, True]),
+    (SetCoverPositionAndAngle, "angle", [-1, 101]),
+    (SetCoverPositionAndAngle, "repositioning_mode", [3, -1, True, None]),
+    (SetCoverPositionAndAngle, "lock_mode", [3, 6, 8, 1.0, "ALARM"]),
+    (SetCoverParameters, "vertical_run_time_ms", [4999, 300001]),
+    (SetCoverParameters, "rotation_time_ms", [5, 9, 2541]),
+    (SetCoverParameters, "alarm_action", [4, 6, 8]),
     (SetFanSpeed, "fan_speed", [101, 252, 256, -1]),
     (SetFanSpeed, "room_size_reference", [4, None]),
     (SetFanSpeed, "room_size", [16]),
@@ -112,7 +112,7 @@ def test_value_outside_the_range_is_refused(cls, name, value):
 
 def test_message_names_the_allowed_values():
     with pytest.raises(ValueError) as error:
-        CoverSetPositionAndAngle(lock_mode=5)
+        SetCoverPositionAndAngle(lock_mode=5)
 
     assert str(error.value) == (
         "lock_mode must be one of NO_CHANGE (0), BLOCKAGE (1), ALARM (2), UNBLOCK (7), got 5"
@@ -121,18 +121,18 @@ def test_message_names_the_allowed_values():
 
 def test_range_message_names_the_allowed_values():
     with pytest.raises(ValueError) as error:
-        CoverSetParameters(rotation_time_ms=5)
+        SetCoverParameters(rotation_time_ms=5)
 
     assert str(error.value) == "rotation_time_ms must be 0 or 10–2540 or None, got 5"
 
 
 def test_numbers_of_modes_become_enum_members():
     """Code that gives the numbers of the profile still works."""
-    instruction = CoverSetPositionAndAngle(repositioning_mode=2, lock_mode=7)
+    instruction = SetCoverPositionAndAngle(repositioning_mode=2, lock_mode=7)
 
     assert instruction.repositioning_mode is CoverRepositioningMode.DOWN_FIRST
     assert instruction.lock_mode is CoverLockMode.UNBLOCK
-    assert CoverSetParameters(alarm_action=3).alarm_action is CoverAlarmAction.GO_DOWN
+    assert SetCoverParameters(alarm_action=3).alarm_action is CoverAlarmAction.GO_DOWN
     switch = SetActuatorOutput(output_value=50, dim_mode=4)
     assert switch.dim_mode is ActuatorDimMode.STOP
     fan = SetFanSpeed(fan_speed=50, room_size_reference=0)

@@ -17,10 +17,10 @@ from ...semantics.instructions.central_command import (
     CentralSwitch,
 )
 from ...semantics.instructions.cover import (
-    CoverClose,
-    CoverOpen,
-    CoverSetPositionAndAngle,
-    CoverStop,
+    CloseCover,
+    OpenCover,
+    SetCoverPositionAndAngle,
+    StopCover,
 )
 from ...semantics.observable import Observable
 from ...semantics.observers.cover import cover_factory
@@ -226,7 +226,7 @@ def _cover_msg(func_id: int) -> RawEEPMessage:
     return msg
 
 
-def _encode_cover_stop(_instruction: CoverStop) -> RawEEPMessage:
+def _encode_cover_stop(_instruction: StopCover) -> RawEEPMessage:
     """Encode FUNC=1 (stop)."""
     msg = _cover_msg(1)
     msg.raw["P1"] = 0
@@ -235,7 +235,7 @@ def _encode_cover_stop(_instruction: CoverStop) -> RawEEPMessage:
     return msg
 
 
-def _encode_cover_open(_instruction: CoverOpen) -> RawEEPMessage:
+def _encode_cover_open(_instruction: OpenCover) -> RawEEPMessage:
     """Encode FUNC=2 (open fully)."""
     msg = _cover_msg(2)
     msg.raw["P1"] = 0
@@ -244,7 +244,7 @@ def _encode_cover_open(_instruction: CoverOpen) -> RawEEPMessage:
     return msg
 
 
-def _encode_cover_close(_instruction: CoverClose) -> RawEEPMessage:
+def _encode_cover_close(_instruction: CloseCover) -> RawEEPMessage:
     """Encode FUNC=3 (close fully)."""
     msg = _cover_msg(3)
     msg.raw["P1"] = 0
@@ -262,7 +262,7 @@ def _angle_range(config: DeviceConfig) -> tuple[float, float] | None:
 
 
 def _encode_set_cover_position(
-    instruction: CoverSetPositionAndAngle, config: DeviceConfig
+    instruction: SetCoverPositionAndAngle, config: DeviceConfig
 ) -> RawEEPMessage:
     """Encode FUNC=4 (drive to position with angle).
 
@@ -340,7 +340,7 @@ def _cover_angle(
 
 _LEARN_TELEGRAM_ENTITY = Entity(
     id="learn_telegram",
-    actions=frozenset({Action.LEARN_TELEGRAM}),
+    actions=frozenset({Action.SEND_LEARN_TELEGRAM}),
     category=EntityCategory.CONFIG,
 )
 
@@ -442,10 +442,10 @@ _COVER_ENTITY = Entity(
     ),
     actions=frozenset(
         {
-            Action.COVER_STOP,
-            Action.COVER_OPEN,
-            Action.COVER_CLOSE,
-            Action.COVER_SET_POSITION_AND_ANGLE,
+            Action.STOP_COVER,
+            Action.OPEN_COVER,
+            Action.CLOSE_COVER,
+            Action.SET_COVER_POSITION_AND_ANGLE,
         }
     ),
 )
@@ -802,10 +802,10 @@ EEP_A5_38_08 = EEPSpecification(
     encoders={
         Action.CENTRAL_SWITCH: lambda i, _: _encode_central_switch(i),
         Action.CENTRAL_DIM: _encode_central_dim,
-        Action.COVER_STOP: lambda i, _: _encode_cover_stop(i),
-        Action.COVER_OPEN: lambda i, _: _encode_cover_open(i),
-        Action.COVER_CLOSE: lambda i, _: _encode_cover_close(i),
-        Action.COVER_SET_POSITION_AND_ANGLE: _encode_set_cover_position,
+        Action.STOP_COVER: lambda i, _: _encode_cover_stop(i),
+        Action.OPEN_COVER: lambda i, _: _encode_cover_open(i),
+        Action.CLOSE_COVER: lambda i, _: _encode_cover_close(i),
+        Action.SET_COVER_POSITION_AND_ANGLE: _encode_set_cover_position,
     },
     uses_addressed_sending=False,
 )

@@ -159,9 +159,9 @@ class TestEntityTypeActuators:
             ),
             actions=frozenset(
                 {
-                    Action.COVER_SET_POSITION_AND_ANGLE,
-                    Action.COVER_STOP,
-                    Action.COVER_QUERY_POSITION_AND_ANGLE,
+                    Action.SET_COVER_POSITION_AND_ANGLE,
+                    Action.STOP_COVER,
+                    Action.QUERY_COVER_POSITION_AND_ANGLE,
                 }
             ),
         )
@@ -172,7 +172,7 @@ class TestEntityTypeActuators:
         e = Entity(
             id="cover",
             observables=frozenset(),
-            actions=frozenset({Action.COVER_STOP}),
+            actions=frozenset({Action.STOP_COVER}),
         )
         assert e.entity_type == EntityType.COVER
 

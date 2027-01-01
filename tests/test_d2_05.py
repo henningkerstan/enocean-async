@@ -8,13 +8,13 @@ from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
 from enocean_async.protocol.erp1.telegram import ERP1Telegram
 from enocean_async.semantics.instructions.cover import (
+    CloseCover,
     CoverAlarmAction,
-    CoverClose,
     CoverLockMode,
-    CoverOpen,
     CoverRepositioningMode,
-    CoverSetParameters,
-    CoverSetPositionAndAngle,
+    OpenCover,
+    SetCoverParameters,
+    SetCoverPositionAndAngle,
 )
 
 SENDER = EURID("01:02:03:04")
@@ -80,7 +80,7 @@ def test_go_to_with_do_not_change_gives_no_value():
 
 
 def test_go_to_position_is_encoded_with_do_not_change_for_the_angle():
-    instruction = CoverSetPositionAndAngle(position=60)
+    instruction = SetCoverPositionAndAngle(position=60)
     encode = EEP_SPECIFICATIONS[EEP("D2-05-00")].encoders[instruction.action]
     message = encode(instruction, {})
     message.sender = SENDER
@@ -95,8 +95,8 @@ def test_go_to_position_is_encoded_with_do_not_change_for_the_angle():
 @pytest.mark.parametrize(
     ("instruction", "raw"),
     [
-        pytest.param(CoverOpen(), 0, id="open_goes_up"),
-        pytest.param(CoverClose(), 100, id="close_goes_down"),
+        pytest.param(OpenCover(), 0, id="open_goes_up"),
+        pytest.param(CloseCover(), 100, id="close_goes_down"),
     ],
 )
 def test_open_and_close_are_encoded_as_up_and_down(instruction, raw: int):
@@ -110,7 +110,7 @@ def test_open_and_close_are_encoded_as_up_and_down(instruction, raw: int):
 @pytest.mark.parametrize(
     ("instruction", "offset", "raw"),
     [
-        (CoverSetPositionAndAngle(repositioning_mode=mode), 17, raw)
+        (SetCoverPositionAndAngle(repositioning_mode=mode), 17, raw)
         for mode, raw in [
             (CoverRepositioningMode.DIRECT, 0),
             (CoverRepositioningMode.UP_FIRST, 1),
@@ -118,7 +118,7 @@ def test_open_and_close_are_encoded_as_up_and_down(instruction, raw: int):
         ]
     ]
     + [
-        (CoverSetPositionAndAngle(lock_mode=mode), 21, raw)
+        (SetCoverPositionAndAngle(lock_mode=mode), 21, raw)
         for mode, raw in [
             (CoverLockMode.NO_CHANGE, 0),
             (CoverLockMode.BLOCKAGE, 1),
@@ -127,7 +127,7 @@ def test_open_and_close_are_encoded_as_up_and_down(instruction, raw: int):
         ]
     ]
     + [
-        (CoverSetParameters(alarm_action=action), 29, raw)
+        (SetCoverParameters(alarm_action=action), 29, raw)
         for action, raw in [
             (CoverAlarmAction.NO_ACTION, 0),
             (CoverAlarmAction.STOP, 1),

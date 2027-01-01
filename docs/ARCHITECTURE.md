@@ -7,7 +7,7 @@
 `enocean-async` is an asyncio-based Python library for communicating with EnOcean devices over an EnOcean USB gateway. The library has two symmetric pipelines:
 
 - **Observable pipeline** (receive): raw radio telegrams → typed `Observation` objects carrying entity state updates like `entity="temperature", values={TEMPERATURE: 21.3}`.
-- **Instruction pipeline** (send): typed `Instruction` subclasses carrying `entity` and action-specific parameters → encoded `ERP1Telegram` → radio signal, e.g. `CoverSetPositionAndAngle(entity="cover", position=64)` or `CoverStop(entity="cover")`.
+- **Instruction pipeline** (send): typed `Instruction` subclasses carrying `entity` and action-specific parameters → encoded `ERP1Telegram` → radio signal, e.g. `SetCoverPositionAndAngle(entity="cover", position=64)` or `StopCover(entity="cover")`.
 
 Each pipeline layers protocol detail away from the application. The gateway orchestrates both.
 
@@ -79,7 +79,7 @@ Entity(id="humidity",    observables=frozenset({HUMIDITY}))
 Entity(
     id="cover",
     observables=frozenset({COVER_STATE, POSITION, ANGLE}),
-    actions=frozenset({COVER_SET_POSITION_AND_ANGLE, COVER_STOP, COVER_QUERY_POSITION_AND_ANGLE, COVER_OPEN, COVER_CLOSE}),
+    actions=frozenset({SET_COVER_POSITION_AND_ANGLE, STOP_COVER, QUERY_COVER_POSITION_AND_ANGLE, OPEN_COVER, CLOSE_COVER}),
 )
 
 # D2-01-07: one relay channel with metering — one entity per observable, and one per query
@@ -146,26 +146,26 @@ An **action** is something a device can be instructed to do — a cover to move,
 
 ```python
 class Action(StrEnum):
-    COVER_SET_POSITION_AND_ANGLE   = "cover_set_position_and_angle"
-    COVER_STOP                     = "cover_stop"
-    COVER_QUERY_POSITION_AND_ANGLE = "cover_query_position_and_angle"
-    COVER_OPEN                     = "cover_open"
-    COVER_CLOSE                    = "cover_close"
+    SET_COVER_POSITION_AND_ANGLE   = "set_cover_position_and_angle"
+    STOP_COVER                     = "stop_cover"
+    QUERY_COVER_POSITION_AND_ANGLE = "query_cover_position_and_angle"
+    OPEN_COVER                     = "open_cover"
+    CLOSE_COVER                    = "close_cover"
     CENTRAL_SWITCH                 = "central_switch"
     CENTRAL_DIM                    = "central_dim"
     SET_FAN_SPEED                  = "set_fan_speed"
     SET_ACTUATOR_OUTPUT            = "set_actuator_output"
     QUERY_ACTUATOR_STATUS          = "query_actuator_status"
     QUERY_ACTUATOR_MEASUREMENT     = "query_actuator_measurement"
-    LEARN_TELEGRAM                 = "learn_telegram"
-    LEARNING_TOGGLE                = "learning_toggle"
+    SEND_LEARN_TELEGRAM            = "send_learn_telegram"
+    TOGGLE_LEARNING                = "toggle_learning"
 ```
 
-`LEARN_TELEGRAM` is used by sender-addressed devices that require the gateway to announce its sender slot to the device (e.g. Eltako FSB/FUD/FSR). `LEARNING_TOGGLE` controls gateway learning mode: `LearningToggle()` starts a new session (or stops one already in progress); `LearningToggle(for_device=device_address)` starts a focused session that only accepts teach-in telegrams from that device address.
+`SEND_LEARN_TELEGRAM` is used by sender-addressed devices that require the gateway to announce its sender slot to the device (e.g. Eltako FSB/FUD/FSR). `TOGGLE_LEARNING` controls gateway learning mode: `ToggleLearning()` starts a new session (or stops one already in progress); `ToggleLearning(for_device=device_address)` starts a focused session that only accepts teach-in telegrams from that device address.
 
 **`INSTRUCTION_FOR: dict[Action, type[Instruction]]`** is a library-maintained mapping from every `Action` constant to its `Instruction` subclass, exported from the top-level package. Integrations can use this instead of maintaining their own map.
 
-`Action` names what a device can do, `Observable` what it can report. They are separate classifiers: `COVER_STOP` is an action with no direct observable counterpart; `COVER_SET_POSITION_AND_ANGLE` is an action that will eventually produce `POSITION` and `COVER_STATE` updates as the device reports back. The formal link between an action and the observables it affects is declared on the `Entity` — both `observables` and `actions` live together on the entity they belong to.
+`Action` names what a device can do, `Observable` what it can report. They are separate classifiers: `STOP_COVER` is an action with no direct observable counterpart; `SET_COVER_POSITION_AND_ANGLE` is an action that will eventually produce `POSITION` and `COVER_STATE` updates as the device reports back. The formal link between an action and the observables it affects is declared on the `Entity` — both `observables` and `actions` live together on the entity they belong to.
 
 ---
 
@@ -203,7 +203,7 @@ Observation(entity="ch1_error_level",  values={ERROR_LEVEL: 0})
 
 ## Instruction
 
-An `Instruction` asks a device to carry out one action, with none, one or several parameters: `CoverStop()` has none, `CoverSetPositionAndAngle(position=50, angle=20)` has two. An `Observation`, in contrast, reports one or more observables. Each action has its own `Instruction` subclass.
+An `Instruction` asks a device to carry out one action, with none, one or several parameters: `StopCover()` has none, `SetCoverPositionAndAngle(position=50, angle=20)` has two. An `Observation`, in contrast, reports one or more observables. Each action has its own `Instruction` subclass.
 
 "Command" is the word of the protocols, e.g. for the CMD field of an EEP, the central command profile A5-38-08 or the common commands of ESP3. An encoder turns an instruction into such a telegram.
 
@@ -219,14 +219,14 @@ class SetActuatorOutput(Instruction):
     output_value: int   # 0=OFF, 1–100=percentage ON
 
 @dataclass
-class CoverSetPositionAndAngle(Instruction):
-    action = Action.COVER_SET_POSITION_AND_ANGLE
+class SetCoverPositionAndAngle(Instruction):
+    action = Action.SET_COVER_POSITION_AND_ANGLE
     position: int | None = None   # 0 = closed, 100 = fully open, or None to leave unchanged
     angle: int | None = None      # 0–100 %, or None to leave unchanged
 
 @dataclass
-class CoverStop(Instruction):
-    action = Action.COVER_STOP
+class StopCover(Instruction):
+    action = Action.STOP_COVER
 
 @dataclass
 class CentralDim(Instruction):
@@ -245,7 +245,7 @@ The gateway send method:
 ```python
 await gateway.send_instruction(
     destination=device_address,
-    instruction=CoverSetPositionAndAngle(entity="cover", position=64, angle=0),
+    instruction=SetCoverPositionAndAngle(entity="cover", position=64, angle=0),
 )
 ```
 
@@ -337,7 +337,7 @@ Note: `EEPMessage.decoded` holds per-field `ValueWithContext` objects (decoded v
 
 ```
 Application
-    │ gateway.send_instruction(destination, CoverSetPositionAndAngle(entity="cover", position=64))
+    │ gateway.send_instruction(destination, SetCoverPositionAndAngle(entity="cover", position=64))
     ▼
 Instruction subclass instance (typed, with entity and validated fields)
     │ spec.encoders[instruction.action](instruction, device.config)
@@ -426,7 +426,7 @@ Key semantic types:
 Each `Observer` subclass turns the decoded `EEPMessage`s of one device into `Observation` objects, usually of one entity: the gateway gives it each message with `observe()`, and the subclass implements `_observe()`. The gateway calls `stop()` on the observers of a device when the device is removed or gets another device type, and on all of them when it stops; an observer works again with the next telegram, since a stopped gateway can be started again. It also tells them each instruction it sends to the device: `notify_instruction()` before sending, as the device may answer before the module confirms the telegram, and `notify_instruction_result()` with whether it was sent. An observer may use the instruction to understand what the device reports next, but emits nothing just because of an instruction: an observation tells what the device reported.
 
 - **`PassThroughObserver`** (`observers/pass_through.py`): Generic: maps each message to at most one `Observation` of one entity, with the values unchanged. It reports `observable`, and with `more_observables` further ones of the same entity (the output value and switch state of a light). The `entity` is named after the observable unless given, either by its ID or as an `EntityByField`, if a field of the telegram such as the channel determines it. Reads `message.values[observable]`, or with `value_field` `message.field_values[value_field]`. Covers every observable whose decoded value is passed on unchanged, of any kind (temperature, illumination, motion, voltage, window state, …).
-- **`CoverObserver`** (`observers/cover.py`): Stateful: takes the received position and angle values, infers `cover_state` from successive position deltas, and schedules a `loop.call_later()` timer handle to emit `stopped` when the next position is overdue: 1.5 times the longest interval between two positions of the movement, at least 1.5 s, and 10 s after the first one. It uses the instructions to understand the positions: one within 2 s after an instruction is the answer to it, so the cover is `opening` or `closing` before its position has changed, or `stopped` after a `CoverStop`, and the movement ends at the position the cover was sent to. `stop()` cancels the timers and forgets the last position and instruction, as the cover may move while stopped. Emits one `Observation` with `entity="cover"` and `values={POSITION: …, ANGLE: …, COVER_STATE: …}`.
+- **`CoverObserver`** (`observers/cover.py`): Stateful: takes the received position and angle values, infers `cover_state` from successive position deltas, and schedules a `loop.call_later()` timer handle to emit `stopped` when the next position is overdue: 1.5 times the longest interval between two positions of the movement, at least 1.5 s, and 10 s after the first one. It uses the instructions to understand the positions: one within 2 s after an instruction is the answer to it, so the cover is `opening` or `closing` before its position has changed, or `stopped` after a `StopCover`, and the movement ends at the position the cover was sent to. `stop()` cancels the timers and forgets the last position and instruction, as the cover may move while stopped. Emits one `Observation` with `entity="cover"` and `values={POSITION: …, ANGLE: …, COVER_STATE: …}`.
 - **`ButtonObserver` / `RockerObserver` / `PushButtonObserver`** (`observers/button.py`): Stateful: decodes the telegrams of rocker switches and push buttons into button events using `loop.call_later()` hold and release-timeout timer handles. `stop()` cancels all pending handles and forgets the buttons that are pressed. Each button emits an `Observation` with its own `entity` (`"a0"`, `"b0"`, …; the one push button of F6-01-01 is `"button"`). Event semantics: `pressed` fires immediately on press; `clicked` fires on release if the hold timer has not fired yet; `held` fires when the hold threshold elapses while still pressed; `released` fires only after a hold — it is not emitted for short presses. This makes the event pairs semantically distinct: `pressed`/`clicked` bracket a tap, (`pressed`/)`held`/`released` bracket a hold. The hold threshold and the release timeout come from the device's config entities `hold_threshold` (default 0.4 s; 0 for no hold, and then no release timeout either, for a switch whose rocker stays where it is put) and `release_timeout` (counted from the hold, default 10 s; 0 for no timeout, for a switch or contact that stays closed): the gateway hands the device config to every observer with `Observer.apply_config()`, once the device is set up and whenever a config value changes.
 - **`MetadataObserver`** (`observers/metadata.py`): Emits RSSI, last-seen timestamp, and telegram count as separate `Observation` objects. Always prepended to a device's observer list by the gateway.
 
@@ -502,7 +502,7 @@ Both UTE and 4BS-with-profile support bidirectional teach-in: the gateway sends 
 
 **Focused learning mode:** `start_learning(for_device: DeviceAddress | None = None)` — when `for_device` is set, UTE and 4BS handlers silently discard telegrams from any other address. This allows integrations to retrigger teach-in for a specific device (e.g. from the device's config page) without risk of accidentally registering an unrelated device that happens to be in teaching mode nearby. `stop_learning()` always clears the focus.
 
-The gateway can also teach itself in at Eltako-style sender-addressed devices (those with `EEPSpecification.learn_telegram_payload` set): `teach_in(address)` sends the fixed 4BS payload that registers the gateway's sender slot with the device and, for a device with `acknowledges_teach_in`, waits for the device's answer (`protocol/erp1/gateway_teach_in.py`); a teach-in that waits ends with no answer when the gateway stops or the device is removed or changes its EEP. `send_instruction(address, LearnTelegram())` sends the same payload without waiting.
+The gateway can also teach itself in at Eltako-style sender-addressed devices (those with `EEPSpecification.learn_telegram_payload` set): `teach_in(address)` sends the fixed 4BS payload that registers the gateway's sender slot with the device and, for a device with `acknowledges_teach_in`, waits for the device's answer (`protocol/erp1/gateway_teach_in.py`); a teach-in that waits ends with no answer when the gateway stops or the device is removed or changes its EEP. `send_instruction(address, SendLearnTelegram())` sends the same payload without waiting.
 
 See [TEACHIN.md](https://github.com/henningkerstan/enocean-async/blob/main/docs/TEACHIN.md) for the full behavior.
 
@@ -512,11 +512,11 @@ The gateway itself exposes additional observable and configurable entities beyon
 
 - **`learning_active`** — `Observable.LEARNING_ACTIVE` (bool); emitted `True`/`False` on session start/stop
 - **`learning_remaining`** — `Observable.LEARNING_REMAINING` (seconds); counted down once per second via `loop.call_later()` while learning is active
-- **`learning_toggle`** — trigger entity accepting `Action.LEARNING_TOGGLE`; `send_gateway_instruction(LearningToggle())` starts or stops the session; `LearningToggle(for_device=device_address)` starts a focused session
+- **`learning_toggle`** — trigger entity accepting `Action.TOGGLE_LEARNING`; `send_gateway_instruction(ToggleLearning())` starts or stops the session; `ToggleLearning(for_device=device_address)` starts a focused session
 - **`learning_timeout`** — `CONFIG_NUMBER`; default session length in seconds
 - **`learning_sender`** — `CONFIG_ENUM`; sender slot used when the gateway responds during teach-in
 
-Every registered device also receives a **`sender_slot`** `CONFIG_ENUM` entity (injected by `device_spec()`). Updating it via `set_device_config(address, "sender_slot", value)` resolves the string to a `BaseAddress` or `EURID`, validates no slot collision, and updates `device.sender` in place. The next `send_instruction()`, also of `LearnTelegram()`, picks up the new sender automatically.
+Every registered device also receives a **`sender_slot`** `CONFIG_ENUM` entity (injected by `device_spec()`). Updating it via `set_device_config(address, "sender_slot", value)` resolves the string to a `BaseAddress` or `EURID`, validates no slot collision, and updates `device.sender` in place. The next `send_instruction()`, also of `SendLearnTelegram()`, picks up the new sender automatically.
 
 #### Auto-reconnect
 
@@ -559,7 +559,7 @@ Most observables are carried by one field (`EEPDataField.observable`). Some EEP 
 3. Annotate fields with `observable` where a 1:1 mapping to an observable exists. List the others, e.g. those that need several fields, in `computed_observables`.
 4. List `observer_factories` only if an entity needs another one than a `PassThroughObserver` (e.g. `cover_factory`, `rocker_factory`), then all of them. Otherwise each entity that reports observables gets one by itself.
 5. Set `uses_addressed_sending=False` if the device is sender-addressed (learns the gateway's BaseID+n at teach-in). Default is `True` (VLD / destination-addressed).
-5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `learn_telegram_payload: bytes` (4 bytes). The gateway's `send_instruction(address, LearnTelegram())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `learn_telegram` trigger entity in `DeviceSpec.entities`.
+5a. For sender-addressed devices where the gateway announces itself with a fixed 4BS payload (e.g. Eltako actuators), set `learn_telegram_payload: bytes` (4 bytes). The gateway's `send_instruction(address, SendLearnTelegram())` will send this payload directly, bypassing `EEPHandler.encode()`. These devices get a `learn_telegram` trigger entity in `DeviceSpec.entities`.
 6. Optionally populate `encoders` if the device accepts instructions. Add the corresponding `Instruction` subclass in `semantics/instructions/<profile>.py`.
 7. Register in `eep/__init__.py`'s `EEP_SPECIFICATIONS`. A generic `DeviceType` entry is auto-derived from this automatically.
 8. Optionally add known physical products for this EEP to `_MANUFACTURER_TYPES` in `eep/device_type.py`.

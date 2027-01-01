@@ -7,9 +7,9 @@ from .instructions.actuator import (
 )
 from .instructions.central_command import CentralDim, CentralDimOff, CentralSwitch
 from .instructions.cover import (
-    CoverQueryPositionAndAngle,
-    CoverSetPositionAndAngle,
-    CoverStop,
+    QueryCoverPositionAndAngle,
+    SetCoverPositionAndAngle,
+    StopCover,
 )
 from .instructions.fan import SetFanSpeed
 from .instructions.valve import SetValvePosition, SetValveService, SetValveSetpoint
@@ -37,9 +37,9 @@ __all__ = [
     "ButtonObserver",
     "QueryActuatorMeasurement",
     "QueryActuatorStatus",
-    "CoverQueryPositionAndAngle",
-    "CoverSetPositionAndAngle",
-    "CoverStop",
+    "QueryCoverPositionAndAngle",
+    "SetCoverPositionAndAngle",
+    "StopCover",
     "PassThroughObserver",
     "SetFanSpeed",
     "SetActuatorOutput",

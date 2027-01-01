@@ -11,12 +11,12 @@ CMD 5 (Set parameters) differ per type:
 
 from ...semantics.action import Action
 from ...semantics.instructions.cover import (
-    CoverClose,
-    CoverOpen,
-    CoverQueryPositionAndAngle,
-    CoverSetParameters,
-    CoverSetPositionAndAngle,
-    CoverStop,
+    CloseCover,
+    OpenCover,
+    QueryCoverPositionAndAngle,
+    SetCoverParameters,
+    SetCoverPositionAndAngle,
+    StopCover,
 )
 from ...semantics.observable import Observable
 from ...semantics.observers.cover import cover_factory
@@ -92,7 +92,7 @@ _CMD_AT_OFFSET36 = EEPDataField(
 
 
 def _encode_set_position_and_angle(
-    instruction: CoverSetPositionAndAngle,
+    instruction: SetCoverPositionAndAngle,
 ) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
@@ -109,7 +109,7 @@ def _encode_set_position_and_angle(
     return msg
 
 
-def _encode_stop(instruction: CoverStop) -> RawEEPMessage:
+def _encode_stop(instruction: StopCover) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=2, description="Stop"),
@@ -119,22 +119,22 @@ def _encode_stop(instruction: CoverStop) -> RawEEPMessage:
     return msg
 
 
-def _encode_open(instruction: CoverOpen) -> RawEEPMessage:
+def _encode_open(instruction: OpenCover) -> RawEEPMessage:
     """Open fully: encode as go-to-position 100 % (open), keep current angle."""
     return _encode_set_position_and_angle(
-        CoverSetPositionAndAngle(position=100, angle=None, entity=instruction.entity)
+        SetCoverPositionAndAngle(position=100, angle=None, entity=instruction.entity)
     )
 
 
-def _encode_close(instruction: CoverClose) -> RawEEPMessage:
+def _encode_close(instruction: CloseCover) -> RawEEPMessage:
     """Close fully: encode as go-to-position 0 % (closed), keep current angle."""
     return _encode_set_position_and_angle(
-        CoverSetPositionAndAngle(position=0, angle=None, entity=instruction.entity)
+        SetCoverPositionAndAngle(position=0, angle=None, entity=instruction.entity)
     )
 
 
 def _encode_query_position_and_angle(
-    instruction: CoverQueryPositionAndAngle,
+    instruction: QueryCoverPositionAndAngle,
 ) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
@@ -145,7 +145,7 @@ def _encode_query_position_and_angle(
     return msg
 
 
-def _encode_set_parameters(instruction: CoverSetParameters) -> RawEEPMessage:
+def _encode_set_parameters(instruction: SetCoverParameters) -> RawEEPMessage:
     msg = RawEEPMessage(
         sender=None,
         message_type=EEPMessageType(id=5, description="Set parameters"),
@@ -324,11 +324,11 @@ _TELEGRAM_SET_PARAMETERS = EEPTelegram(
 
 _COVER_ACTIONS = frozenset(
     {
-        Action.COVER_SET_POSITION_AND_ANGLE,
-        Action.COVER_STOP,
-        Action.COVER_OPEN,
-        Action.COVER_CLOSE,
-        Action.COVER_QUERY_POSITION_AND_ANGLE,
+        Action.SET_COVER_POSITION_AND_ANGLE,
+        Action.STOP_COVER,
+        Action.OPEN_COVER,
+        Action.CLOSE_COVER,
+        Action.QUERY_COVER_POSITION_AND_ANGLE,
     }
 )
 
@@ -373,7 +373,7 @@ _COMPUTED_OBSERVABLES = {
 
 def _entities(channels: int, *, supports_set_parameters: bool) -> list[Entity]:
     actions = (
-        _COVER_ACTIONS | {Action.COVER_SET_PARAMETERS}
+        _COVER_ACTIONS | {Action.SET_COVER_PARAMETERS}
         if supports_set_parameters
         else _COVER_ACTIONS
     )
@@ -392,7 +392,7 @@ def _entities(channels: int, *, supports_set_parameters: bool) -> list[Entity]:
     result.append(
         Entity(
             id="query_position",
-            actions=frozenset({Action.COVER_QUERY_POSITION_AND_ANGLE}),
+            actions=frozenset({Action.QUERY_COVER_POSITION_AND_ANGLE}),
         )
     )
     return result
@@ -421,19 +421,19 @@ def _spec(
         4: _TELEGRAM_REPLY,
     }
     encoders = {
-        Action.COVER_SET_POSITION_AND_ANGLE: lambda i, _: (
+        Action.SET_COVER_POSITION_AND_ANGLE: lambda i, _: (
             _encode_set_position_and_angle(i)
         ),
-        Action.COVER_STOP: lambda i, _: _encode_stop(i),
-        Action.COVER_OPEN: lambda i, _: _encode_open(i),
-        Action.COVER_CLOSE: lambda i, _: _encode_close(i),
-        Action.COVER_QUERY_POSITION_AND_ANGLE: lambda i, _: (
+        Action.STOP_COVER: lambda i, _: _encode_stop(i),
+        Action.OPEN_COVER: lambda i, _: _encode_open(i),
+        Action.CLOSE_COVER: lambda i, _: _encode_close(i),
+        Action.QUERY_COVER_POSITION_AND_ANGLE: lambda i, _: (
             _encode_query_position_and_angle(i)
         ),
     }
     if supports_set_parameters:
         telegrams[5] = _TELEGRAM_SET_PARAMETERS
-        encoders[Action.COVER_SET_PARAMETERS] = lambda i, _: _encode_set_parameters(i)
+        encoders[Action.SET_COVER_PARAMETERS] = lambda i, _: _encode_set_parameters(i)
 
     return EEPSpecification(
         eep=EEP(f"D2-05-{type_id:02X}"),

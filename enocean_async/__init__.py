@@ -43,19 +43,19 @@ from .semantics.instructions.central_command import (
     CentralSwitch,
 )
 from .semantics.instructions.cover import (
+    CloseCover,
     CoverAlarmAction,
-    CoverClose,
     CoverLockMode,
-    CoverOpen,
-    CoverQueryPositionAndAngle,
     CoverRepositioningMode,
-    CoverSetParameters,
-    CoverSetPositionAndAngle,
-    CoverStop,
+    OpenCover,
+    QueryCoverPositionAndAngle,
+    SetCoverParameters,
+    SetCoverPositionAndAngle,
+    StopCover,
 )
 from .semantics.instructions.fan import FanRoomSizeReference, SetFanSpeed
-from .semantics.instructions.learn_telegram import LearnTelegram
-from .semantics.instructions.learning import LearningToggle
+from .semantics.instructions.learn_telegram import SendLearnTelegram
+from .semantics.instructions.learning import ToggleLearning
 from .semantics.instructions.valve import (
     SetValvePosition,
     SetValveService,
@@ -104,14 +104,14 @@ __all__ = [
     "Action",
     "Instruction",
     "CoverAlarmAction",
-    "CoverClose",
+    "CloseCover",
     "CoverLockMode",
-    "CoverOpen",
-    "CoverQueryPositionAndAngle",
+    "OpenCover",
+    "QueryCoverPositionAndAngle",
     "CoverRepositioningMode",
-    "CoverSetParameters",
-    "CoverSetPositionAndAngle",
-    "CoverStop",
+    "SetCoverParameters",
+    "SetCoverPositionAndAngle",
+    "StopCover",
     "CentralDim",
     "CentralDimOff",
     "CentralSwitch",
@@ -124,7 +124,7 @@ __all__ = [
     "SetValvePosition",
     "SetValveSetpoint",
     "SetValveService",
-    "LearnTelegram",
-    "LearningToggle",
+    "SendLearnTelegram",
+    "ToggleLearning",
     "INSTRUCTION_FOR",
 ]

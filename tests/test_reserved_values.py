@@ -2,7 +2,7 @@
 
 import pytest
 
-from enocean_async import EEP, EURID, Action, CoverSetPositionAndAngle, Observable
+from enocean_async import EEP, EURID, Action, Observable, SetCoverPositionAndAngle
 from enocean_async.eep import EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.protocol.erp1.rorg import RORG
@@ -209,7 +209,7 @@ def test_blind_status_angle_in_whole_percent_keeps_every_step(start: int, end: i
     """An angle sent back as it was reported is the same 2° step again."""
     config = {"start_angle": start, "end_angle": end}
     encode = EEP_SPECIFICATIONS[EEP("A5-38-08")].encoders[
-        Action.COVER_SET_POSITION_AND_ANGLE
+        Action.SET_COVER_POSITION_AND_ANGLE
     ]
     for degrees in range(min(start, end), max(start, end) + 1, 2):
         p2 = abs(degrees) // 2 | (NEGATIVE if degrees < 0 else 0)
@@ -217,7 +217,7 @@ def test_blind_status_angle_in_whole_percent_keeps_every_step(start: int, end: i
 
         assert isinstance(values[Observable.POSITION], int)
         assert isinstance(values[Observable.ANGLE], int)
-        instruction = CoverSetPositionAndAngle(
+        instruction = SetCoverPositionAndAngle(
             position=values[Observable.POSITION], angle=values[Observable.ANGLE]
         )
         assert encode(instruction, config).raw["P2"] == p2

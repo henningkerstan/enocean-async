@@ -504,7 +504,7 @@ from ...semantics.action import Action
 
 _LEARN_TELEGRAM_ENTITY = Entity(
     id="learn_telegram",
-    actions=frozenset({Action.LEARN_TELEGRAM}),
+    actions=frozenset({Action.SEND_LEARN_TELEGRAM}),
     category=EntityCategory.CONFIG,
 )
 ```
@@ -520,7 +520,7 @@ gateway.add_device(address, DEVICE_TYPES["ELTAKO/FSB61NP"], name="Living room bl
 result = await gateway.teach_in(address)
 ```
 
-`teach_in()` sends `learn_telegram_payload` as a 4BS ERP1 telegram from the device's registered sender slot and waits for the device's answer (see `acknowledges_teach_in` above and `docs/TEACHIN.md`). No encoder registration is needed in the spec — `learn_telegram_payload` is the sole source of truth. `send_instruction(address, LearnTelegram())` sends the same telegram without waiting: the gateway detects `Action.LEARN_TELEGRAM` and bypasses the normal encoder.
+`teach_in()` sends `learn_telegram_payload` as a 4BS ERP1 telegram from the device's registered sender slot and waits for the device's answer (see `acknowledges_teach_in` above and `docs/TEACHIN.md`). No encoder registration is needed in the spec — `learn_telegram_payload` is the sole source of truth. `send_instruction(address, SendLearnTelegram())` sends the same telegram without waiting: the gateway detects `Action.SEND_LEARN_TELEGRAM` and bypasses the normal encoder.
 
 ### Separate Eltako variant specs
 

@@ -3,25 +3,25 @@ from ..instruction import Instruction
 from .actuator import QueryActuatorMeasurement, QueryActuatorStatus, SetActuatorOutput
 from .central_command import CentralDim, CentralDimOff, CentralSwitch
 from .cover import (
-    CoverClose,
-    CoverOpen,
-    CoverQueryPositionAndAngle,
-    CoverSetParameters,
-    CoverSetPositionAndAngle,
-    CoverStop,
+    CloseCover,
+    OpenCover,
+    QueryCoverPositionAndAngle,
+    SetCoverParameters,
+    SetCoverPositionAndAngle,
+    StopCover,
 )
 from .fan import SetFanSpeed
-from .learn_telegram import LearnTelegram
-from .learning import LearningToggle
+from .learn_telegram import SendLearnTelegram
+from .learning import ToggleLearning
 from .valve import SetValvePosition, SetValveService, SetValveSetpoint
 
 _INSTRUCTIONS: list[type[Instruction]] = [
-    CoverClose,
-    CoverOpen,
-    CoverQueryPositionAndAngle,
-    CoverSetParameters,
-    CoverSetPositionAndAngle,
-    CoverStop,
+    CloseCover,
+    OpenCover,
+    QueryCoverPositionAndAngle,
+    SetCoverParameters,
+    SetCoverPositionAndAngle,
+    StopCover,
     CentralDim,
     CentralDimOff,
     CentralSwitch,
@@ -32,8 +32,8 @@ _INSTRUCTIONS: list[type[Instruction]] = [
     SetValvePosition,
     SetValveSetpoint,
     SetValveService,
-    LearnTelegram,
-    LearningToggle,
+    SendLearnTelegram,
+    ToggleLearning,
 ]
 
 INSTRUCTION_FOR: dict[Action, type[Instruction]] = {
@@ -50,12 +50,12 @@ __all__ = [
     "Action",
     "Instruction",
     "INSTRUCTION_FOR",
-    "CoverClose",
-    "CoverOpen",
-    "CoverQueryPositionAndAngle",
-    "CoverSetParameters",
-    "CoverSetPositionAndAngle",
-    "CoverStop",
+    "CloseCover",
+    "OpenCover",
+    "QueryCoverPositionAndAngle",
+    "SetCoverParameters",
+    "SetCoverPositionAndAngle",
+    "StopCover",
     "CentralDim",
     "CentralDimOff",
     "CentralSwitch",
@@ -66,6 +66,6 @@ __all__ = [
     "SetValvePosition",
     "SetValveSetpoint",
     "SetValveService",
-    "LearnTelegram",
-    "LearningToggle",
+    "SendLearnTelegram",
+    "ToggleLearning",
 ]

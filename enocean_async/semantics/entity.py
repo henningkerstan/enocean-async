@@ -133,13 +133,13 @@ def BoolOption(default: bool = False) -> EnumOptions:
 _METADATA_OBSERVABLES = frozenset(
     {Observable.RSSI, Observable.LAST_SEEN, Observable.TELEGRAM_COUNT}
 )
-# Cover *control* actions — excludes COVER_QUERY_POSITION_AND_ANGLE (a trigger/query).
+# Cover *control* actions — excludes QUERY_COVER_POSITION_AND_ANGLE (a trigger/query).
 _COVER_CONTROL_ACTIONS = frozenset(
     {
-        Action.COVER_SET_POSITION_AND_ANGLE,
-        Action.COVER_STOP,
-        Action.COVER_OPEN,
-        Action.COVER_CLOSE,
+        Action.SET_COVER_POSITION_AND_ANGLE,
+        Action.STOP_COVER,
+        Action.OPEN_COVER,
+        Action.CLOSE_COVER,
     }
 )
 

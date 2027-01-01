@@ -28,7 +28,7 @@ type InstructionEncoder = Callable[[Any, DeviceConfig], RawEEPMessage]
 """Encodes an instruction: (instruction, device_config) → message
 
 The instruction is ``Any``, as each encoder takes only the ``Instruction`` subclass of its action,
-e.g. ``CoverStop``, and a callable type cannot say that."""
+e.g. ``StopCover``, and a callable type cannot say that."""
 
 
 @dataclass
@@ -217,7 +217,7 @@ class EEPSpecification:
     """Fixed 4-byte (DB3..DB0) payload for the learn telegram sent to sender-addressed devices.
     ``None`` for devices that do not require a gateway-initiated learn telegram.
 
-    The gateway's send_instruction() detects LEARN_TELEGRAM and sends this payload directly as a 4BS ERP1
+    The gateway's send_instruction() detects SEND_LEARN_TELEGRAM and sends this payload directly as a 4BS ERP1
     telegram, bypassing EEPHandler.encode()."""
 
     acknowledges_teach_in: bool = False

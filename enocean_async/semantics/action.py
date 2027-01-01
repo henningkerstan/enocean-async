@@ -12,12 +12,12 @@ class Action(StrEnum):
     """
 
     # Cover control (D2-05, A5-38-08 CMD 0x07)
-    COVER_SET_POSITION_AND_ANGLE = "cover_set_position_and_angle"
-    COVER_STOP = "cover_stop"
-    COVER_QUERY_POSITION_AND_ANGLE = "cover_query_position_and_angle"
-    COVER_OPEN = "cover_open"
-    COVER_CLOSE = "cover_close"
-    COVER_SET_PARAMETERS = "cover_set_parameters"
+    SET_COVER_POSITION_AND_ANGLE = "set_cover_position_and_angle"
+    STOP_COVER = "stop_cover"
+    QUERY_COVER_POSITION_AND_ANGLE = "query_cover_position_and_angle"
+    OPEN_COVER = "open_cover"
+    CLOSE_COVER = "close_cover"
+    SET_COVER_PARAMETERS = "set_cover_parameters"
 
     # Central command — lighting (A5-38-08 CMD 0x01, 0x02)
     CENTRAL_SWITCH = "central_switch"
@@ -38,7 +38,7 @@ class Action(StrEnum):
     QUERY_ACTUATOR_MEASUREMENT = "query_actuator_measurement"
 
     # Device commissioning
-    LEARN_TELEGRAM = "learn_telegram"
+    SEND_LEARN_TELEGRAM = "send_learn_telegram"
 
     # Gateway learning mode
-    LEARNING_TOGGLE = "learning_toggle"
+    TOGGLE_LEARNING = "toggle_learning"

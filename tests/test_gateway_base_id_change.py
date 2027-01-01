@@ -3,7 +3,14 @@
 from fake_esp3 import BASE_ID, MODULE_EURID
 import pytest
 
-from enocean_async import EEP, EURID, BaseAddress, DeviceType, Gateway, LearnTelegram
+from enocean_async import (
+    EEP,
+    EURID,
+    BaseAddress,
+    DeviceType,
+    Gateway,
+    SendLearnTelegram,
+)
 from enocean_async.gateway import BaseIDChangeError
 from enocean_async.protocol.esp3.common_command import CommonCommandCode
 from enocean_async.protocol.esp3.response import ResponseCode
@@ -127,7 +134,7 @@ async def test_senders_move_to_the_same_slots_of_the_new_base_id(devices, caplog
 async def test_learn_telegram_after_a_change_is_sent_from_the_new_slot(module, devices):
     await devices.change_base_id(NEW_BASE_ID, SAFETY_FLAG)
 
-    await devices.send_instruction(DIMMER, LearnTelegram())
+    await devices.send_instruction(DIMMER, SendLearnTelegram())
 
     assert module.sent_telegrams[-1].sender == slot(NEW_BASE_ID, 3)
 
@@ -149,7 +156,7 @@ async def test_slot_127_has_no_counterpart_under_the_highest_base_id(module, gat
     )
 
     await gateway.change_base_id(highest, SAFETY_FLAG)
-    await gateway.send_instruction(DIMMER, LearnTelegram())
+    await gateway.send_instruction(DIMMER, SendLearnTelegram())
 
     assert module.sent_telegrams[-1].sender == slot(highest, 1)
     assert sender_of(gateway, DIMMER) == slot(highest, 1)

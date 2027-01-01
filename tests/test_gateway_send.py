@@ -9,7 +9,7 @@ from enocean_async import (
     BaseAddress,
     DeviceType,
     Gateway,
-    LearnTelegram,
+    SendLearnTelegram,
     SetActuatorOutput,
 )
 from enocean_async.gateway import SendResult
@@ -59,7 +59,7 @@ async def test_learn_telegram_allocates_no_sender_slot_when_not_connected(
     gateway.connection_lost(None)
 
     with pytest.raises(ConnectionError):
-        await gateway.send_instruction(DIMMER, LearnTelegram())
+        await gateway.send_instruction(DIMMER, SendLearnTelegram())
 
     assert module.sent_telegrams == []
     assert senders_in_use(gateway) == in_use
@@ -68,7 +68,7 @@ async def test_learn_telegram_allocates_no_sender_slot_when_not_connected(
 async def test_learn_telegram_allocates_a_sender_slot_when_connected(gateway, module):
     in_use = senders_in_use(gateway)
 
-    await gateway.send_instruction(DIMMER, LearnTelegram())
+    await gateway.send_instruction(DIMMER, SendLearnTelegram())
 
     assert len(module.sent_telegrams) == 1
     new = {s: d for s, d in senders_in_use(gateway).items() if s not in in_use}
@@ -109,7 +109,7 @@ async def test_command_the_eep_does_not_support_is_refused(gateway, module):
 
 async def test_learn_telegram_to_a_device_that_has_none_is_refused(gateway, module):
     with pytest.raises(ValueError):
-        await gateway.send_instruction(SWITCH, LearnTelegram())
+        await gateway.send_instruction(SWITCH, SendLearnTelegram())
 
     assert module.sent_telegrams == []
 
@@ -127,7 +127,7 @@ async def test_learn_telegram_without_a_free_slot_uses_the_default_sender(
             sender=BaseAddress(int(BASE_ID) + offset),
         )
 
-    await gateway.send_instruction(DIMMER, LearnTelegram())
+    await gateway.send_instruction(DIMMER, SendLearnTelegram())
 
     assert "no free sender slots" in caplog.text
     assert module.sent_telegrams[-1].sender == BASE_ID

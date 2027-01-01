@@ -5,7 +5,7 @@ import asyncio
 from fake_esp3 import settle
 import pytest
 
-from enocean_async import EEP, EURID, LearnTelegram, Observable, Observation
+from enocean_async import EEP, EURID, Observable, Observation, SendLearnTelegram
 from enocean_async.eep import DEVICE_TYPES, EEP_SPECIFICATIONS
 from enocean_async.eep.handler import EEPHandler
 from enocean_async.eep.manufacturer import Manufacturer
@@ -297,7 +297,7 @@ async def test_relay_is_taught_in_switched_and_confirms(gateway, module):
     )
     gateway.add_device(SENDER, DEVICE_TYPES["ELTAKO/FSR61"])
 
-    await gateway.send_instruction(SENDER, LearnTelegram())
+    await gateway.send_instruction(SENDER, SendLearnTelegram())
     await gateway.send_instruction(SENDER, CentralSwitch(switch_on=True))
     module.receive(rps(ON))
     await settle()

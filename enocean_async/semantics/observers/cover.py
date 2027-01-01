@@ -10,12 +10,12 @@ from typing import TYPE_CHECKING, Any
 
 from ..instruction import Instruction
 from ..instructions.cover import (
-    CoverClose,
+    CloseCover,
     CoverLockMode,
-    CoverOpen,
     CoverRepositioningMode,
-    CoverSetPositionAndAngle,
-    CoverStop,
+    OpenCover,
+    SetCoverPositionAndAngle,
+    StopCover,
 )
 from ..observable import Observable
 from ..observation import Observation, ObservationSource
@@ -151,11 +151,11 @@ class CoverObserver(Observer):
             return
         target: int | None = None
         match instruction:
-            case CoverOpen():
+            case OpenCover():
                 target = 100
-            case CoverClose():
+            case CloseCover():
                 target = 0
-            case CoverSetPositionAndAngle():
+            case SetCoverPositionAndAngle():
                 # With a repositioning the cover first moves to an end position, and with a lock
                 # it may not move at all: then only its positions tell what it does
                 if (
@@ -163,7 +163,7 @@ class CoverObserver(Observer):
                     and instruction.lock_mode == CoverLockMode.NO_CHANGE
                 ):
                     target = instruction.position
-            case CoverStop():
+            case StopCover():
                 pass
             case _:
                 return
@@ -171,7 +171,7 @@ class CoverObserver(Observer):
         self._instruction = instruction
         self._replaced_target, self._target = self._target, target
         # Until it is sent, there is no saying when the answer is due
-        has_answer = target is not None or isinstance(instruction, CoverStop)
+        has_answer = target is not None or isinstance(instruction, StopCover)
         self._answer_end = math.inf if has_answer else None
 
     def notify_instruction_result(self, instruction: Instruction, sent: bool) -> None:
@@ -187,7 +187,7 @@ class CoverObserver(Observer):
             return
         loop = asyncio.get_running_loop()
         self._answer_end = loop.time() + COVER_ANSWER_TIME
-        if isinstance(instruction, CoverStop) and self._watchdog_handle is not None:
+        if isinstance(instruction, StopCover) and self._watchdog_handle is not None:
             self._stop_handle = loop.call_later(
                 COVER_ANSWER_TIME, self._on_watchdog_timeout
             )
@@ -281,7 +281,7 @@ class CoverObserver(Observer):
     def _derive_cover_state(self, current_pos: int) -> str | None:
         """Derive cover state from the current position, the last instruction and the previous position."""
         is_answer = self._is_answer()
-        if is_answer and isinstance(self._instruction, CoverStop):
+        if is_answer and isinstance(self._instruction, StopCover):
             return self._state_at_rest(current_pos)
 
         if self._target is not None:

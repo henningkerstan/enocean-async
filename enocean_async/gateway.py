@@ -7,7 +7,7 @@ from typing import Any, Callable, NamedTuple, cast
 
 import serialx
 
-from enocean_async.semantics.instructions.learning import LearningToggle
+from enocean_async.semantics.instructions.learning import ToggleLearning
 
 from .address import EURID, BaseAddress, DeviceAddress, SenderAddress
 from .device import Device
@@ -45,7 +45,7 @@ from .semantics.action import Action
 from .semantics.device_spec import DeviceSpec
 from .semantics.entity import Entity, EntityCategory, EnumOptions, NumberRange
 from .semantics.instruction import Instruction
-from .semantics.instructions.learn_telegram import LearnTelegram
+from .semantics.instructions.learn_telegram import SendLearnTelegram
 from .semantics.observable import Observable
 from .semantics.observation import Observation, ObservationCallback, ObservationSource
 from .semantics.observers.metadata import MetadataObserver
@@ -102,7 +102,7 @@ _GATEWAY_BASE_ENTITIES: list[Entity] = [
     ),
     Entity(
         id="learning_toggle",
-        actions=frozenset({Action.LEARNING_TOGGLE}),
+        actions=frozenset({Action.TOGGLE_LEARNING}),
         category=EntityCategory.CONFIG,
     ),
     Entity(
@@ -841,7 +841,7 @@ class Gateway:
         Args:
             destination: The device's address (must have been registered via add_device()).
                          Used to look up the correct EEP; not necessarily the RF destination.
-            instruction: A typed Instruction instance (e.g. CoverSetPositionAndAngle, CentralDim).
+            instruction: A typed Instruction instance (e.g. SetCoverPositionAndAngle, CentralDim).
             sender: Sender address to use. If None, uses the device's registered sender
                     or falls back to the gateway's base ID.
 
@@ -883,8 +883,8 @@ class Gateway:
                 f"Cannot send {instruction.action} to {destination}: not connected to the EnOcean module"
             )
 
-        # LEARN_TELEGRAM bypasses the encoder path entirely — the fixed payload is sent directly.
-        if instruction.action == Action.LEARN_TELEGRAM:
+        # SEND_LEARN_TELEGRAM bypasses the encoder path entirely — the fixed payload is sent directly.
+        if instruction.action == Action.SEND_LEARN_TELEGRAM:
             if spec.learn_telegram_payload is None:
                 raise ValueError(f"EEP {eep_id} has no learn_telegram_payload defined")
             # Resolve sender before building the telegram.
@@ -897,7 +897,7 @@ class Gateway:
                     sender = self.__next_free_sender()
                     if sender is None:
                         self._logger.warning(
-                            f"LEARN_TELEGRAM for {destination}: no free sender slots; falling back to default sender."
+                            f"SEND_LEARN_TELEGRAM for {destination}: no free sender slots; falling back to default sender."
                         )
                         sender = self.__resolve_default_sender()
                     if sender is not None:
@@ -1035,7 +1035,7 @@ class Gateway:
         Put the device into learn mode first (an Eltako actuator: its rotary switch to LRN). The
         gateway is taught in at the device, not the device at the gateway: it needs no learning
         mode of the gateway, and ``DeviceTaughtInCallback`` does not fire. The learn telegram is sent
-        as ``send_instruction(address, LearnTelegram(), sender)`` sends it, so the device gets its sender
+        as ``send_instruction(address, SendLearnTelegram(), sender)`` sends it, so the device gets its sender
         slot the same way. A device whose profile acknowledges the learn telegram
         (``EEPSpecification.acknowledges_teach_in``) answers from its own address, see
         ``protocol/erp1/gateway_teach_in.py``.
@@ -1061,7 +1061,7 @@ class Gateway:
         spec = EEP_SPECIFICATIONS.get(device.eep) if device is not None else None
         if spec is None or not spec.acknowledges_teach_in:
             # send_instruction() refuses an unknown device or EEP
-            sent = await self.send_instruction(address, LearnTelegram(), sender)
+            sent = await self.send_instruction(address, SendLearnTelegram(), sender)
             result = (
                 GatewayTeachInResult.NOT_SENT
                 if sent.refused
@@ -1092,7 +1092,7 @@ class Gateway:
         wait = _TeachInWait(sender, asyncio.get_running_loop().create_future())
         self.__teach_in_waits[address] = wait
         try:
-            sent = await self.send_instruction(address, LearnTelegram(), sender)
+            sent = await self.send_instruction(address, SendLearnTelegram(), sender)
             if sent.refused:
                 return GatewayTeachInResult.NOT_SENT
             try:
@@ -1206,7 +1206,7 @@ class Gateway:
 
         if sender is None and spec is not None and not spec.uses_addressed_sending:
             # A sender-addressed device reacts to every telegram from a sender it has learned, so it
-            # gets a sender slot of its own when the gateway teaches it in (LearnTelegram). Until then
+            # gets a sender slot of its own when the gateway teaches it in (SendLearnTelegram). Until then
             # it sends from the default sender, which a device taught in by an earlier version learned.
             self._logger.debug(
                 f"No sender provided when adding sender-addressed device {address}; "
@@ -1608,7 +1608,7 @@ class Gateway:
         """Send an instruction to the gateway itself (not to a registered device).
 
         Args:
-            instruction: A typed Instruction. Currently only ``LearningToggle()`` is supported.
+            instruction: A typed Instruction. Currently only ``ToggleLearning()`` is supported.
 
         Raises:
             ValueError: If the instruction's action is not supported, or the learning sender is set
@@ -1616,7 +1616,7 @@ class Gateway:
             RuntimeError: If learning is started with the learning sender ``"auto"`` before
                 ``start()``, as ``start_learning()`` needs the base ID.
         """
-        if isinstance(instruction, LearningToggle):
+        if isinstance(instruction, ToggleLearning):
             if self.__learning_session is not None:
                 self.stop_learning()
             else:
