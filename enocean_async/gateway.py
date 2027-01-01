@@ -942,9 +942,7 @@ class Gateway:
                 "Could not determine sender address; pass sender= explicitly or connect first"
             )
 
-        message: EEPMessage = spec.encoders[instruction.action](
-            instruction, device.config
-        )
+        message = spec.encoders[instruction.action](instruction, device.config)
         message.sender = sender
         # Only set a device-specific destination for addressed EEPs (e.g. VLD/D2), and for an
         # answer, which goes to the one device that has just sent.
