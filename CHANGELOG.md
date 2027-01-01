@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.24.1-dev0] — 2027-01-01
+## [0.25.0-dev0] — 2027-01-01
 
 ### Breaking changes
 - **The values of `button_event` have the names of Home Assistant's standard event types for buttons**. What they mean and when they are reported has not changed:
