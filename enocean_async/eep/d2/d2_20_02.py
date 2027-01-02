@@ -43,8 +43,9 @@ def _encode_set_fan_speed(instruction: SetFanSpeed) -> RawEEPMessage:
 EEP_D2_20_02 = EEPSpecification(
     eep=EEP("D2-20-02"),
     name="Fan control, type 0x02",
-    cmd_size=7,
-    cmd_offset=1,
+    # the message type is bit 7 alone: bits 0...6 are reserved
+    cmd_size=1,
+    cmd_offset=7,
     telegrams={
         0: EEPTelegram(
             name="Fan control message",
@@ -52,8 +53,8 @@ EEP_D2_20_02 = EEPSpecification(
                 EEPDataField(
                     id="CMD",
                     name="Command",
-                    offset=1,
-                    size=7,
+                    offset=7,
+                    size=1,
                     range_enum={0: "Fan control message"},
                 ),
                 EEPDataField(
@@ -113,8 +114,8 @@ EEP_D2_20_02 = EEPSpecification(
                 EEPDataField(
                     id="CMD",
                     name="Command",
-                    offset=1,
-                    size=7,
+                    offset=7,
+                    size=1,
                     range_enum={1: "Fan status message"},
                 ),
                 EEPDataField(

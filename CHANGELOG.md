@@ -24,6 +24,9 @@
 - **`push_button_factory()` takes the field and the entity of the button** (`button_field`, `entity`), for devices with several push buttons
 - **New profile `A5-13-02` (sun intensity)**: for a device taught in with it, the entities `sun_west`, `sun_south` and `sun_east` report `illumination` in lx, as A5-13-01 does for the same telegram; other telegrams of a weather station are ignored.
 
+### Bug fixes
+- **D2-20-02 messages are no longer dropped when reserved bits are set**: the message type is the last bit of the first byte, but the seven last bits were read as the message type, so a fan status with any of the reserved ones set gave no `fan_speed`. The telegrams sent are the same.
+
 ## [0.24.0] — 2027-01-01
 
 ### Breaking changes
