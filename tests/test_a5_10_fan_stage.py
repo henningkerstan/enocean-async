@@ -98,7 +98,7 @@ def test_entity_of_a_room_operating_panel_is_the_fan_stage():
 
 
 def test_fan_speed_of_a_fan_is_reported_in_percent():
-    """D2-20-02 fan status: message ID 1 in DB3.6...DB3.0, fan speed 0...100 % in DB0."""
+    """D2-20-02 fan status: message type 1 in DB3.0, fan speed 0...100 % in DB0."""
     telegram = ERP1Telegram(RORG.RORG_VLD, bytes([0x01, 0x00, 0x00, 60]), SENDER)
     message = EEPHandler(EEP_SPECIFICATIONS[EEP("D2-20-02")]).decode(telegram)
 

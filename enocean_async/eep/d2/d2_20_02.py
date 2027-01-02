@@ -20,8 +20,9 @@ def _fan_speed(
 ) -> ValueWithContext | None:
     """Return a numeric fan-speed value (0–100 %) from the fan status telegram.
 
-    Special raw values 253 (Auto), 254 (Default), 255 (No change), and the
-    reserved range 101–252 are ignored (return None → no Observation emitted).
+    Raw values above 100 are ignored (return None → no Observation emitted): in a
+    status message 101–254 are reserved and 255 means "not supported", in a control
+    message 253–255 mean Auto, Default and No change.
     """
     fs = raw.get("FS")
     if fs is None or fs > 100:
@@ -43,8 +44,9 @@ def _encode_set_fan_speed(instruction: SetFanSpeed) -> RawEEPMessage:
 EEP_D2_20_02 = EEPSpecification(
     eep=EEP("D2-20-02"),
     name="Fan control, type 0x02",
-    cmd_size=7,
-    cmd_offset=1,
+    # the message type is bit 7 alone: bits 0...6 are reserved
+    cmd_size=1,
+    cmd_offset=7,
     telegrams={
         0: EEPTelegram(
             name="Fan control message",
@@ -52,8 +54,8 @@ EEP_D2_20_02 = EEPSpecification(
                 EEPDataField(
                     id="CMD",
                     name="Command",
-                    offset=1,
-                    size=7,
+                    offset=7,
+                    size=1,
                     range_enum={0: "Fan control message"},
                 ),
                 EEPDataField(
@@ -113,8 +115,8 @@ EEP_D2_20_02 = EEPSpecification(
                 EEPDataField(
                     id="CMD",
                     name="Command",
-                    offset=1,
-                    size=7,
+                    offset=7,
+                    size=1,
                     range_enum={1: "Fan status message"},
                 ),
                 EEPDataField(
@@ -125,6 +127,18 @@ EEP_D2_20_02 = EEPSpecification(
                     range_enum={
                         0: "Disabled",
                         1: "Enabled",
+                        2: "Reserved",
+                        3: "Not supported",
+                    },
+                ),
+                EEPDataField(
+                    id="RSR",
+                    name="Room size reference",
+                    offset=10,
+                    size=2,
+                    range_enum={
+                        0: "Used",
+                        1: "Not used",
                         2: "Reserved",
                         3: "Not supported",
                     },
@@ -150,7 +164,7 @@ EEP_D2_20_02 = EEPSpecification(
                         12: "300m² - 325m²",
                         13: "325m² - 350m²",
                         14: ">350m²",
-                        15: "No change",
+                        15: "Not supported",
                     },
                 ),
                 EEPDataField(
@@ -160,10 +174,8 @@ EEP_D2_20_02 = EEPSpecification(
                     size=8,
                     range_enum={
                         **{i: f"{i}%" for i in range(101)},
-                        **{i: "Reserved" for i in range(101, 253)},
-                        253: "Auto",
-                        254: "Default",
-                        255: "No change",
+                        **{i: "Reserved" for i in range(101, 255)},
+                        255: "Not supported",
                     },
                 ),
             ],
